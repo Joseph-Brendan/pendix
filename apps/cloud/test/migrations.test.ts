@@ -35,7 +35,8 @@ const EXPECTED_S10_TABLES: Record<string, readonly string[]> = {
   payouts: ["id", "mentor_user_id", "amount_cents", "currency", "reference", "status", "approved_by_user_id", "paid_at"],
   skill_records: ["id", "user_id", "is_public", "public_slug", "guardian_approved_at", "visible_sections"],
   endorsements: ["id", "skill_record_id", "mentor_user_id", "body", "approved_at", "created_at"],
-  jobs: ["id", "kind", "payload", "status", "attempts", "run_at", "created_at"],
+  jobs: ["id", "kind", "payload", "status", "attempts", "run_at", "created_at", "locked_until", "lease_owner"],
+  scheduler_runs: ["id", "name", "run_key", "locked_until", "completed_at", "created_at"],
   audit_log: ["id", "actor_user_id", "action", "target_type", "target_id", "before", "after", "created_at"],
 }
 

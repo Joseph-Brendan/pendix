@@ -552,10 +552,25 @@ export const jobs = pgTable("jobs", {
   status: text("status").notNull().default("pending"),
   attempts: integer("attempts").notNull().default(0),
   last_error: text("last_error"),
+  locked_until: timestamp("locked_until", { withTimezone: true }),
+  lease_owner: text("lease_owner"),
   run_at: timestamp("run_at", { withTimezone: true }).defaultNow().notNull(),
   created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updated_at: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 })
+
+export const schedulerRuns = pgTable(
+  "scheduler_runs",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    name: text("name").notNull(),
+    run_key: text("run_key").notNull(),
+    locked_until: timestamp("locked_until", { withTimezone: true }),
+    completed_at: timestamp("completed_at", { withTimezone: true }),
+    created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex("scheduler_runs_name_run_key_idx").on(table.name, table.run_key)],
+)
 
 export const auditLog = pgTable("audit_log", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -609,5 +624,6 @@ export const schema = {
   skillRecords,
   endorsements,
   jobs,
+  schedulerRuns,
   auditLog,
 }

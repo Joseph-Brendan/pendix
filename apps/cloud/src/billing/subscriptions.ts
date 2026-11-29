@@ -823,7 +823,13 @@ export async function processNextGroupRenewalReminderJob(deps: {
   if (!payload.group_id || !payload.subscription_id) {
     await deps.db
       .update(schema.jobs)
-      .set({ status: "failed", last_error: "Missing group_id or subscription_id", updated_at: nowDate })
+      .set({
+        status: "failed",
+        last_error: "Missing group_id or subscription_id",
+        locked_until: null,
+        lease_owner: null,
+        updated_at: nowDate,
+      })
       .where(eq(schema.jobs.id, job.id))
     return { sent: false, jobId: job.id }
   }
@@ -840,7 +846,13 @@ export async function processNextGroupRenewalReminderJob(deps: {
   if (!group || !sub || !owner) {
     await deps.db
       .update(schema.jobs)
-      .set({ status: "failed", last_error: "Group, subscription or owner not found", updated_at: nowDate })
+      .set({
+        status: "failed",
+        last_error: "Group, subscription or owner not found",
+        locked_until: null,
+        lease_owner: null,
+        updated_at: nowDate,
+      })
       .where(eq(schema.jobs.id, job.id))
     return { sent: false, jobId: job.id }
   }
@@ -849,7 +861,7 @@ export async function processNextGroupRenewalReminderJob(deps: {
   if (sub.current_period_end.getTime() > nowDate.getTime() + RENEWAL_REMINDER_DAYS_BEFORE_END * DAY_MS) {
     await deps.db
       .update(schema.jobs)
-      .set({ status: "completed", updated_at: nowDate })
+      .set({ status: "completed", locked_until: null, lease_owner: null, updated_at: nowDate })
       .where(eq(schema.jobs.id, job.id))
     return { sent: false, jobId: job.id }
   }
@@ -875,7 +887,7 @@ export async function processNextGroupRenewalReminderJob(deps: {
 
     await deps.db
       .update(schema.jobs)
-      .set({ status: "completed", updated_at: nowDate })
+      .set({ status: "completed", locked_until: null, lease_owner: null, updated_at: nowDate })
       .where(eq(schema.jobs.id, job.id))
     return { sent: true, jobId: job.id }
   } catch (error) {
@@ -884,6 +896,8 @@ export async function processNextGroupRenewalReminderJob(deps: {
       .set({
         status: "failed",
         last_error: error instanceof Error ? error.message : "Group renewal reminder failed",
+        locked_until: null,
+        lease_owner: null,
         updated_at: nowDate,
       })
       .where(eq(schema.jobs.id, job.id))
@@ -1130,7 +1144,13 @@ export async function processNextRenewalReminderJob(deps: {
   if (!payload.user_id) {
     await deps.db
       .update(schema.jobs)
-      .set({ status: "failed", last_error: "Missing user_id", updated_at: nowDate })
+      .set({
+        status: "failed",
+        last_error: "Missing user_id",
+        locked_until: null,
+        lease_owner: null,
+        updated_at: nowDate,
+      })
       .where(eq(schema.jobs.id, job.id))
     return { sent: false, jobId: job.id }
   }
@@ -1149,7 +1169,7 @@ export async function processNextRenewalReminderJob(deps: {
 
   await deps.db
     .update(schema.jobs)
-    .set({ status: "completed", updated_at: nowDate })
+    .set({ status: "completed", locked_until: null, lease_owner: null, updated_at: nowDate })
     .where(eq(schema.jobs.id, job.id))
 
   return { sent: Boolean(user), jobId: job.id }

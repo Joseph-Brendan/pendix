@@ -108,17 +108,49 @@ export function sessionFilePath(dataDir: string, sessionId: string): string {
   return path.join(dataDir, "sessions", `${sanitizeSessionId(sessionId)}.jsonl`)
 }
 
-export async function readSessionRecords(filePath: string): Promise<RecorderRecord[]> {
+export interface ReadSessionRecordsOptions {
+  readonly onWarning?: (message: string) => void
+}
+
+/**
+ * Reads a JSON Lines session file. A crash can leave the final line half
+ * written. Every complete line is kept; only a broken final line is dropped,
+ * and the drop is logged with its count. A broken line in the middle is real
+ * corruption and still throws so the caller can retry instead of losing data.
+ */
+export async function readSessionRecords(
+  filePath: string,
+  options: ReadSessionRecordsOptions = {},
+): Promise<RecorderRecord[]> {
   const raw = await readFile(filePath, "utf8")
+  const lines = raw.split(/\r?\n/)
+  let lastNonEmptyIndex = -1
+  for (let index = 0; index < lines.length; index += 1) {
+    if (lines[index]!.trim()) lastNonEmptyIndex = index
+  }
+
   const records: RecorderRecord[] = []
-  for (const line of raw.split(/\r?\n/)) {
-    const trimmed = line.trim()
+  let dropped = 0
+  for (let index = 0; index < lines.length; index += 1) {
+    const trimmed = lines[index]!.trim()
     if (!trimmed) continue
-    const parsed: unknown = JSON.parse(trimmed)
-    if (isRecord(parsed) && typeof parsed.type === "string") {
-      records.push(parsed as unknown as RecorderRecord)
+    try {
+      const parsed: unknown = JSON.parse(trimmed)
+      if (isRecord(parsed) && typeof parsed.type === "string") {
+        records.push(parsed as unknown as RecorderRecord)
+      }
+    } catch (error) {
+      if (index !== lastNonEmptyIndex) throw error
+      dropped += 1
     }
   }
+
+  if (dropped > 0) {
+    const message = `Dropped ${dropped} truncated final line from ${path.basename(filePath)}; kept ${records.length} valid records.`
+    if (options.onWarning) options.onWarning(message)
+    else console.warn(message)
+  }
+
   return records
 }
 
@@ -186,8 +218,12 @@ async function uploadSingleItem(
   let rawRecords: RecorderRecord[]
   try {
     rawRecords = await readSessionRecords(filePath)
-  } catch {
-    return { outcome: "drop", status: 404, message: "Local session file not found." }
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException | null)?.code === "ENOENT") {
+      return { outcome: "drop", status: 404, message: "Local session file not found." }
+    }
+    // A read or parse failure must not delete the queue item; retry later.
+    return { outcome: "retry_later" }
   }
   if (rawRecords.length === 0) {
     return { outcome: "drop", status: 400, message: "Session file is empty." }

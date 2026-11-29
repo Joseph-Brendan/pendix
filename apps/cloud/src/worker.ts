@@ -1,12 +1,13 @@
+import { createFlutterwaveClient } from "./billing/flutterwave.js"
 import { createDatabase } from "./db/index.js"
 import { loadEnv } from "./env.js"
 import { processNextGradeJob } from "./jobs/grade-worker.js"
-import { runWeeklyAssessmentScheduler } from "./jobs/weekly-assessments.js"
+import { runWorkerScheduler } from "./jobs/scheduler.js"
 import { createLogger } from "./logger.js"
 import { createResendMailer } from "./mailer.js"
 
 const POLL_INTERVAL_MS = 2_000
-const WEEKLY_CHECK_INTERVAL_MS = 15 * 60 * 1_000
+const SCHEDULER_INTERVAL_MS = 60_000
 
 async function main() {
   const env = loadEnv()
@@ -17,6 +18,7 @@ async function main() {
     from: env.EMAIL_FROM,
     logger,
   })
+  const flutterwave = createFlutterwaveClient({ secretKey: env.FLW_SECRET_KEY })
 
   let stopped = false
   const shutdown = () => {
@@ -26,10 +28,29 @@ async function main() {
   process.on("SIGTERM", shutdown)
 
   logger.info("pendix grading worker started")
-  let lastWeeklyCheckMs = 0
+  let lastSchedulerMs = 0
+  const graderEnv = Object.fromEntries(Object.entries(env).map(([key, value]) => [key, String(value)]))
 
   while (!stopped) {
     try {
+      const nowMs = Date.now()
+      if (nowMs - lastSchedulerMs >= SCHEDULER_INTERVAL_MS) {
+        lastSchedulerMs = nowMs
+        const scheduled = await runWorkerScheduler({
+          db: database.db,
+          mailer,
+          webUrl: env.WEB_URL,
+          apiUrl: env.API_URL,
+          flutterwave,
+          logger,
+          env: graderEnv,
+          ngnPricesJson: env.NGN_PRICES_JSON,
+        })
+        if (scheduled.ran.length > 0 || scheduled.errors.length > 0) {
+          logger.info(scheduled, "scheduler tick")
+        }
+      }
+
       const outcome = await processNextGradeJob({
         db: database.db,
         mailer,
@@ -39,20 +60,6 @@ async function main() {
       if (outcome) {
         logger.info(outcome, "processed grading job")
         continue
-      }
-
-      const nowMs = Date.now()
-      if (nowMs - lastWeeklyCheckMs >= WEEKLY_CHECK_INTERVAL_MS) {
-        lastWeeklyCheckMs = nowMs
-        const weekly = await runWeeklyAssessmentScheduler({
-          db: database.db,
-          mailer,
-          webUrl: env.WEB_URL,
-          logger,
-        })
-        if (weekly.createdCount > 0) {
-          logger.info(weekly, "created weekly assessments")
-        }
       }
     } catch (error) {
       logger.error({ err: error }, "grading worker loop error")

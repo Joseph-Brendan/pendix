@@ -9,7 +9,7 @@ import type { CloudDatabase } from "../db/index.js"
 import { schema } from "../db/schema.js"
 import { renderSessionReportEmail, type WeakestPromptSummary } from "../emails/session-report.js"
 import type { Mailer } from "../mailer.js"
-import { claimNextJob } from "./queue.js"
+import { claimNextJob, JOB_LEASE_HEARTBEAT_MS, renewJobLease } from "./queue.js"
 
 export const GRADE_SESSION_JOB_KIND = "grade_session"
 export const MAX_GRADE_ATTEMPTS = 3
@@ -119,7 +119,13 @@ export async function processNextGradeJob(deps: GradeWorkerDeps): Promise<GradeJ
     const finishNow = new Date(nowFn())
     await deps.db
       .update(schema.jobs)
-      .set({ status: "failed", last_error: "Missing session_id in job payload", updated_at: finishNow })
+      .set({
+        status: "failed",
+        last_error: "Missing session_id in job payload",
+        locked_until: null,
+        lease_owner: null,
+        updated_at: finishNow,
+      })
       .where(eq(schema.jobs.id, claimed.id))
     return {
       status: "failed",
@@ -130,6 +136,12 @@ export async function processNextGradeJob(deps: GradeWorkerDeps): Promise<GradeJ
       error: "Missing session_id in job payload",
     }
   }
+
+  const leaseOwner = claimed.lease_owner ?? ""
+  const heartbeat = setInterval(() => {
+    void renewJobLease(deps.db, claimed.id, leaseOwner, new Date(nowFn())).catch(() => undefined)
+  }, JOB_LEASE_HEARTBEAT_MS)
+  if (typeof heartbeat === "object") heartbeat.unref()
 
   try {
     const [sessionRow] = await deps.db.select().from(schema.sessions).where(eq(schema.sessions.id, sessionId))
@@ -217,7 +229,13 @@ export async function processNextGradeJob(deps: GradeWorkerDeps): Promise<GradeJ
 
       await tx
         .update(schema.jobs)
-        .set({ status: "completed", last_error: null, updated_at: completedAt })
+        .set({
+          status: "completed",
+          last_error: null,
+          locked_until: null,
+          lease_owner: null,
+          updated_at: completedAt,
+        })
         .where(eq(schema.jobs.id, claimed.id))
     })
 
@@ -277,6 +295,8 @@ export async function processNextGradeJob(deps: GradeWorkerDeps): Promise<GradeJ
             status: "pending",
             run_at: nextRunAt,
             last_error: errorMessage,
+            locked_until: null,
+            lease_owner: null,
             updated_at: failedAt,
           })
           .where(eq(schema.jobs.id, claimed.id))
@@ -303,6 +323,8 @@ export async function processNextGradeJob(deps: GradeWorkerDeps): Promise<GradeJ
       .set({
         status: "failed",
         last_error: errorMessage,
+        locked_until: null,
+        lease_owner: null,
         updated_at: failedAt,
       })
       .where(eq(schema.jobs.id, claimed.id))
@@ -321,5 +343,7 @@ export async function processNextGradeJob(deps: GradeWorkerDeps): Promise<GradeJ
       refunded: refundResult.refunded,
       error: errorMessage,
     }
+  } finally {
+    clearInterval(heartbeat)
   }
 }
