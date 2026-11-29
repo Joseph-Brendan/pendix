@@ -2,6 +2,7 @@ import fs from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { z } from "zod"
+import { assertProductionSecrets } from "./secrets.js"
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url))
 const defaultEnvFile = path.resolve(currentDir, "../.env")
@@ -58,5 +59,9 @@ export function loadEnv(
   for (const [key, value] of Object.entries(source)) {
     if (value !== undefined && value !== "") merged[key] = value
   }
-  return EnvSchema.parse(merged)
+  const env = EnvSchema.parse(merged)
+  if (env.NODE_ENV === "production") {
+    assertProductionSecrets(merged)
+  }
+  return env
 }

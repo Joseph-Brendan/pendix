@@ -16,7 +16,7 @@ describe("daily 18th birthday promotion job", () => {
     if (testDb) await testDb.close()
   })
 
-  it("promotes a teen turning 18 today to adult and emails both the user and guardian", async () => {
+  it("promotes a teen on their 18th birthday only after the date begins in Etc/GMT+12", async () => {
     const mailer = createFakeMailer()
 
     const [turning18] = await testDb.db
@@ -49,10 +49,20 @@ describe("daily 18th birthday promotion job", () => {
       approved_at: new Date("2025-01-01T00:00:00Z"),
     })
 
+    // 11:59 UTC is still 23:59 on 24 November in Etc/GMT+12, so the birthday has not arrived everywhere.
+    const before = await runBirthdayPromotionJob({
+      db: testDb.db,
+      mailer,
+      now: () => new Date("2026-11-25T11:59:59.999Z"),
+    })
+    expect(before.promotedUserIds).toEqual([])
+    expect(mailer.sent).toHaveLength(0)
+
+    // 12:00 UTC is the first instant of 25 November in Etc/GMT+12.
     const result = await runBirthdayPromotionJob({
       db: testDb.db,
       mailer,
-      now: () => new Date("2026-11-25T09:00:00Z"),
+      now: () => new Date("2026-11-25T12:00:00.000Z"),
     })
 
     expect(result.promotedUserIds).toEqual([turning18!.id])

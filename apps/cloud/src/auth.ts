@@ -91,12 +91,15 @@ export function createAuth(options: CreateAuthOptions) {
         updatedAt: "updated_at",
       },
       additionalFields: {
-        dob: { type: "string", required: false, defaultValue: "" },
-        account_kind: { type: "string", required: false, defaultValue: "pending" },
-        status: { type: "string", required: false, defaultValue: "pending_onboarding" },
+        // Date of birth, account kind, status and role are set by server routes,
+        // never by a client call to Better Auth. In particular update-user must
+        // not be a way for a learner to change their age or grant themselves admin.
+        dob: { type: "string", required: false, defaultValue: "", input: false },
+        account_kind: { type: "string", required: false, defaultValue: "pending", input: false },
+        status: { type: "string", required: false, defaultValue: "pending_onboarding", input: false },
         country: { type: "string", required: false, defaultValue: "" },
         tz: { type: "string", required: false, defaultValue: "UTC" },
-        role: { type: "string", required: false, defaultValue: "learner" },
+        role: { type: "string", required: false, defaultValue: "learner", input: false },
       },
     },
     session: {

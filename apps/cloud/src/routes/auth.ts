@@ -1,5 +1,5 @@
 import { accountKindFor } from "@pendix/shared/age"
-import { eq } from "drizzle-orm"
+import { and, eq, isNotNull } from "drizzle-orm"
 import { Hono } from "hono"
 import { z } from "zod"
 import {
@@ -36,15 +36,25 @@ const ForgotPasswordSchema = z.object({
   email: z.string().trim().email(),
 })
 
-const CompleteSignupSchema = z.object({
-  display_name: z.string().trim().min(1).max(80),
-  dob: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date of birth must be YYYY-MM-DD"),
-  guardian_email: z.string().trim().email().optional(),
-  terms_version: z.string().trim().min(1),
-  privacy_version: z.string().trim().min(1),
-  country: z.string().trim().max(8).optional(),
-  tz: z.string().trim().max(64).optional(),
-})
+const CompleteSignupSchema = z
+  .object({
+    display_name: z.string().trim().min(1).max(80),
+    dob: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date of birth must be YYYY-MM-DD"),
+    guardian_email: z.string().trim().email().optional(),
+    terms_version: z.string().trim().min(1),
+    privacy_version: z.string().trim().min(1),
+    country: z.string().trim().max(8).optional(),
+    tz: z.string().trim().max(64).optional(),
+  })
+  .strict()
+
+const AdminDobCorrectionSchema = z
+  .object({
+    dob: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date of birth must be YYYY-MM-DD"),
+    reason: z.string().trim().min(3).max(500),
+    guardian_email: z.string().trim().email().optional(),
+  })
+  .strict()
 
 export interface AuthRoutesDeps {
   readonly auth: CloudAuth
@@ -137,11 +147,6 @@ export function createAuthRoutes(deps: AuthRoutesDeps) {
           email: normalizedEmail,
           password: body.password,
           name: body.display_name,
-          dob: body.dob,
-          account_kind: kind,
-          status: initialStatus,
-          country: body.country ?? "",
-          tz: body.tz ?? "UTC",
           callbackURL: verifyCallbackUrl,
         },
       })) as { user: { id: string; email: string } }
@@ -154,6 +159,18 @@ export function createAuthRoutes(deps: AuthRoutesDeps) {
     }
 
     const userId = created.user.id
+    await deps.db
+      .update(schema.users)
+      .set({
+        dob: body.dob,
+        account_kind: kind,
+        status: initialStatus,
+        country: body.country ?? "",
+        tz: body.tz ?? "UTC",
+        updated_at: new Date(deps.now()),
+      })
+      .where(eq(schema.users.id, userId))
+
     await deps.db.insert(schema.consents).values([
       { user_id: userId, kind: "terms", version: body.terms_version },
       { user_id: userId, kind: "privacy", version: body.privacy_version },
@@ -226,8 +243,16 @@ export function createAuthRoutes(deps: AuthRoutesDeps) {
   })
 
   // Google sign-up completes date of birth, display name, and consents on the next screen.
+  // It is a one-time onboarding step: a stored date of birth can only be corrected by an admin.
   router.post("/auth/complete-signup", requireAuth(deps), async (c) => {
     const user = c.get("user")!
+    if (user.dob !== "" || user.account_kind !== "pending" || user.status !== "pending_onboarding") {
+      throw new AppError(
+        409,
+        "SIGNUP_ALREADY_COMPLETED",
+        "This account has already finished sign-up. Contact support if your date of birth is wrong.",
+      )
+    }
     const body = CompleteSignupSchema.parse(await c.req.json())
     const kind = classifyAgeOrThrow(body.dob, deps.now())
 
@@ -284,6 +309,109 @@ export function createAuthRoutes(deps: AuthRoutesDeps) {
         id: user.id,
         email: user.email,
         display_name: body.display_name,
+        account_kind: kind,
+        status: nextStatus,
+      },
+    })
+  })
+
+  // Admin-only correction for a wrongly entered date of birth. Learners cannot
+  // change their own date of birth after it has been stored. Every correction
+  // is recorded in audit_log with the before and after state.
+  router.post("/admin/users/:id/dob", requireAuth(deps), async (c) => {
+    const actor = c.get("user")!
+    if (actor.role !== "admin") {
+      throw new AppError(403, "FORBIDDEN", "Admin access required.")
+    }
+
+    const body = AdminDobCorrectionSchema.parse(await c.req.json())
+    const [target] = await deps.db
+      .select()
+      .from(schema.users)
+      .where(eq(schema.users.id, c.req.param("id")))
+
+    if (!target) {
+      throw new AppError(404, "USER_NOT_FOUND", "User not found.")
+    }
+    if (target.status === "closed") {
+      throw new AppError(400, "ACCOUNT_CLOSED", "A closed account cannot be corrected.")
+    }
+
+    const kind = classifyAgeOrThrow(body.dob, deps.now())
+    if (kind === "blocked") {
+      throw new AppError(
+        400,
+        "AGE_BLOCKED",
+        "A correction cannot leave the learner under 15. Close the account instead.",
+      )
+    }
+
+    const [approvedGuardian] = await deps.db
+      .select({ id: schema.guardians.id })
+      .from(schema.guardians)
+      .where(and(eq(schema.guardians.teen_user_id, target.id), isNotNull(schema.guardians.approved_at)))
+
+    const guardianEmail = body.guardian_email?.toLowerCase()
+    if (kind === "teen" && !approvedGuardian) {
+      if (!guardianEmail || guardianEmail === target.email.toLowerCase()) {
+        throw new AppError(
+          400,
+          "INVALID_GUARDIAN_EMAIL",
+          "A parent or guardian email different from the learner's own is required for a teen account.",
+        )
+      }
+    }
+
+    let nextStatus = target.status
+    if (kind === "adult") {
+      if (
+        target.status === "pending_onboarding" ||
+        target.status === "pending_guardian" ||
+        target.status === "pending_verification"
+      ) {
+        nextStatus = target.email_verified ? "active" : "pending_verification"
+      }
+    } else if (!approvedGuardian) {
+      nextStatus = "pending_guardian"
+    } else if (target.email_verified && target.status !== "paused") {
+      nextStatus = "active"
+    }
+
+    const nowDate = new Date(deps.now())
+    await deps.db.transaction(async (tx) => {
+      await tx
+        .update(schema.users)
+        .set({
+          dob: body.dob,
+          account_kind: kind,
+          status: nextStatus,
+          updated_at: nowDate,
+        })
+        .where(eq(schema.users.id, target.id))
+
+      await tx.insert(schema.auditLog).values({
+        actor_user_id: actor.id,
+        action: "user.dob_correction",
+        target_type: "user",
+        target_id: target.id,
+        before: { dob: target.dob, account_kind: target.account_kind, status: target.status },
+        after: { dob: body.dob, account_kind: kind, status: nextStatus, reason: body.reason },
+        created_at: nowDate,
+      })
+    })
+
+    if (kind === "teen" && !approvedGuardian && guardianEmail) {
+      await createGuardianApproval(deps, {
+        teenUserId: target.id,
+        teenDisplayName: target.display_name,
+        guardianEmail,
+      })
+    }
+
+    return c.json({
+      user: {
+        id: target.id,
+        dob: body.dob,
         account_kind: kind,
         status: nextStatus,
       },

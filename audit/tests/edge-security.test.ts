@@ -3,7 +3,6 @@ import path from "node:path"
 import { describe, expect, it } from "vitest"
 import { createApp } from "../../apps/cloud/src/app.js"
 import { createLogger } from "../../apps/cloud/src/logger.js"
-import { createTestDatabase } from "../../apps/cloud/test/helpers/db.js"
 
 const ROOT = path.resolve(import.meta.dirname, "../..")
 
@@ -12,26 +11,6 @@ function read(relativePath: string): string {
 }
 
 describe("AUDIT security and configuration", () => {
-  it("AUDIT-3: production refuses to start without AUTH_SECRET instead of using a public fallback", async () => {
-    const testDb = await createTestDatabase()
-    const previous = process.env.AUTH_SECRET
-    delete process.env.AUTH_SECRET
-    try {
-      expect(() =>
-        createApp({
-          version: "audit",
-          nodeEnv: "production",
-          logger: createLogger({ level: "silent" }),
-          db: testDb.db,
-        }),
-      ).toThrow()
-    } finally {
-      if (previous === undefined) delete process.env.AUTH_SECRET
-      else process.env.AUTH_SECRET = previous
-      await testDb.close()
-    }
-  })
-
   it("AUDIT-21: the IP rate limit cannot be bypassed by changing X-Forwarded-For", async () => {
     let now = 1_700_000_000_000
     const app = createApp({

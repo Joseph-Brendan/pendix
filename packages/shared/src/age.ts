@@ -8,6 +8,8 @@ interface CalendarDate {
 }
 
 const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/
+const AGE_CUTOFF_OFFSET_MS = 12 * 60 * 60 * 1000
+const AGE_CUTOFF_TIME_ZONE = "Etc/GMT+12"
 
 function isLeapYear(year: number): boolean {
   return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0
@@ -44,9 +46,25 @@ function parseCalendarDate(input: DateInput, label: string): CalendarDate {
   return { year, month, day }
 }
 
+/**
+ * The age cutoff is the calendar date in Etc/GMT+12 (UTC-12), the last place
+ * on Earth to reach a new date. A learner does not turn 15 or 18 until that
+ * date has begun there. This uses a fixed offset, so a faked browser time zone
+ * or a caller-supplied tz cannot move the boundary.
+ */
+export function ageCutoffDate(now: Date): string {
+  if (Number.isNaN(now.getTime())) throw new RangeError("Invalid now: invalid Date")
+  const shifted = new Date(now.getTime() - AGE_CUTOFF_OFFSET_MS)
+  return shifted.toISOString().slice(0, 10)
+}
+
+export function ageCutoffTimeZone(): string {
+  return AGE_CUTOFF_TIME_ZONE
+}
+
 export function ageFromDob(dob: DateInput, today: DateInput = new Date()): number {
   const birth = parseCalendarDate(dob, "dob")
-  const now = parseCalendarDate(today, "today")
+  const now = parseCalendarDate(today instanceof Date ? ageCutoffDate(today) : today, "today")
 
   let age = now.year - birth.year
   const birthdayReached =

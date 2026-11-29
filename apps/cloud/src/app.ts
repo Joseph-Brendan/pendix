@@ -19,6 +19,7 @@ import { createDeviceRoutes } from "./routes/device.js"
 import { createGuardianRoutes } from "./routes/guardian.js"
 import { createMeRoutes } from "./routes/me.js"
 import { createSessionsRoutes } from "./routes/sessions.js"
+import { resolveAuthSecret } from "./secrets.js"
 import { captureException } from "./sentry.js"
 
 export interface CreateAppOptions {
@@ -82,7 +83,10 @@ export function createApp(options: CreateAppOptions = {}) {
   app.get("/health", (c) => c.json({ ok: true, version }))
 
   if (options.db) {
-    const authSecret = options.authSecret || process.env.AUTH_SECRET || "dev-only-insecure-fallback-secret-32"
+    const authSecret = resolveAuthSecret({
+      provided: options.authSecret ?? process.env.AUTH_SECRET,
+      nodeEnv,
+    })
     const apiUrl = options.apiUrl ?? process.env.API_URL ?? "http://127.0.0.1:3001"
     const webUrl = options.webUrl ?? process.env.WEB_URL ?? "http://127.0.0.1:5173"
     const mailer = options.mailer ?? createFakeMailer()
