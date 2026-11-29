@@ -6,7 +6,7 @@ const EXPECTED_S10_TABLES: Record<string, readonly string[]> = {
   consents: ["id", "user_id", "kind", "version", "granted_at", "revoked_at"],
   guardians: ["id", "guardian_user_id", "email", "teen_user_id", "approved_at"],
   devices: ["id", "user_id", "token_hash", "revoked_at", "created_at"],
-  sessions: ["id", "user_id", "source", "project_title", "model", "status", "tier", "graded_at", "created_at"],
+  sessions: ["id", "user_id", "local_session_id", "source", "project_title", "model", "status", "tier", "graded_at", "created_at"],
   session_records: ["id", "session_id", "redacted_json", "created_at"],
   grades: ["id", "session_id", "prompt_index", "scores", "reasons", "total", "improved_prompt", "confidence", "model_used"],
   corrections: ["id", "grade_id", "reviewer_user_id", "scores", "feedback", "created_at"],

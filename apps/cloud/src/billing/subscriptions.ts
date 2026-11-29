@@ -11,6 +11,7 @@ import {
 import { and, asc, eq, isNotNull, isNull, lte, or } from "drizzle-orm"
 import type { CloudDatabase } from "../db/index.js"
 import { schema } from "../db/schema.js"
+import { getCreditBalance, insertCreditEntry } from "../credits.js"
 import { AppError } from "../errors.js"
 import { claimNextJob, enqueueJob } from "../jobs/queue.js"
 import type { Mailer } from "../mailer.js"
@@ -22,6 +23,7 @@ export const MONTHLY_DURATION_DAYS = 30
 export const YEARLY_DURATION_DAYS = 365
 export const RENEWAL_REMINDER_DAYS_BEFORE_END = 5
 export const RENEWAL_REMINDER_JOB_KIND = "renewal_reminder"
+export const GROUP_RENEWAL_REMINDER_JOB_KIND = "group_renewal_reminder"
 
 export function periodDurationDays(period: BillingPeriod): number {
   if (period === "two_month") return TWO_MONTH_DURATION_DAYS
@@ -278,6 +280,26 @@ export async function createUpgradeCheckout(deps: {
     ngnPricesJson: deps.ngnPricesJson,
   })
 
+  const [mentoredPlanRow] = await deps.db
+    .select()
+    .from(schema.billingPlans)
+    .where(
+      and(
+        eq(schema.billingPlans.plan, "mentored"),
+        eq(schema.billingPlans.period, period),
+        eq(schema.billingPlans.currency, mentoredPrice.currency),
+      ),
+    )
+    .limit(1)
+
+  if (!mentoredPlanRow?.flutterwave_plan_id) {
+    throw new AppError(
+      503,
+      "BILLING_PLAN_NOT_CONFIGURED",
+      `Recurring payment plan for mentored ${period} (${mentoredPrice.currency}) is not synced yet.`,
+    )
+  }
+
   const diffCents = Math.max(0, mentoredPrice.amountCents - soloPrice.amountCents)
   const proratedCents = Math.round((diffCents * daysLeft) / totalDays)
   if (proratedCents <= 0) {
@@ -299,6 +321,8 @@ export async function createUpgradeCheckout(deps: {
         subscription_id: activeSub.id,
         from_plan: "solo",
         to_plan: "mentored",
+        to_plan_id: mentoredPlanRow.flutterwave_plan_id,
+        period,
         days_left: daysLeft,
         total_days: totalDays,
       },
@@ -597,6 +621,276 @@ export async function removeGroupSeat(deps: {
   }
 }
 
+export async function createGroupRenewalCheckout(deps: {
+  readonly db: CloudDatabase
+  readonly flutterwave: FlutterwaveClient
+  readonly user: AuthenticatedUser
+  readonly groupId: string
+  readonly apiUrl: string
+  readonly ngnPricesJson?: string
+  readonly now: () => number
+}) {
+  const [group] = await deps.db.select().from(schema.groups).where(eq(schema.groups.id, deps.groupId))
+  if (!group) {
+    throw new AppError(404, "GROUP_NOT_FOUND", "Group not found.")
+  }
+  if (group.owner_user_id !== deps.user.id) {
+    throw new AppError(403, "FORBIDDEN", "Only the group owner can renew the group.")
+  }
+
+  const [groupSub] = await deps.db
+    .select()
+    .from(schema.subscriptions)
+    .where(
+      and(
+        eq(schema.subscriptions.group_id, group.id),
+        or(eq(schema.subscriptions.status, "active"), eq(schema.subscriptions.status, "expired")),
+      ),
+    )
+    .orderBy(asc(schema.subscriptions.current_period_end))
+    .limit(1)
+
+  const plan = (groupSub?.plan === "mentored" ? "mentored" : "solo") as PaidPlanId
+  const period = (
+    groupSub?.period === "two_month" || groupSub?.period === "yearly" ? groupSub.period : "monthly"
+  ) as BillingPeriod
+  const currency = groupSub?.currency === "NGN" ? "NGN" : "USD"
+  const price = resolvePlanPriceCents({
+    plan,
+    period,
+    seats: group.seat_count,
+    country: currency === "NGN" ? "NG" : deps.user.country,
+    ngnPricesJson: deps.ngnPricesJson,
+  })
+
+  const txRef = `pdx_grp_renew_${crypto.randomBytes(12).toString("hex")}`
+  const nowDate = new Date(deps.now())
+
+  const [paymentRow] = await deps.db
+    .insert(schema.payments)
+    .values({
+      user_id: group.owner_user_id,
+      payer_user_id: deps.user.id,
+      kind: "group_renewal",
+      tx_ref: txRef,
+      amount_cents: price.amountCents,
+      currency: price.currency,
+      status: "pending",
+      metadata: {
+        group_id: group.id,
+        subscription_id: groupSub?.id ?? null,
+        plan,
+        period,
+        seats: group.seat_count,
+      },
+      created_at: nowDate,
+      updated_at: nowDate,
+    })
+    .returning()
+
+  const redirectUrl = `${deps.apiUrl.replace(/\/$/, "")}/billing/redirect`
+  const checkout = await deps.flutterwave.createStandardCheckout({
+    tx_ref: txRef,
+    amount_cents: price.amountCents,
+    currency: price.currency,
+    redirect_url: redirectUrl,
+    customer: {
+      email: deps.user.email,
+      name: deps.user.display_name,
+    },
+    customizations: {
+      title: `Renew Pendix Group (${group.seat_count} seats)`,
+      description: `${group.seat_count} ${plan} seats for another ${period.replace("_", " ")} period`,
+    },
+    meta: {
+      payment_id: paymentRow!.id,
+      group_id: group.id,
+      seats: group.seat_count,
+    },
+  })
+
+  return {
+    payment_id: paymentRow!.id,
+    tx_ref: txRef,
+    link: checkout.link,
+    amount_cents: price.amountCents,
+    currency: price.currency,
+    seats: group.seat_count,
+  }
+}
+
+/**
+ * Applies a paid group renewal: one-off payment for the next period, extending
+ * every current seat. Seats scheduled for removal end at the old period end;
+ * everyone still in the group is extended to the new period end.
+ */
+export async function applyGroupRenewal(
+  tx: Parameters<Parameters<CloudDatabase["transaction"]>[0]>[0],
+  input: {
+    readonly groupId: string
+    readonly subscriptionId: string
+    readonly nowDate: Date
+  },
+): Promise<{ readonly periodEnd: Date } | undefined> {
+  const [group] = await tx.select().from(schema.groups).where(eq(schema.groups.id, input.groupId)).for("update")
+  const [sub] = await tx
+    .select()
+    .from(schema.subscriptions)
+    .where(eq(schema.subscriptions.id, input.subscriptionId))
+    .for("update")
+  if (!group || !sub) return undefined
+
+  const oldPeriodEnd = sub.current_period_end
+  const period = sub.period as BillingPeriod
+  const startMs = Math.max(input.nowDate.getTime(), oldPeriodEnd.getTime())
+  const periodEnd = new Date(startMs + periodDurationDays(period) * DAY_MS)
+
+  const members = await tx.select().from(schema.groupMembers).where(eq(schema.groupMembers.group_id, group.id))
+  const scheduledRemovals = members
+    .filter(
+      (member) =>
+        member.role !== "owner" && member.ends_at !== null && member.ends_at.getTime() <= oldPeriodEnd.getTime(),
+    )
+    .slice(0, group.pending_seat_removals)
+  for (const member of scheduledRemovals) {
+    await tx.delete(schema.groupMembers).where(eq(schema.groupMembers.id, member.id))
+  }
+
+  const remainingSeats = Math.max(1, group.seat_count - group.pending_seat_removals)
+  await tx
+    .update(schema.groups)
+    .set({ seat_count: remainingSeats, pending_seat_removals: 0 })
+    .where(eq(schema.groups.id, group.id))
+
+  await tx
+    .update(schema.groupMembers)
+    .set({ ends_at: periodEnd })
+    .where(eq(schema.groupMembers.group_id, group.id))
+
+  await tx
+    .update(schema.subscriptions)
+    .set({
+      status: "active",
+      plan: sub.plan,
+      current_period_start: new Date(startMs),
+      current_period_end: periodEnd,
+      grace_until: null,
+      cancel_at_period_end: false,
+      updated_at: input.nowDate,
+    })
+    .where(eq(schema.subscriptions.id, sub.id))
+
+  return { periodEnd }
+}
+
+export async function scheduleGroupRenewalReminder(
+  tx: Parameters<Parameters<CloudDatabase["transaction"]>[0]>[0],
+  input: {
+    readonly groupId: string
+    readonly subscriptionId: string
+    readonly periodEnd: Date
+    readonly nowDate: Date
+  },
+): Promise<void> {
+  const reminderAt = new Date(input.periodEnd.getTime() - RENEWAL_REMINDER_DAYS_BEFORE_END * DAY_MS)
+  await enqueueJob(tx, {
+    kind: GROUP_RENEWAL_REMINDER_JOB_KIND,
+    payload: {
+      group_id: input.groupId,
+      subscription_id: input.subscriptionId,
+      period_end: input.periodEnd.toISOString(),
+    },
+    runAt: reminderAt,
+    createdAt: input.nowDate,
+  })
+}
+
+export async function processNextGroupRenewalReminderJob(deps: {
+  readonly db: CloudDatabase
+  readonly mailer: Mailer
+  readonly flutterwave: FlutterwaveClient
+  readonly webUrl: string
+  readonly apiUrl: string
+  readonly ngnPricesJson?: string
+  readonly now?: () => number
+}): Promise<{ readonly sent: boolean; readonly jobId: string } | null> {
+  const nowFn = deps.now ?? (() => Date.now())
+  const nowDate = new Date(nowFn())
+  const job = await claimNextJob(deps.db, GROUP_RENEWAL_REMINDER_JOB_KIND, nowDate)
+  if (!job) return null
+
+  const payload = job.payload as { group_id?: string; subscription_id?: string; period_end?: string }
+  if (!payload.group_id || !payload.subscription_id) {
+    await deps.db
+      .update(schema.jobs)
+      .set({ status: "failed", last_error: "Missing group_id or subscription_id", updated_at: nowDate })
+      .where(eq(schema.jobs.id, job.id))
+    return { sent: false, jobId: job.id }
+  }
+
+  const [group] = await deps.db.select().from(schema.groups).where(eq(schema.groups.id, payload.group_id))
+  const [sub] = await deps.db
+    .select()
+    .from(schema.subscriptions)
+    .where(eq(schema.subscriptions.id, payload.subscription_id))
+  const [owner] = group
+    ? await deps.db.select().from(schema.users).where(eq(schema.users.id, group.owner_user_id))
+    : []
+
+  if (!group || !sub || !owner) {
+    await deps.db
+      .update(schema.jobs)
+      .set({ status: "failed", last_error: "Group, subscription or owner not found", updated_at: nowDate })
+      .where(eq(schema.jobs.id, job.id))
+    return { sent: false, jobId: job.id }
+  }
+
+  // The group was already renewed after this job was queued.
+  if (sub.current_period_end.getTime() > nowDate.getTime() + RENEWAL_REMINDER_DAYS_BEFORE_END * DAY_MS) {
+    await deps.db
+      .update(schema.jobs)
+      .set({ status: "completed", updated_at: nowDate })
+      .where(eq(schema.jobs.id, job.id))
+    return { sent: false, jobId: job.id }
+  }
+
+  try {
+    const checkout = await createGroupRenewalCheckout({
+      db: deps.db,
+      flutterwave: deps.flutterwave,
+      user: owner,
+      groupId: group.id,
+      apiUrl: deps.apiUrl,
+      ngnPricesJson: deps.ngnPricesJson,
+      now: nowFn,
+    })
+
+    const endDate = (payload.period_end ?? sub.current_period_end.toISOString()).slice(0, 10)
+    await deps.mailer.send({
+      to: owner.email,
+      subject: "Your Pendix group plan ends in 5 days",
+      text: `Hi ${owner.display_name},\n\nYour Pendix group "${group.name}" with ${group.seat_count} seats ends on ${endDate}. Renew the whole group here: ${checkout.link}\n\nYour seats stay active until the end date. If you do not renew, every seat moves to Free. You can also renew from ${deps.webUrl.replace(/\/$/, "")}/billing.`,
+      html: `<p>Hi ${owner.display_name},</p><p>Your Pendix group "${group.name}" with ${group.seat_count} seats ends on ${endDate}.</p><p><a href="${checkout.link}">Renew the whole group</a></p><p>Your seats stay active until the end date. If you do not renew, every seat moves to Free. You can also renew from <a href="${deps.webUrl.replace(/\/$/, "")}/billing">your billing page</a>.</p>`,
+    })
+
+    await deps.db
+      .update(schema.jobs)
+      .set({ status: "completed", updated_at: nowDate })
+      .where(eq(schema.jobs.id, job.id))
+    return { sent: true, jobId: job.id }
+  } catch (error) {
+    await deps.db
+      .update(schema.jobs)
+      .set({
+        status: "failed",
+        last_error: error instanceof Error ? error.message : "Group renewal reminder failed",
+        updated_at: nowDate,
+      })
+      .where(eq(schema.jobs.id, job.id))
+    return { sent: false, jobId: job.id }
+  }
+}
+
 export async function handleSubscriptionRenewalEvent(deps: {
   readonly db: CloudDatabase
   readonly mailer?: Mailer
@@ -604,7 +898,10 @@ export async function handleSubscriptionRenewalEvent(deps: {
   readonly fallbackEmail?: string
   readonly fallbackPlan?: string
   readonly nowDate: Date
-}): Promise<{ readonly status: "renewed" | "grace_started" | "already_processed" | "ignored" }> {
+}): Promise<{
+  readonly status: "renewed" | "grace_started" | "flagged" | "already_processed" | "ignored"
+  readonly reason?: string
+}> {
   const [existingTx] = await deps.db
     .select({ id: schema.payments.id })
     .from(schema.payments)
@@ -638,7 +935,68 @@ export async function handleSubscriptionRenewalEvent(deps: {
     return { status: "ignored" }
   }
 
+  // SPEC S15: cancelling stops recurring billing and access at period end. A
+  // later charge for a cancelled plan must never extend access.
+  if (sub.cancel_at_period_end) {
+    return { status: "ignored", reason: "cancelled_at_period_end" }
+  }
+
   if (deps.verified.status === "successful") {
+    const billingPlanConditions = [
+      eq(schema.billingPlans.plan, sub.plan),
+      eq(schema.billingPlans.period, sub.period),
+      eq(schema.billingPlans.currency, sub.currency.toUpperCase()),
+    ]
+    const [billingPlan] = await deps.db
+      .select()
+      .from(schema.billingPlans)
+      .where(and(...billingPlanConditions))
+      .limit(1)
+
+    const expectedAmountCents =
+      billingPlan?.amount_cents ?? priceFor(sub.plan as PaidPlanId, sub.period as BillingPeriod)
+    const expectedCurrency = (billingPlan?.currency ?? sub.currency).toUpperCase()
+    const expectedPlanId = billingPlan?.flutterwave_plan_id ?? sub.flutterwave_plan_id ?? undefined
+    const verifiedCurrency = deps.verified.currency.toUpperCase()
+
+    const mismatchReasons: string[] = []
+    if (deps.verified.amount_cents !== expectedAmountCents) {
+      mismatchReasons.push(
+        `amount mismatch: verified ${deps.verified.amount_cents} cents, expected ${expectedAmountCents} cents`,
+      )
+    }
+    if (verifiedCurrency !== expectedCurrency) {
+      mismatchReasons.push(`currency mismatch: verified ${verifiedCurrency}, expected ${expectedCurrency}`)
+    }
+    if (expectedPlanId && deps.verified.payment_plan && deps.verified.payment_plan !== expectedPlanId) {
+      mismatchReasons.push(
+        `plan mismatch: verified ${deps.verified.payment_plan}, expected ${expectedPlanId}`,
+      )
+    }
+    if (!billingPlan) {
+      mismatchReasons.push(`billing plan not found for ${sub.plan} ${sub.period} ${sub.currency}`)
+    }
+
+    if (mismatchReasons.length > 0) {
+      const flagReason = mismatchReasons.join("; ")
+      await deps.db.insert(schema.payments).values({
+        user_id: user.id,
+        payer_user_id: user.id,
+        kind: "renewal",
+        tx_ref: deps.verified.tx_ref || `flw_renew_flagged_${deps.verified.id}`,
+        flutterwave_tx_id: deps.verified.id,
+        flutterwave_flw_ref: deps.verified.flw_ref,
+        amount_cents: deps.verified.amount_cents,
+        currency: verifiedCurrency,
+        status: "flagged",
+        flag_reason: flagReason,
+        metadata: { subscription_id: sub.id, plan_id: deps.verified.payment_plan ?? null },
+        created_at: deps.nowDate,
+        updated_at: deps.nowDate,
+      })
+      return { status: "flagged", reason: flagReason }
+    }
+
     const days = periodDurationDays(sub.period as BillingPeriod)
     const baseMs = Math.max(deps.nowDate.getTime(), sub.current_period_end.getTime())
     const nextPeriodEnd = new Date(baseMs + days * DAY_MS)
@@ -652,9 +1010,9 @@ export async function handleSubscriptionRenewalEvent(deps: {
         flutterwave_tx_id: deps.verified.id,
         flutterwave_flw_ref: deps.verified.flw_ref,
         amount_cents: deps.verified.amount_cents,
-        currency: deps.verified.currency,
+        currency: verifiedCurrency,
         status: "paid",
-        metadata: { subscription_id: sub.id },
+        metadata: { subscription_id: sub.id, plan_id: deps.verified.payment_plan ?? null },
         paid_at: deps.nowDate,
         created_at: deps.nowDate,
         updated_at: deps.nowDate,
@@ -783,9 +1141,9 @@ export async function processNextRenewalReminderJob(deps: {
     const endDate = payload.period_end ? payload.period_end.slice(0, 10) : "in 5 days"
     await deps.mailer.send({
       to: user.email,
-      subject: "Your Pendix two-month plan ends in 5 days",
-      text: `Hi ${user.display_name},\n\nYour Pendix ${payload.plan ?? ""} two-month plan ends on ${endDate}. Renew anytime at ${renewUrl}.`,
-      html: `<p>Hi ${user.display_name},</p><p>Your Pendix ${payload.plan ?? ""} two-month plan ends on ${endDate}. <a href="${renewUrl}">Renew your plan</a>.</p>`,
+      subject: "Your Pendix plan ends in 5 days",
+      text: `Hi ${user.display_name},\n\nYour Pendix ${payload.plan ?? ""} plan ends on ${endDate}. Renew anytime at ${renewUrl}.`,
+      html: `<p>Hi ${user.display_name},</p><p>Your Pendix ${payload.plan ?? ""} plan ends on ${endDate}. <a href="${renewUrl}">Renew your plan</a>.</p>`,
     })
   }
 
@@ -839,61 +1197,159 @@ export async function refundPaymentAsAdmin(deps: {
     )
   }
 
-  const flwRefund = await deps.flutterwave.refundTransaction(payment.flutterwave_tx_id, {
-    amount_cents: payment.amount_cents,
-    comments: deps.reason ?? "Admin refund within 7-day window",
-  })
+  const metadata = (payment.metadata ?? {}) as Record<string, unknown>
+  const isCreditPack = payment.kind === "credits"
+
+  let packCredits = 0
+  if (isCreditPack) {
+    const purchaseRows = await deps.db
+      .select({ delta: schema.creditLedger.delta })
+      .from(schema.creditLedger)
+      .where(
+        and(
+          eq(schema.creditLedger.user_id, payment.user_id),
+          eq(schema.creditLedger.reason, "purchase"),
+          eq(schema.creditLedger.reference_id, payment.id),
+        ),
+      )
+    packCredits = purchaseRows.reduce((sum, row) => sum + row.delta, 0)
+    if (packCredits <= 0) {
+      const rawCredits = metadata.credits
+      packCredits = typeof rawCredits === "number" && Number.isInteger(rawCredits) && rawCredits > 0 ? rawCredits : 0
+    }
+  }
+
+  // SPEC S8: only the unspent share of a credit pack is refunded, pro rata.
+  // The refund never takes the balance below zero.
+  let unspentCredits = 0
+  let refundAmountCents = payment.amount_cents
+  if (isCreditPack && packCredits > 0) {
+    const balance = await getCreditBalance(deps.db, payment.user_id)
+    unspentCredits = Math.max(0, Math.min(packCredits, balance))
+    refundAmountCents = Math.floor((payment.amount_cents * unspentCredits) / packCredits)
+  }
+
+  const linkedSubscriptionId =
+    typeof metadata.subscription_id === "string"
+      ? metadata.subscription_id
+      : await findLinkedSubscriptionId(deps.db, payment)
+
+  const linkedSubscription = linkedSubscriptionId
+    ? (await deps.db.select().from(schema.subscriptions).where(eq(schema.subscriptions.id, linkedSubscriptionId)))[0]
+    : undefined
+
+  const flwRefund =
+    refundAmountCents > 0
+      ? await deps.flutterwave.refundTransaction(payment.flutterwave_tx_id, {
+          amount_cents: refundAmountCents,
+          comments: deps.reason ?? "Admin refund within 7-day window",
+        })
+      : { id: "no_charge_to_refund" }
+
+  if (linkedSubscription?.flutterwave_subscription_id) {
+    await deps.flutterwave.cancelSubscription(linkedSubscription.flutterwave_subscription_id)
+  }
 
   await deps.db.transaction(async (tx) => {
+    const [lockedPayment] = await tx
+      .select()
+      .from(schema.payments)
+      .where(eq(schema.payments.id, payment.id))
+      .for("update")
+
+    if (!lockedPayment || lockedPayment.status !== "paid") {
+      throw new AppError(400, "PAYMENT_NOT_REFUNDABLE", "This payment has already been refunded.")
+    }
+
     await tx
       .update(schema.payments)
       .set({
         status: "refunded",
+        metadata: {
+          ...(lockedPayment.metadata as Record<string, unknown>),
+          refunded_amount_cents: refundAmountCents,
+          credits_removed: unspentCredits,
+        },
         updated_at: nowDate,
       })
       .where(eq(schema.payments.id, payment.id))
 
-    await tx
-      .update(schema.subscriptions)
-      .set({
-        status: "refunded",
-        current_period_end: nowDate,
-        grace_until: null,
-        updated_at: nowDate,
-      })
-      .where(eq(schema.subscriptions.user_id, payment.user_id))
+    if (isCreditPack && unspentCredits > 0) {
+      await tx.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.id, payment.user_id)).for("update")
 
-    const learnerMatches = await tx
-      .select()
-      .from(schema.matches)
-      .where(eq(schema.matches.learner_user_id, payment.user_id))
+      const [existingReversal] = await tx
+        .select({ id: schema.creditLedger.id })
+        .from(schema.creditLedger)
+        .where(
+          and(
+            eq(schema.creditLedger.user_id, payment.user_id),
+            eq(schema.creditLedger.reason, "refund"),
+            eq(schema.creditLedger.reference_id, payment.id),
+          ),
+        )
 
-    if (learnerMatches.length > 0) {
+      if (!existingReversal) {
+        const balance = await getCreditBalance(tx, payment.user_id)
+        const removable = Math.max(0, Math.min(unspentCredits, balance))
+        if (removable > 0) {
+          await insertCreditEntry(tx, {
+            userId: payment.user_id,
+            amount: -removable,
+            reason: "refund",
+            referenceId: payment.id,
+            createdAt: nowDate,
+          })
+        }
+        if ((await getCreditBalance(tx, payment.user_id)) < 0) {
+          throw new AppError(400, "REFUND_BALANCE_ERROR", "Refund would make the credit balance negative.")
+        }
+      }
+    }
+
+    if (linkedSubscription) {
       await tx
-        .update(schema.matches)
-        .set({ refund_flagged_at: nowDate })
+        .update(schema.subscriptions)
+        .set({
+          status: "refunded",
+          current_period_end: nowDate,
+          grace_until: null,
+          cancel_at_period_end: true,
+          updated_at: nowDate,
+        })
+        .where(eq(schema.subscriptions.id, linkedSubscription.id))
+
+      const learnerMatches = await tx
+        .select()
+        .from(schema.matches)
         .where(eq(schema.matches.learner_user_id, payment.user_id))
 
-      // Insert-only earnings_ledger reversal if positive earnings were already recorded for these matches.
-      for (const match of learnerMatches) {
-        const earnings = await tx
-          .select()
-          .from(schema.earningsLedger)
-          .where(
-            and(
-              eq(schema.earningsLedger.mentor_user_id, match.mentor_user_id),
-              eq(schema.earningsLedger.reference_id, match.id),
-            ),
-          )
-        const net = earnings.reduce((sum, row) => sum + row.delta_cents, 0)
-        if (net > 0) {
-          await tx.insert(schema.earningsLedger).values({
-            mentor_user_id: match.mentor_user_id,
-            delta_cents: -net,
-            reason: "refund_excluded",
-            reference_id: match.id,
-            created_at: nowDate,
-          })
+      if (learnerMatches.length > 0) {
+        await tx
+          .update(schema.matches)
+          .set({ refund_flagged_at: nowDate })
+          .where(eq(schema.matches.learner_user_id, payment.user_id))
+
+        // Insert-only earnings_ledger reversal if positive earnings were already recorded for these matches.
+        for (const match of learnerMatches) {
+          const earnings = await tx
+            .select()
+            .from(schema.earningsLedger)
+            .where(
+              and(
+                eq(schema.earningsLedger.mentor_user_id, match.mentor_user_id),
+                eq(schema.earningsLedger.reference_id, match.id),
+              ),
+            )
+          const net = earnings.reduce((sum, row) => sum + row.delta_cents, 0)
+          if (net > 0) {
+            await tx.insert(schema.earningsLedger).values({
+              mentor_user_id: match.mentor_user_id,
+              delta_cents: -net,
+              reason: "refund_excluded",
+              reference_id: match.id,
+              created_at: nowDate,
+            })
+          }
         }
       }
     }
@@ -904,7 +1360,12 @@ export async function refundPaymentAsAdmin(deps: {
       target_type: "payment",
       target_id: payment.id,
       before: { status: payment.status, amount_cents: payment.amount_cents },
-      after: { status: "refunded", flutterwave_refund_id: flwRefund.id },
+      after: {
+        status: "refunded",
+        flutterwave_refund_id: flwRefund.id,
+        refunded_amount_cents: refundAmountCents,
+        credits_removed: unspentCredits,
+      },
       created_at: nowDate,
     })
   })
@@ -913,8 +1374,30 @@ export async function refundPaymentAsAdmin(deps: {
     payment_id: payment.id,
     status: "refunded",
     flutterwave_refund_id: flwRefund.id,
-    amount_cents: payment.amount_cents,
+    amount_cents: refundAmountCents,
+    credits_removed: unspentCredits,
   }
+}
+
+async function findLinkedSubscriptionId(
+  db: CloudDatabase,
+  payment: typeof schema.payments.$inferSelect,
+): Promise<string | undefined> {
+  if (payment.kind !== "subscription" && payment.kind !== "upgrade") return undefined
+  const metadata = (payment.metadata ?? {}) as Record<string, unknown>
+  const plan = metadata.from_plan === "solo" || metadata.plan === "solo" ? "solo" : undefined
+  const conditions = [
+    eq(schema.subscriptions.user_id, payment.user_id),
+    eq(schema.subscriptions.status, "active"),
+  ]
+  if (payment.kind === "subscription") conditions.push(isNull(schema.subscriptions.group_id))
+  if (plan) conditions.push(eq(schema.subscriptions.plan, plan))
+  const rows = await db
+    .select({ id: schema.subscriptions.id })
+    .from(schema.subscriptions)
+    .where(and(...conditions))
+    .orderBy(asc(schema.subscriptions.created_at))
+  return rows[0]?.id
 }
 
 export async function scheduleTwoMonthReminder(

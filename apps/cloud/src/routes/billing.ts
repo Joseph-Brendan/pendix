@@ -12,6 +12,7 @@ import {
   cancelUserSubscription,
   createGroupAddSeatsCheckout,
   createGroupCheckout,
+  createGroupRenewalCheckout,
   createSubscriptionCheckout,
   createUpgradeCheckout,
   refundPaymentAsAdmin,
@@ -223,6 +224,22 @@ export function createBillingRoutes(deps: BillingRoutesDeps) {
       plan: body.plan,
       period: body.period,
       seats: body.seats,
+      apiUrl: deps.apiUrl,
+      ngnPricesJson: deps.ngnPricesJson,
+      now: deps.now,
+    })
+
+    return c.json(checkout, 201)
+  })
+
+  router.post("/billing/groups/:groupId/renew", authMiddleware, activeMiddleware, async (c) => {
+    const user = c.get("user")!
+
+    const checkout = await createGroupRenewalCheckout({
+      db: deps.db,
+      flutterwave: deps.flutterwave,
+      user,
+      groupId: c.req.param("groupId"),
       apiUrl: deps.apiUrl,
       ngnPricesJson: deps.ngnPricesJson,
       now: deps.now,

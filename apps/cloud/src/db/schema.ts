@@ -122,20 +122,25 @@ export const deviceCodes = pgTable("device_codes", {
   created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 })
 
-export const sessions = pgTable("sessions", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  user_id: uuid("user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  source: text("source").notNull(),
-  project_title: text("project_title").notNull().default(""),
-  model: text("model").notNull().default(""),
-  status: text("status").notNull().default("uploaded"),
-  tier: text("tier"),
-  graded_at: timestamp("graded_at", { withTimezone: true }),
-  report_emailed_at: timestamp("report_emailed_at", { withTimezone: true }),
-  created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-})
+export const sessions = pgTable(
+  "sessions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    user_id: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    local_session_id: text("local_session_id"),
+    source: text("source").notNull(),
+    project_title: text("project_title").notNull().default(""),
+    model: text("model").notNull().default(""),
+    status: text("status").notNull().default("uploaded"),
+    tier: text("tier"),
+    graded_at: timestamp("graded_at", { withTimezone: true }),
+    report_emailed_at: timestamp("report_emailed_at", { withTimezone: true }),
+    created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex("sessions_user_local_session_idx").on(table.user_id, table.local_session_id)],
+)
 
 export const sessionRecords = pgTable("session_records", {
   id: uuid("id").defaultRandom().primaryKey(),

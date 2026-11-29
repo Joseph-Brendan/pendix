@@ -10,8 +10,10 @@ import type { AuthenticatedUser } from "../middleware/auth.js"
 import type { FlutterwaveClient } from "./flutterwave.js"
 import {
   DAY_MS,
+  applyGroupRenewal,
   handleSubscriptionRenewalEvent,
   periodDurationDays,
+  scheduleGroupRenewalReminder,
   scheduleTwoMonthReminder,
 } from "./subscriptions.js"
 
@@ -248,6 +250,15 @@ export async function verifyAndSettlePayment(deps: {
     if (renewal.status === "already_processed") {
       return { status: "already_paid", paymentId: verified.id, creditsAdded: 0, txRef: lookupTxRef }
     }
+    if (renewal.status === "flagged") {
+      return {
+        status: "flagged",
+        paymentId: verified.id,
+        creditsAdded: 0,
+        txRef: lookupTxRef,
+        reason: renewal.reason ?? "renewal_flagged",
+      }
+    }
     if (renewal.status === "grace_started") {
       return { status: "failed", paymentId: verified.id, creditsAdded: 0, txRef: lookupTxRef }
     }
@@ -255,13 +266,14 @@ export async function verifyAndSettlePayment(deps: {
   }
 
   // If this is a recurring subscription checkout, look up the Flutterwave subscription id before opening the DB lock.
+  // An upgrade also cancels the old Solo recurring plan before the new Mentored plan starts next period.
   let flwSubscriptionId: string | undefined
   if (verified.status === "successful") {
     const [peek] = await deps.db
-      .select({ kind: schema.payments.kind, metadata: schema.payments.metadata, payer_user_id: schema.payments.payer_user_id, user_id: schema.payments.user_id })
+      .select({ id: schema.payments.id, kind: schema.payments.kind, metadata: schema.payments.metadata, payer_user_id: schema.payments.payer_user_id, user_id: schema.payments.user_id })
       .from(schema.payments)
       .where(eq(schema.payments.tx_ref, lookupTxRef))
-    const meta = (peek?.metadata ?? {}) as { payment_plan?: string }
+    const meta = (peek?.metadata ?? {}) as { payment_plan?: string; subscription_id?: string }
     if (peek?.kind === "subscription" && meta.payment_plan) {
       const [payer] = await deps.db
         .select({ email: schema.users.email })
@@ -272,6 +284,15 @@ export async function verifyAndSettlePayment(deps: {
           .listSubscriptions({ email: payer.email, plan: meta.payment_plan })
           .catch(() => [])
         flwSubscriptionId = subs.find((s) => s.status === "active")?.id ?? subs[0]?.id
+      }
+    }
+    if (peek?.kind === "upgrade" && meta.subscription_id) {
+      const [upgradeSub] = await deps.db
+        .select({ id: schema.subscriptions.id, flutterwave_subscription_id: schema.subscriptions.flutterwave_subscription_id })
+        .from(schema.subscriptions)
+        .where(eq(schema.subscriptions.id, meta.subscription_id))
+      if (upgradeSub?.flutterwave_subscription_id) {
+        await deps.flutterwave.cancelSubscription(upgradeSub.flutterwave_subscription_id)
       }
     }
   }
@@ -406,14 +427,42 @@ export async function verifyAndSettlePayment(deps: {
           nowDate,
         })
       }
+
+      if (sub) {
+        await tx
+          .update(schema.payments)
+          .set({
+            metadata: { ...meta, subscription_id: sub.id },
+            updated_at: nowDate,
+          })
+          .where(eq(schema.payments.id, payment.id))
+      }
     } else if (payment.kind === "upgrade") {
       const subscriptionId = typeof meta.subscription_id === "string" ? meta.subscription_id : undefined
       const toPlan = meta.to_plan === "mentored" ? "mentored" : "solo"
+      const toPlanId = typeof meta.to_plan_id === "string" ? meta.to_plan_id : null
       if (subscriptionId) {
-        await tx
+        const [updated] = await tx
           .update(schema.subscriptions)
-          .set({ plan: toPlan, updated_at: nowDate })
+          .set({
+            plan: toPlan,
+            flutterwave_plan_id: toPlanId,
+            flutterwave_subscription_id: null,
+            cancel_at_period_end: false,
+            updated_at: nowDate,
+          })
           .where(eq(schema.subscriptions.id, subscriptionId))
+          .returning()
+
+        if (updated) {
+          await scheduleTwoMonthReminder(tx, {
+            subscriptionId: updated.id,
+            userId: updated.user_id,
+            plan: toPlan,
+            periodEnd: updated.current_period_end,
+            nowDate,
+          })
+        }
       }
     } else if (payment.kind === "group_checkout") {
       const plan = (meta.plan === "mentored" ? "mentored" : "solo") as PaidPlanId
@@ -439,21 +488,48 @@ export async function verifyAndSettlePayment(deps: {
         user_id: payment.user_id,
         role: "owner",
         seat_plan: plan,
+        ends_at: periodEnd,
         joined_at: nowDate,
       })
 
-      await tx.insert(schema.subscriptions).values({
-        user_id: payment.user_id,
-        group_id: group!.id,
-        plan,
-        period,
-        currency: payment.currency,
-        status: "active",
-        current_period_start: nowDate,
-        current_period_end: periodEnd,
-        created_at: nowDate,
-        updated_at: nowDate,
-      })
+      const [groupSub] = await tx
+        .insert(schema.subscriptions)
+        .values({
+          user_id: payment.user_id,
+          group_id: group!.id,
+          plan,
+          period,
+          currency: payment.currency,
+          status: "active",
+          current_period_start: nowDate,
+          current_period_end: periodEnd,
+          created_at: nowDate,
+          updated_at: nowDate,
+        })
+        .returning()
+
+      if (groupSub) {
+        await scheduleGroupRenewalReminder(tx, {
+          groupId: group!.id,
+          subscriptionId: groupSub.id,
+          periodEnd,
+          nowDate,
+        })
+      }
+    } else if (payment.kind === "group_renewal") {
+      const groupId = typeof meta.group_id === "string" ? meta.group_id : undefined
+      const subscriptionId = typeof meta.subscription_id === "string" ? meta.subscription_id : undefined
+      if (groupId && subscriptionId) {
+        const renewed = await applyGroupRenewal(tx, { groupId, subscriptionId, nowDate })
+        if (renewed) {
+          await scheduleGroupRenewalReminder(tx, {
+            groupId,
+            subscriptionId,
+            periodEnd: renewed.periodEnd,
+            nowDate,
+          })
+        }
+      }
     } else if (payment.kind === "group_add_seats") {
       const groupId = typeof meta.group_id === "string" ? meta.group_id : undefined
       const addedSeats = typeof meta.added_seats === "number" && Number.isInteger(meta.added_seats) ? meta.added_seats : 0

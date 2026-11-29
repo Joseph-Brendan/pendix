@@ -214,19 +214,7 @@ describe("Flutterwave subscriptions, upgrades, groups, and refunds", () => {
     expect(entAfterRenew.plan).toBe("solo")
     expect(new Date(entAfterRenew.period_end!).getTime()).toBe(initialPeriodEnd + 30 * DAY_MS)
 
-    // 3. Cancel keeps access until period_end and cancels on Flutterwave.
-    const cancelRes = await app.request("/billing/cancel", {
-      method: "POST",
-      headers: { cookie },
-    })
-    expect(cancelRes.status).toBe(200)
-    expect(flw.cancelledSubscriptionIds).toContain("flw_sub_1001")
-
-    // Still solo before period_end.
-    const entBeforeEnd = await getEntitlements(testDb.db, userId, new Date(clock + 10 * DAY_MS))
-    expect(entBeforeEnd.plan).toBe("solo")
-
-    // 4. Failed renewal starts 3-day grace, then after grace user is free and receives an email.
+    // 3. Failed renewal starts 3-day grace, then after grace user is free and receives an email.
     clock = new Date(entAfterRenew.period_end!).getTime() + 1000
     flw.recordTransaction({
       id: "tx_sub_fail_1",
@@ -266,6 +254,29 @@ describe("Flutterwave subscriptions, upgrades, groups, and refunds", () => {
     const entAfterGrace = await getEntitlements(testDb.db, userId, new Date(clock))
     expect(entAfterGrace.plan).toBe("free")
     expect(mailer.sent.some((m) => m.to === "sub-lifecycle@example.com")).toBe(true)
+
+    // 4. Cancel keeps access until period_end and cancels on Flutterwave.
+    await testDb.db.insert(schema.subscriptions).values({
+      user_id: userId,
+      plan: "solo",
+      period: "monthly",
+      status: "active",
+      flutterwave_plan_id: "plan_solo_audit_cancel",
+      flutterwave_subscription_id: "flw_sub_cancel_1002",
+      current_period_start: new Date(clock),
+      current_period_end: new Date(clock + 30 * DAY_MS),
+    })
+
+    const cancelRes = await app.request("/billing/cancel", {
+      method: "POST",
+      headers: { cookie },
+    })
+    expect(cancelRes.status).toBe(200)
+    expect(flw.cancelledSubscriptionIds).toContain("flw_sub_cancel_1002")
+
+    // Still solo before period_end.
+    const entBeforeEnd = await getEntitlements(testDb.db, userId, new Date(clock + 10 * DAY_MS))
+    expect(entBeforeEnd.plan).toBe("solo")
   })
 
   it("two-month purchase gives 60 days and schedules a renewal reminder 5 days before period_end", async () => {

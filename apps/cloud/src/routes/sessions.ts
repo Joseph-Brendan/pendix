@@ -90,6 +90,11 @@ export interface SessionsRoutesDeps {
   readonly now: () => number
 }
 
+function isUniqueViolation(error: unknown): boolean {
+  const candidate = error as { code?: string; cause?: { code?: string } } | null
+  return candidate?.code === "23505" || candidate?.cause?.code === "23505"
+}
+
 export function createSessionsRoutes(deps: SessionsRoutesDeps) {
   const router = new Hono<{ Variables: AuthVariables }>()
   const authMiddleware = requireAuth(deps)
@@ -142,6 +147,42 @@ export function createSessionsRoutes(deps: SessionsRoutesDeps) {
 
     const body = UploadSessionSchema.parse(rawJson)
 
+    async function existingSessionResponse(): Promise<Response | undefined> {
+      if (!body.local_session_id) return undefined
+      const [existing] = await deps.db
+        .select({
+          id: schema.sessions.id,
+          status: schema.sessions.status,
+          tier: schema.sessions.tier,
+        })
+        .from(schema.sessions)
+        .where(
+          and(
+            eq(schema.sessions.user_id, user.id),
+            eq(schema.sessions.local_session_id, body.local_session_id),
+          ),
+        )
+        .limit(1)
+      if (!existing) return undefined
+      return c.json(
+        {
+          id: existing.id,
+          status: existing.status,
+          tier: existing.tier,
+          charged_credit: false,
+          redaction_count: 0,
+          idempotent: true,
+        },
+        200,
+      )
+    }
+
+    // A retried upload is idempotent by the client's stable session id. Return
+    // the existing session before consent, entitlement or credit checks so a
+    // retry can never create a second session or charge a second credit.
+    const alreadyUploaded = await existingSessionResponse()
+    if (alreadyUploaded) return alreadyUploaded
+
     // SPEC S12: Upload only with grading consent and entitlement.
     const [gradingConsent] = await deps.db
       .select({ id: schema.consents.id })
@@ -186,91 +227,139 @@ export function createSessionsRoutes(deps: SessionsRoutesDeps) {
     const nowDate = new Date(deps.now())
 
     // Charge credits or count against monthly fair use atomically under a per-user row lock.
-    const { createdSession, tier, chargedCredit } = await deps.db.transaction(async (tx) => {
-      await tx.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.id, user.id)).for("update")
+    type UploadResult = {
+      readonly sessionId: string
+      readonly status: string
+      readonly tier: string
+      readonly chargedCredit: boolean
+      readonly created: boolean
+    }
 
-      const ent = await getEntitlements(tx, user.id, nowDate)
-      let resolvedTier: "subscriber" | "credit"
-      let shouldChargeCredit = false
+    let upload: UploadResult
+    try {
+      upload = await deps.db.transaction(async (tx): Promise<UploadResult> => {
+        await tx.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.id, user.id)).for("update")
 
-      if (ent.plan === "solo" || ent.plan === "mentored") {
-        if (ent.fair_use_remaining > 0) {
-          resolvedTier = "subscriber"
+        if (body.local_session_id) {
+          const [duplicate] = await tx
+            .select({
+              id: schema.sessions.id,
+              status: schema.sessions.status,
+              tier: schema.sessions.tier,
+            })
+            .from(schema.sessions)
+            .where(
+              and(
+                eq(schema.sessions.user_id, user.id),
+                eq(schema.sessions.local_session_id, body.local_session_id),
+              ),
+            )
+            .limit(1)
+          if (duplicate) {
+            return {
+              sessionId: duplicate.id,
+              status: duplicate.status,
+              tier: duplicate.tier ?? "credit",
+              chargedCredit: false,
+              created: false,
+            }
+          }
+        }
+
+        const ent = await getEntitlements(tx, user.id, nowDate)
+        let resolvedTier: "subscriber" | "credit"
+        let shouldChargeCredit = false
+
+        if (ent.plan === "solo" || ent.plan === "mentored") {
+          if (ent.fair_use_remaining > 0) {
+            resolvedTier = "subscriber"
+          } else if (ent.credit_balance >= CREDIT_COSTS.sessionGrade) {
+            resolvedTier = "credit"
+            shouldChargeCredit = true
+          } else {
+            throw new AppError(
+              403,
+              "FAIR_USE_REACHED",
+              "Monthly fair use limit reached. Buy credits to grade more sessions this month.",
+            )
+          }
         } else if (ent.credit_balance >= CREDIT_COSTS.sessionGrade) {
           resolvedTier = "credit"
           shouldChargeCredit = true
         } else {
           throw new AppError(
             403,
-            "FAIR_USE_REACHED",
-            "Monthly fair use limit reached. Buy credits to grade more sessions this month.",
+            "NO_CREDITS",
+            "Not enough credits. Buy credits or subscribe to grade this session.",
           )
         }
-      } else if (ent.credit_balance >= CREDIT_COSTS.sessionGrade) {
-        resolvedTier = "credit"
-        shouldChargeCredit = true
-      } else {
-        throw new AppError(
-          403,
-          "NO_CREDITS",
-          "Not enough credits. Buy credits or subscribe to grade this session.",
-        )
-      }
 
-      const [sessionRow] = await tx
-        .insert(schema.sessions)
-        .values({
-          user_id: user.id,
-          source: body.source,
-          project_title: cleanedTitle.text,
-          model,
-          status: "queued",
-          tier: resolvedTier,
+        const [sessionRow] = await tx
+          .insert(schema.sessions)
+          .values({
+            user_id: user.id,
+            local_session_id: body.local_session_id ?? null,
+            source: body.source,
+            project_title: cleanedTitle.text,
+            model,
+            status: "queued",
+            tier: resolvedTier,
+            created_at: nowDate,
+          })
+          .returning()
+
+        await tx.insert(schema.sessionRecords).values({
+          session_id: sessionRow!.id,
+          redacted_json: {
+            local_session_id: body.local_session_id ?? null,
+            records: cleanedRecords,
+          },
           created_at: nowDate,
         })
-        .returning()
 
-      await tx.insert(schema.sessionRecords).values({
-        session_id: sessionRow!.id,
-        redacted_json: {
-          local_session_id: body.local_session_id ?? null,
-          records: cleanedRecords,
-        },
-        created_at: nowDate,
-      })
+        if (shouldChargeCredit) {
+          await insertCreditEntry(tx, {
+            userId: user.id,
+            amount: -CREDIT_COSTS.sessionGrade,
+            reason: "session_grade",
+            referenceId: sessionRow!.id,
+            createdAt: nowDate,
+          })
+        }
 
-      if (shouldChargeCredit) {
-        await insertCreditEntry(tx, {
-          userId: user.id,
-          amount: -CREDIT_COSTS.sessionGrade,
-          reason: "session_grade",
-          referenceId: sessionRow!.id,
+        await enqueueJob(tx, {
+          kind: GRADE_SESSION_JOB_KIND,
+          payload: {
+            session_id: sessionRow!.id,
+            tier: resolvedTier,
+          },
+          runAt: nowDate,
           createdAt: nowDate,
         })
-      }
 
-      await enqueueJob(tx, {
-        kind: GRADE_SESSION_JOB_KIND,
-        payload: {
-          session_id: sessionRow!.id,
-          tier: resolvedTier,
-        },
-        runAt: nowDate,
-        createdAt: nowDate,
+        return { sessionId: sessionRow!.id, status: sessionRow!.status, tier: resolvedTier, chargedCredit: shouldChargeCredit, created: true }
       })
+    } catch (error) {
+      // The unique index is the final guard for two retries racing each other.
+      if (isUniqueViolation(error)) {
+        const raced = await existingSessionResponse()
+        if (raced) return raced
+      }
+      throw error
+    }
 
-      return { createdSession: sessionRow!, tier: resolvedTier, chargedCredit: shouldChargeCredit }
-    })
+    const { sessionId, status, tier, chargedCredit, created } = upload
 
     return c.json(
       {
-        id: createdSession.id,
-        status: createdSession.status,
+        id: sessionId,
+        status,
         tier,
         charged_credit: chargedCredit,
-        redaction_count: totalRedactions,
+        redaction_count: created ? totalRedactions : 0,
+        ...(created ? {} : { idempotent: true }),
       },
-      201,
+      created ? 201 : 200,
     )
   })
 
