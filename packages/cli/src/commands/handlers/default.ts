@@ -17,6 +17,7 @@ import { OpenCode } from "@pendix/client/promise"
 import { findSession } from "../../session-target"
 import { errorMessage } from "../../util/error"
 import { requirePendixSignedIn } from "../../pendix-auth/gate"
+import { runSessionEndGradingPrompt } from "../../pendix-auth/session-end"
 
 export default Runtime.handler(Commands, (input) =>
   Effect.gen(function* () {
@@ -38,6 +39,8 @@ export default Runtime.handler(Commands, (input) =>
     }
     const signedIn = yield* requirePendixSignedIn()
     if (!signedIn) return
+    const globalPaths = yield* Global.Service
+    const startedAt = Date.now()
     const preflight = UpdatePreflight.make()
     yield* Effect.addFinalizer(() => Effect.promise(() => preflight.close()))
     const serviceStarts = yield* Queue.unbounded<{
@@ -174,5 +177,16 @@ export default Runtime.handler(Commands, (input) =>
         runFork(effect)
       },
     }).pipe(Effect.provide(LayerNode.compile(Global.node)))
+
+    yield* Effect.promise(() =>
+      runSessionEndGradingPrompt({
+        dataDir: globalPaths.data,
+        configDir: globalPaths.config,
+        projectDir: process.cwd(),
+        startedAt,
+        account: signedIn.account,
+        offline: signedIn.offline,
+      }),
+    )
   }),
 )

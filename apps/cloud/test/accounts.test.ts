@@ -97,6 +97,7 @@ describe("accounts, email verification, age blocking, and /me", () => {
       account_kind: "adult",
       status: "active",
       plan: "free",
+      credits: 0,
       entitlements: entitlementsFor("free"),
       teach_lock: "none",
     })

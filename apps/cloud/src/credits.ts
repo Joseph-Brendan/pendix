@@ -208,3 +208,28 @@ export async function markSessionGradingFailed(
     return refundInTx(tx, sessionId, session.user_id, now)
   })
 }
+
+export async function grantCreditsByEmail(
+  db: DbExecutor,
+  rawEmail: string,
+  amount: number,
+  referenceId = "cli:grant-credits",
+): Promise<{ readonly email: string; readonly displayName: string; readonly balance: number } | undefined> {
+  const email = rawEmail.trim().toLowerCase()
+  const [user] = await db
+    .select({ id: schema.users.id, display_name: schema.users.display_name, email: schema.users.email })
+    .from(schema.users)
+    .where(eq(schema.users.email, email))
+
+  if (!user) return undefined
+
+  await insertCreditEntry(db, {
+    userId: user.id,
+    amount,
+    reason: "admin_grant",
+    referenceId,
+  })
+
+  const balance = await getCreditBalance(db, user.id)
+  return { email: user.email, displayName: user.display_name, balance }
+}
