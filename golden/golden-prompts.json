@@ -85,13 +85,13 @@
         "context_note": "Signup page with a submit button that does nothing on click.",
         "scores": {
             "goal": 1,
-            "context": 1,
+            "context": 0,
             "constraints": 0,
             "verification": 0,
             "steps": 0
         },
-        "total": 2,
-        "reason": "Describes the symptom, which is some context, but not which button, which file, or any console error.",
+        "total": 1,
+        "reason": "A symptom only. No button, file or console error named.",
         "worked_example": false,
         "mentor_test": true
     },
@@ -182,12 +182,12 @@
         "scores": {
             "goal": 2,
             "context": 1,
-            "constraints": 1,
+            "constraints": 2,
             "verification": 0,
             "steps": 2
         },
-        "total": 6,
-        "reason": "Specific outcome in one step. Mentions Postgres but not the ORM or migration tool. One constraint. No verification.",
+        "total": 7,
+        "reason": "Specific outcome in one step with an exact uniqueness rule. Postgres named but not the ORM or migration tool. No verification.",
         "worked_example": false,
         "mentor_test": true
     },
@@ -244,14 +244,14 @@
         "prompt": "I want users to get an email to verify their account after they sign up. I'm using nodemailer.",
         "context_note": "Express API with signup working. Nodemailer is installed but not configured.",
         "scores": {
-            "goal": 2,
+            "goal": 1,
             "context": 1,
             "constraints": 0,
             "verification": 0,
             "steps": 0
         },
-        "total": 3,
-        "reason": "Outcome is clear and the library is named. No token rules, expiry, templates or check, and it is one big step.",
+        "total": 2,
+        "reason": "The outcome is stated but the flow is vague. Library named. No token rules, check or steps.",
         "worked_example": false,
         "mentor_test": true
     },
@@ -344,10 +344,10 @@
             "context": 1,
             "constraints": 0,
             "verification": 0,
-            "steps": 0
+            "steps": 2
         },
-        "total": 2,
-        "reason": "Real symptom and a value pasted, but no file, runtime or how the variable is read.",
+        "total": 4,
+        "reason": "One small, focused diagnostic question with the symptom and the value pasted, but no file or runtime.",
         "worked_example": false,
         "mentor_test": false
     },
@@ -406,12 +406,12 @@
         "scores": {
             "goal": 2,
             "context": 1,
-            "constraints": 1,
+            "constraints": 2,
             "verification": 1,
-            "steps": 0
+            "steps": 2
         },
-        "total": 5,
-        "reason": "Real problem, a 'don't change the look' limit and a size target that can be checked. No folder named and no order of work.",
+        "total": 8,
+        "reason": "Clear look limit and a checkable 200 KB target, scoped to one bounded task.",
         "worked_example": false,
         "mentor_test": false
     },
