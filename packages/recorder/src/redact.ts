@@ -188,6 +188,76 @@ function isLikelyHighEntropySecret(token: string): boolean {
   return entropy >= 3.7
 }
 
+// A wrapped secret is split by a line break. The named patterns above cannot
+// span that break, so each kind gets a rule that allows one newline and
+// replaces the whole span, including the break.
+const WRAPPED_SECRET_RULES: readonly PatternRule[] = [
+  {
+    kind: "anthropic_key",
+    pattern: /\bsk-ant-(?:api\d{2}-|admin\d{2}-|oat\d{2}-)?[A-Za-z0-9_-]{4,}\r?\n[ \t]*[A-Za-z0-9_-]{8,}\b/g,
+  },
+  {
+    kind: "paystack_key",
+    pattern: /\b(?:sk|pk)_(?:live|test)_[0-9a-f]{4,}\r?\n[ \t]*[0-9a-f]{8,}\b/g,
+  },
+  {
+    kind: "stripe_key",
+    pattern:
+      /\b(?:(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{4,}\r?\n[ \t]*[A-Za-z0-9]{8,}|whsec_[A-Za-z0-9]{4,}\r?\n[ \t]*[A-Za-z0-9]{8,})\b/g,
+  },
+  {
+    kind: "flutterwave_key",
+    pattern: /\bFLW(?:SECK|PUBK)(?:_TEST)?-[A-Za-z0-9-]{4,}\r?\n[ \t]*[A-Za-z0-9-]{4,}\b/g,
+  },
+  {
+    kind: "deepseek_key",
+    pattern: /\bsk-[0-9a-f]{4,}\r?\n[ \t]*[0-9a-f]{8,}\b/g,
+  },
+  {
+    kind: "openai_key",
+    pattern: /\bsk-(?:proj-|svcacct-|admin-|none-)?[A-Za-z0-9_-]{4,}\r?\n[ \t]*[A-Za-z0-9_-]{8,}\b/g,
+  },
+  {
+    kind: "google_key",
+    pattern: /\bAIza[0-9A-Za-z_-]{4,}\r?\n[ \t]*[0-9A-Za-z_-]{8,}\b/g,
+  },
+  {
+    kind: "github_token",
+    pattern:
+      /\b(?:(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{4,}\r?\n[ \t]*[A-Za-z0-9]{8,}|github_pat_[A-Za-z0-9_]{4,}\r?\n[ \t]*[A-Za-z0-9_]{8,})\b/g,
+  },
+  {
+    kind: "aws_key",
+    pattern: /\b(?:AKIA|ASIA|ABIA|ACCA)[0-9A-Z]{4,}\r?\n[ \t]*[0-9A-Z]{4,}\b/g,
+  },
+  {
+    kind: "slack_token",
+    pattern:
+      /(?:\bxox[baprs]-[0-9A-Za-z-]{4,}\r?\n[ \t]*[0-9A-Za-z-]{6,}\b|https:\/\/hooks\.slack\.com\/services\/T[A-Z0-9]+\/B[A-Z0-9]+\r?\n[ \t]*\/[A-Za-z0-9]+)/g,
+  },
+  {
+    kind: "jwt",
+    pattern: /\beyJ[A-Za-z0-9_-]{4,}\r?\n[ \t]*[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\b/g,
+  },
+  {
+    kind: "bearer_token",
+    pattern: /\bBearer\s+[A-Za-z0-9._~+/=-]{6,}\r?\n[ \t]*[A-Za-z0-9._~+/=-]{6,}\b/gi,
+  },
+  {
+    kind: "email",
+    piiOnly: true,
+    pattern: /\b[A-Za-z0-9._%+-]+@\r?\n[ \t]*[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g,
+  },
+  {
+    kind: "phone",
+    piiOnly: true,
+    pattern:
+      /(?<!\w)(?:\+\d{1,3}[\s.-]?\(\d{1,4}\)[\s.-]?(?:\d[\s.-]?){3,}\r?\n[ \t]*(?:\d[\s.-]?){3,}\d)(?!\w)/g,
+  },
+]
+
+const WRAPPED_HIGH_ENTROPY = /\b[A-Za-z0-9+/=_-]{16,}\r?\n[ \t]*[A-Za-z0-9+/=_-]{16,}\b/g
+
 function splitPreservingPlaceholders(input: string): Array<{ readonly text: string; readonly protected: boolean }> {
   const segments: Array<{ readonly text: string; readonly protected: boolean }> = []
   let lastIndex = 0
@@ -287,8 +357,27 @@ export function redactText(text: string, options: RedactTextOptions = {}): Redac
     )
   }
 
-  // 2. Named secret, connection string, and PII patterns.
+  // 2. Secrets split across one line break, before the line-local patterns.
   const includePii = options.includePii ?? false
+  for (const rule of WRAPPED_SECRET_RULES) {
+    if (rule.piiOnly && !includePii) continue
+    current = applyUnprotected(current, (segment) =>
+      segment.replace(rule.pattern, () => {
+        incrementCount(counts, rule.kind)
+        return `[REDACTED:${rule.kind}]`
+      }),
+    )
+  }
+  current = applyUnprotected(current, (segment) =>
+    segment.replace(WRAPPED_HIGH_ENTROPY, (match) => {
+      const joined = match.replace(/\s+/g, "")
+      if (!isLikelyHighEntropySecret(joined)) return match
+      incrementCount(counts, "high_entropy")
+      return "[REDACTED:high_entropy]"
+    }),
+  )
+
+  // 3. Named secret, connection string, and PII patterns.
   for (const rule of PATTERN_RULES) {
     if (rule.piiOnly && !includePii) continue
     current = applyUnprotected(current, (segment) =>

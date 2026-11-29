@@ -11,6 +11,7 @@ import {
   createUpgradeCheckout,
   handleSubscriptionRenewalEvent,
   processNextGroupRenewalReminderJob,
+  refundPaymentAsAdmin,
 } from "../src/billing/subscriptions.js"
 import { getCreditBalance, insertCreditEntry } from "../src/credits.js"
 import { schema } from "../src/db/schema.js"
@@ -601,5 +602,157 @@ describe("AUDIT billing idempotency, refunds, renewals, upgrades and groups", ()
     expect((await getEntitlements(testDb.db, member.userId, new Date(newPeriodEnd.getTime() + 1000))).plan).toBe(
       "free",
     )
+  })
+
+  it("C12: a first payment with the wrong currency is flagged and grants no credits", async () => {
+    const buyer = await createUser("currency-mismatch")
+    const txRef = `c12_currency_${randomUUID()}`
+    const [payment] = await testDb.db
+      .insert(schema.payments)
+      .values({
+        user_id: buyer.userId,
+        payer_user_id: buyer.userId,
+        kind: "credits",
+        tx_ref: txRef,
+        amount_cents: 500,
+        currency: "USD",
+        status: "pending",
+        metadata: { credits: 10 },
+        created_at: new Date(clock),
+        updated_at: new Date(clock),
+      })
+      .returning()
+    const transactionId = `c12_currency_tx_${randomUUID()}`
+    flutterwave.recordTransaction({
+      id: transactionId,
+      tx_ref: txRef,
+      flw_ref: "FLW-C12-CURRENCY",
+      amount: 5,
+      currency: "NGN",
+      status: "successful",
+    })
+
+    const settled = await verifyAndSettlePayment({
+      db: testDb.db,
+      flutterwave,
+      transactionId,
+      expectedTxRef: txRef,
+      now: () => clock,
+    })
+    expect(settled.status).toBe("flagged")
+    expect(await getCreditBalance(testDb.db, buyer.userId)).toBe(0)
+    const [flagged] = await testDb.db.select().from(schema.payments).where(eq(schema.payments.id, payment!.id))
+    expect(flagged?.status).toBe("flagged")
+    expect(flagged?.flag_reason).toContain("currency mismatch")
+  })
+
+  it("C12: a webhook with no payment row is ignored, not settled", async () => {
+    const before = await testDb.db.select().from(schema.payments)
+    const transactionId = `c12_orphan_${randomUUID()}`
+    const txRef = `c12_orphan_ref_${randomUUID()}`
+    flutterwave.recordTransaction({
+      id: transactionId,
+      tx_ref: txRef,
+      flw_ref: "FLW-C12-ORPHAN",
+      amount: 5,
+      currency: "USD",
+      status: "successful",
+    })
+
+    const settled = await verifyAndSettlePayment({
+      db: testDb.db,
+      flutterwave,
+      transactionId,
+      expectedTxRef: txRef,
+      now: () => clock,
+    })
+    expect(settled.status).toBe("ignored")
+    expect(await testDb.db.select().from(schema.payments)).toHaveLength(before.length)
+  })
+
+  it("C12: upgrade proration covers the first day and the last day", async () => {
+    const user = await createUser("upgrade-proration")
+    const [subscription] = await testDb.db
+      .insert(schema.subscriptions)
+      .values({
+        user_id: user.userId,
+        plan: "solo",
+        period: "monthly",
+        status: "active",
+        flutterwave_plan_id: "plan_solo_proration",
+        flutterwave_subscription_id: "flw_sub_proration",
+        current_period_start: new Date(clock),
+        current_period_end: new Date(clock + 30 * DAY_MS),
+      })
+      .returning()
+
+    const firstDay = await createUpgradeCheckout({
+      db: testDb.db,
+      flutterwave,
+      user: await userRow(user.userId),
+      apiUrl: "http://127.0.0.1:3001",
+      now: () => clock,
+    })
+    expect(firstDay.amount_cents, "first day pays the full 1500 cent difference").toBe(1500)
+
+    await testDb.db
+      .update(schema.subscriptions)
+      .set({ current_period_end: new Date(clock + DAY_MS) })
+      .where(eq(schema.subscriptions.id, subscription!.id))
+    const lastDay = await createUpgradeCheckout({
+      db: testDb.db,
+      flutterwave,
+      user: await userRow(user.userId),
+      apiUrl: "http://127.0.0.1:3001",
+      now: () => clock,
+    })
+    expect(lastDay.amount_cents, "last day pays 1/30 of the difference").toBe(50)
+  })
+
+  it("C12: refunds are allowed at 6 days 23 hours and rejected at 7 days 1 minute", async () => {
+    const admin = await createUser("refund-boundary-admin", "admin")
+    const adminRow = await userRow(admin.userId)
+
+    async function paidCreditPayment(userId: string): Promise<string> {
+      const [payment] = await testDb.db
+        .insert(schema.payments)
+        .values({
+          user_id: userId,
+          payer_user_id: userId,
+          kind: "credits",
+          tx_ref: `c12_refund_${randomUUID()}`,
+          flutterwave_tx_id: `flw_${randomUUID()}`,
+          amount_cents: 200,
+          currency: "USD",
+          status: "paid",
+          paid_at: new Date(clock),
+          metadata: { credits: 3 },
+        })
+        .returning()
+      return payment!.id
+    }
+
+    const allowedBuyer = await createUser("refund-6d23h")
+    const allowedPayment = await paidCreditPayment(allowedBuyer.userId)
+    const allowed = await refundPaymentAsAdmin({
+      db: testDb.db,
+      flutterwave,
+      adminUser: adminRow,
+      paymentId: allowedPayment,
+      now: () => clock + 6 * DAY_MS + 23 * 60 * 60 * 1000,
+    })
+    expect(allowed.status).toBe("refunded")
+
+    const lateBuyer = await createUser("refund-7d1m")
+    const latePayment = await paidCreditPayment(lateBuyer.userId)
+    await expect(
+      refundPaymentAsAdmin({
+        db: testDb.db,
+        flutterwave,
+        adminUser: adminRow,
+        paymentId: latePayment,
+        now: () => clock + 7 * DAY_MS + 60_000,
+      }),
+    ).rejects.toMatchObject({ code: "REFUND_WINDOW_EXPIRED" })
   })
 })

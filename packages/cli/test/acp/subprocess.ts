@@ -46,6 +46,7 @@ type AcpProcess = {
 export async function createAcpFixture(
   options: {
     readonly respond?: (request: unknown) => string | Response | Promise<string | Response>
+    readonly env?: Readonly<Record<string, string | undefined>>
   } = {},
 ) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), "opencode-cli-acp-"))
@@ -82,6 +83,7 @@ export async function createAcpFixture(
     spawn() {
       const acp = spawnAcp({
         env: isolatedEnv(root, {
+          ...options.env,
           USERPROFILE: root,
           OPENCODE_CONFIG: undefined,
           OPENCODE_CONFIG_CONTENT: undefined,

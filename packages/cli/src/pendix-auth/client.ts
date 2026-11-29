@@ -83,6 +83,7 @@ export interface PendixAuthOptions {
   readonly sleep?: (ms: number, signal?: AbortSignal) => Promise<void>
   readonly signal?: AbortSignal
   readonly requestTimeoutMs?: number
+  readonly backgroundRefreshIntervalMs?: number
 }
 
 export type EnsureSignedInResult =
@@ -328,6 +329,7 @@ export async function loginPendix(options: PendixAuthOptions): Promise<EnsureSig
         fetchFn,
         now,
         timeoutMs,
+        refreshIntervalMs: options.backgroundRefreshIntervalMs,
       })
     }
 
@@ -389,6 +391,7 @@ export async function ensureSignedIn(options: PendixAuthOptions): Promise<Ensure
       fetchFn,
       now,
       timeoutMs,
+      refreshIntervalMs: options.backgroundRefreshIntervalMs,
     })
   }
 
@@ -409,6 +412,7 @@ export async function ensureSignedIn(options: PendixAuthOptions): Promise<Ensure
         fetchFn,
         now,
         timeoutMs,
+        refreshIntervalMs: options.backgroundRefreshIntervalMs,
       })
     }
     const reason = cached ? "offline_cache_expired" : "offline_no_cache"
@@ -500,6 +504,7 @@ function buildSignedInSuccess(input: {
   readonly fetchFn: typeof fetch
   readonly now: () => number
   readonly timeoutMs: number
+  readonly refreshIntervalMs?: number
 }): Extract<EnsureSignedInResult, { readonly ok: true }> {
   return {
     ok: true,
@@ -534,7 +539,7 @@ function buildSignedInSuccess(input: {
             handlers.onUpdate({ account: toOfflineAccount(cached), offline: true })
           }
         }
-      }, ME_CACHE_FRESH_MS)
+      }, input.refreshIntervalMs ?? ME_CACHE_FRESH_MS)
       timer.unref?.()
       return () => {
         stopped = true

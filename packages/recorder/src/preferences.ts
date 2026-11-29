@@ -68,8 +68,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value)
 }
 
-function parseState(raw: string): RecorderState {
-  try {
+function parseState(raw: string): RecorderState {  try {
     const parsed: unknown = JSON.parse(raw)
     if (!isRecord(parsed)) return defaultState()
 
@@ -148,24 +147,57 @@ function parseState(raw: string): RecorderState {
 
 export function createRecorderStateStore(dataDir: string): RecorderStateStore {
   const filePath = path.join(dataDir, "recorder-state.json")
+  let baseline = defaultState()
+
+  const readLatest = (): RecorderState => {
+    if (!existsSync(filePath)) return defaultState()
+    try {
+      return parseState(readFileSync(filePath, "utf8"))
+    } catch {
+      return defaultState()
+    }
+  }
+
+  // Two Pendix windows can share one project and one state file. A plain
+  // overwrite loses the other window's queue, so merge against the latest file
+  // and the state this store last saw. An item the caller removed is removed;
+  // an item another window added is kept.
+  const merge = (latest: RecorderState, incoming: RecorderState): RecorderState => {
+    const queue = new Map<string, QueuedSessionUpload>()
+    const baselineIds = new Set(baseline.upload_queue.map((item) => item.local_session_id))
+    const incomingIds = new Set(incoming.upload_queue.map((item) => item.local_session_id))
+    for (const item of latest.upload_queue) {
+      if (baselineIds.has(item.local_session_id) && !incomingIds.has(item.local_session_id)) continue
+      queue.set(item.local_session_id, item)
+    }
+    for (const item of incoming.upload_queue) {
+      queue.set(item.local_session_id, item)
+    }
+
+    return {
+      grading_consent: incoming.grading_consent ?? latest.grading_consent,
+      always_grade_projects: { ...latest.always_grade_projects, ...incoming.always_grade_projects },
+      last_free_nudge_date: incoming.last_free_nudge_date ?? latest.last_free_nudge_date,
+      upload_queue: [...queue.values()],
+      uploaded_sessions: { ...latest.uploaded_sessions, ...incoming.uploaded_sessions },
+    }
+  }
 
   return {
     filePath,
     load() {
-      if (!existsSync(filePath)) return defaultState()
-      try {
-        return parseState(readFileSync(filePath, "utf8"))
-      } catch {
-        return defaultState()
-      }
+      baseline = readLatest()
+      return baseline
     },
     save(state) {
+      const merged = merge(readLatest(), state)
       mkdirSync(path.dirname(filePath), { recursive: true, mode: 0o700 })
       const tempPath = `${filePath}.${process.pid}.${Date.now()}.tmp`
-      writeFileSync(tempPath, `${JSON.stringify(state, null, 2)}\n`, { encoding: "utf8", mode: 0o600 })
+      writeFileSync(tempPath, `${JSON.stringify(merged, null, 2)}\n`, { encoding: "utf8", mode: 0o600 })
       if (process.platform !== "win32") chmodSync(tempPath, 0o600)
       renameSync(tempPath, filePath)
       if (process.platform !== "win32") chmodSync(filePath, 0o600)
+      baseline = merged
     },
   }
 }

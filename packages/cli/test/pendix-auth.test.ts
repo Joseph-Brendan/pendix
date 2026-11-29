@@ -82,6 +82,9 @@ function startFakeCloudApi(initial?: Partial<FakeCloudState>) {
       if (request.method === "GET" && url.pathname === "/me") {
         state.meCount += 1
         const auth = request.headers.get("authorization")
+        if (state.meStatus >= 500) {
+          return Response.json({ error: { code: "SERVER_ERROR", message: "Server error" } }, { status: state.meStatus })
+        }
         if (state.meStatus === 401 || auth !== `Bearer ${state.deviceToken}`) {
           return Response.json({ error: { code: "UNAUTHORIZED", message: "Sign in required" } }, { status: 401 })
         }
@@ -376,8 +379,7 @@ describe("Pendix terminal sign-in gate and commands", () => {
     }
   })
 
-  test("AUDIT-23: a /me cache exactly 7 days old is still usable offline", () => {
-    const cached: CachedMe = {
+  test("AUDIT-23: a /me cache exactly 7 days old is still usable offline", () => {    const cached: CachedMe = {
       id: "11111111-1111-4111-8111-111111111111",
       display_name: "Cache Learner",
       account_kind: "adult",
@@ -406,6 +408,110 @@ describe("Pendix terminal sign-in gate and commands", () => {
 
     await chmod(storage.tokenFilePath, 0o600)
     expect(storage.loadToken()?.device_token).toBe(token.device_token)
+  })
+
+  test("C4: a corrupted token file is ignored and does not crash", async () => {
+    const configDir = await makeTempConfigDir()
+    const storage = createAuthStorage({ configDir, keychain: noKeychain, platform: "darwin" })
+    await writeFile(storage.tokenFilePath, "{not-json", "utf8")
+    expect(storage.loadToken()).toBeUndefined()
+    expect(storage.loadMeCache()).toBeUndefined()
+  })
+
+  test("C4: a /me 500 uses the fresh offline cache instead of failing sign-in", async () => {
+    const api = startFakeCloudApi({ meStatus: 500 })
+    const configDir = await makeTempConfigDir()
+    try {
+      const storage = createAuthStorage({ configDir, keychain: noKeychain })
+      const currentTime = new Date("2026-11-25T10:00:00Z").getTime()
+      storage.saveToken({ device_token: api.state.deviceToken, device_id: api.state.deviceId })
+      storage.saveMeCache({
+        id: "22222222-2222-4222-8222-222222222222",
+        display_name: "Cache Learner",
+        account_kind: "adult",
+        status: "active",
+        plan: "solo",
+        entitlements: entitlementsFor("solo"),
+        teach_lock: "none",
+        credits: 3,
+        cached_at: currentTime,
+      })
+
+      const result = await ensureSignedIn({
+        apiUrl: api.url,
+        storage,
+        env: {},
+        platform: "darwin",
+        now: () => currentTime,
+        write: () => {},
+        openBrowser: async () => {
+          throw new Error("Should not open the browser for a 500 with a fresh cache")
+        },
+      })
+
+      expect(result.ok).toBe(true)
+      if (!result.ok) throw new Error("Expected the cached account")
+      expect(result.offline).toBe(true)
+      expect(result.account.display_name).toBe("Cache Learner")
+    } finally {
+      api.stop()
+    }
+  })
+
+  test("C8: the open TUI follows a teach lock change from self to class to none", async () => {
+    const api = startFakeCloudApi({ teachLock: "self" })
+    const configDir = await makeTempConfigDir()
+    try {
+      const storage = createAuthStorage({ configDir, keychain: noKeychain })
+      const result = await ensureSignedIn({
+        apiUrl: api.url,
+        storage,
+        env: { DISPLAY: ":0" },
+        platform: "darwin",
+        now: () => new Date("2026-11-25T10:00:00Z").getTime(),
+        write: () => {},
+        openBrowser: async () => {},
+        sleep: async () => {
+          api.state.approved = true
+        },
+        backgroundRefreshIntervalMs: 20,
+      })
+      expect(result.ok).toBe(true)
+      if (!result.ok) throw new Error("Expected signed-in result")
+
+      const seen: string[] = []
+      let stop = () => {}
+      const changed = new Promise<void>((resolve, reject) => {
+        stop = result.startBackgroundRefresh({
+          onUpdate: ({ account }) => {
+            seen.push(account.teach_lock)
+            if (account.teach_lock === "self") {
+              api.state.teachLock = "class"
+              return
+            }
+            if (account.teach_lock === "class") {
+              api.state.teachLock = "none"
+              return
+            }
+            stop()
+            resolve()
+          },
+          onUnauthorized: () => reject(new Error("Unexpected sign-out")),
+        })
+      })
+
+      await Promise.race([
+        changed,
+        new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error("The open TUI never saw the teach lock change")), 2_000),
+        ),
+      ])
+      expect(seen).toContain("self")
+      expect(seen).toContain("class")
+      expect(seen).toContain("none")
+    } finally {
+      api.stop()
+    }
   })
 
   test("CLI whoami prints not signed in when logged out", async () => {

@@ -15,6 +15,8 @@ describe("plans", () => {
     expect(priceFor("solo", "yearly", 1)).toBe(7200)
     expect(priceFor("mentored", "two_month", 1)).toBe(4500)
     expect(priceFor("solo", "monthly", 5)).toBe(4250)
+    expect(priceFor("solo", "monthly", 19)).toBe(16150)
+    expect(priceFor("mentored", "monthly", 19)).toBe(40375)
     expect(priceFor("mentored", "monthly", 20)).toBe(37500)
     expect(priceFor("solo", "monthly", 4)).toBe(4000)
   })

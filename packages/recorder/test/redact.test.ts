@@ -274,4 +274,34 @@ describe("@pendix/recorder redaction", () => {
     const url = redactText("https://example.com/callback?email=ada@example.com", { includePii: true })
     expect(url.text).toContain("[REDACTED:email]")
   })
+
+  it("C6: redacts every secret pattern when the value is split across two lines", () => {
+    const alnum = "AbCdEfGhIjKlMnOpQrSt"
+    const hex = "0123456789abcdef0123456789abcdef"
+    const upper = "ABCDEFGHIJKLMNOP"
+    const cases: Array<{ readonly kind: string; readonly text: string }> = [
+      { kind: "anthropic_key", text: `sk-ant-api03-${alnum.slice(0, 10)}\n${alnum.slice(10)}` },
+      { kind: "paystack_key", text: `sk_test_${hex.slice(0, 16)}\n${hex.slice(16)}` },
+      { kind: "stripe_key", text: `sk_live_${alnum.slice(0, 10)}\n${alnum.slice(10)}` },
+      { kind: "flutterwave_key", text: `FLWSECK-${alnum.slice(0, 10)}\n${alnum.slice(10)}` },
+      { kind: "deepseek_key", text: `sk-${hex.slice(0, 16)}\n${hex.slice(16)}` },
+      { kind: "openai_key", text: `sk-proj-${alnum.slice(0, 10)}\n${alnum.slice(10)}` },
+      { kind: "google_key", text: `AIza${alnum.slice(0, 10)}\n${alnum.slice(10)}` },
+      { kind: "github_token", text: `ghp_${alnum.slice(0, 10)}\n${alnum.slice(10)}` },
+      { kind: "aws_key", text: `AKIA${upper.slice(0, 8)}\n${upper.slice(8)}` },
+      { kind: "slack_token", text: `xoxb-${alnum.slice(0, 5)}\n${alnum.slice(5, 15)}` },
+      { kind: "jwt", text: `eyJ${alnum.slice(0, 10)}\n${alnum.slice(10)}.eyJ${alnum}.${alnum}` },
+      { kind: "bearer_token", text: `Bearer ${alnum.slice(0, 6)}\n${alnum.slice(6)}` },
+      { kind: "email", text: `ada@\nexample.com` },
+      { kind: "phone", text: `+1 (415) 555-\n2671` },
+      { kind: "high_entropy", text: `A1b2C3d4E5f6G7h8I9j0\nK1l2M3n4O5p6Q7r8S9t0` },
+    ]
+
+    for (const item of cases) {
+      const cleaned = redactText(item.text, { includePii: true })
+      expect(cleaned.text, item.kind).toContain(`[REDACTED:${item.kind}]`)
+      expect(cleaned.text, item.kind).not.toContain(item.text.replace(/\n[ \t]*/, ""))
+      expect(cleaned.counts[item.kind as keyof typeof cleaned.counts], item.kind).toBeGreaterThan(0)
+    }
+  })
 })

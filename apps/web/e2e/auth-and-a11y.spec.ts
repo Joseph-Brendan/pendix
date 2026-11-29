@@ -36,6 +36,26 @@ async function assertNoSeriousAxeViolations(page: import("@playwright/test").Pag
   ).toEqual([])
 }
 
+async function createVerifiedAdult(email: string, displayName: string): Promise<void> {
+  const signup = await fetch(`${API_URL}/auth/signup`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      email,
+      password: "Password123!",
+      display_name: displayName,
+      dob: "1995-05-10",
+      terms_version: "2026-01",
+      privacy_version: "2026-01",
+      tz: "UTC",
+    }),
+  })
+  expect(signup.status).toBe(201)
+  const emails = await fetchEmails(email)
+  const verifyUrl = extractUrl(emails[0]!.text, /https?:\/\/[^\s"'<>]+verify-email[^\s"'<>]*/i)
+  await fetch(verifyUrl)
+}
+
 test.describe("Pendix web dashboard auth, guardian, device approval, and accessibility", () => {
   test("adult sign-up, verify email, sign in, land on home, with no serious axe violations on sign-up, sign-in, and home", async ({
     page,
@@ -247,5 +267,75 @@ test.describe("Pendix web dashboard auth, guardian, device approval, and accessi
     const tokenBody = (await tokenRes.json()) as { device_token: string; device_name: string }
     expect(tokenBody.device_token).toBeTruthy()
     expect(tokenBody.device_name).toBe("MacBook Pro, terminal")
+  })
+
+  test("C14: double submit on sign-up creates one account", async ({ page }) => {
+    const email = `double-signup-${Date.now()}@example.com`
+    await page.goto("/signup")
+    await page.getByLabel("Display name").fill("Double Submit")
+    await page.getByLabel("Email").fill(email)
+    await page.getByLabel("Password").fill("Password123!")
+    await page.getByLabel("Date of birth").fill("1995-05-10")
+    await page.getByLabel(/i agree to the terms/i).check()
+
+    const button = page.getByRole("button", { name: /create account/i })
+    void button
+    await page.evaluate(() => {
+      const form = document.querySelector("form")
+      form?.requestSubmit()
+      form?.requestSubmit()
+    })
+    await expect(page.getByText(/check your email/i)).toBeVisible({ timeout: 10_000 })
+
+    const checkRes = await fetch(`${API_URL}/__test/user-exists?email=${encodeURIComponent(email)}`)
+    const check = (await checkRes.json()) as { count: number }
+    expect(check.count, "two submits must create one account").toBe(1)
+  })
+
+  test("C14: sign-up completes with keyboard only", async ({ page }) => {
+    const email = `keyboard-signup-${Date.now()}@example.com`
+    await page.goto("/signup")
+
+    async function typeInto(label: RegExp | string, value: string): Promise<void> {
+      await page.getByLabel(label).focus()
+      await page.keyboard.type(value)
+    }
+
+    await typeInto("Display name", "Keyboard Learner")
+    await typeInto("Email", email)
+    await typeInto("Password", "Password123!")
+    await page.getByLabel("Date of birth").focus()
+    await page.keyboard.type("05/10/1995")
+    await expect(page.getByLabel("Date of birth")).toHaveValue("1995-10-05")
+    await page.getByLabel("Date of birth").focus()
+    for (let i = 0; i < 6; i += 1) {
+      await page.keyboard.press("Tab")
+      const type = await page.evaluate(() => (document.activeElement as HTMLInputElement | null)?.type)
+      if (type === "checkbox") break
+    }
+    await page.keyboard.press("Space")
+    await expect(page.getByLabel(/i agree to the terms/i)).toBeChecked()
+    await page.getByRole("button", { name: /create account/i }).focus()
+    await page.keyboard.press("Enter")
+
+    await expect(page.getByText(/check your email/i)).toBeVisible({ timeout: 10_000 })
+  })
+
+  test("C14: double submit on sign-in lands once with no error", async ({ page }) => {
+    const email = `double-signin-${Date.now()}@example.com`
+    await createVerifiedAdult(email, "Double Signin")
+
+    await page.goto("/signin")
+    await page.getByLabel("Email").fill(email)
+    await page.getByLabel("Password").fill("Password123!")
+    const button = page.getByRole("button", { name: /^sign in$/i })
+    void button
+    await page.evaluate(() => {
+      const form = document.querySelector("form")
+      form?.requestSubmit()
+      form?.requestSubmit()
+    })
+    await page.waitForURL("**/")
+    await expect(page.getByRole("alert")).toHaveCount(0)
   })
 })
