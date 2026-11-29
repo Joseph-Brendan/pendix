@@ -32,6 +32,7 @@
     "random": "echo 'Random script'",
     "golden:check": "bun scripts/golden-check.ts",
     "test:audit": "bun audit/scripts/test-audit.ts",
+    "test:engine": "bun script/test-engine.ts",
     "sso": "aws sso login --sso-session=opencode --no-browser",
     "test": "echo 'do not run tests from root' && exit 1"
   },

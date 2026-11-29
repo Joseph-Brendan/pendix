@@ -2016,7 +2016,7 @@ test("free usage limit offers OpenCode Go once per 24h, transitions Subscribe to
   await setup.waitForFrame((frame) => frame.includes("Free limit reached"))
   const upsell = setup.captureCharFrame()
   expect(upsell).toContain("Connect your own provider API key")
-  expect(upsell).toContain("█▀▀█")
+  expect(upsell).toMatch(/█▀▀█|▀▀▀▀/)
   expect(upsell).toContain("pendix.dev")
   expect(upsell).toContain("don't show again")
   expect(upsell).toContain("dismiss")

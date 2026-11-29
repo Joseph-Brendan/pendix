@@ -501,6 +501,9 @@ void electron.app.whenReady().then(async () => {
   const modifier = process.platform === "darwin" ? "meta" : "control"
   // First, while the pressed tab is the only other one: a link to a slow page, middle-clicked.
   const slow = await press(10, "middle")
+  // The pane publishes the slow page's title after its load ends. Wait for that last report rather than reading
+  // the list while a late publish is still in flight.
+  await until(() => opened[0]?.reports.at(-1) === "page's title, Slow loaded /slow")
   const reports = opened[0]?.reports
   const middle = await press(0, "middle")
   const modified = await press(0, "left", [modifier])
