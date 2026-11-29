@@ -98,9 +98,9 @@ describe("@pendix/grader", () => {
 
     const expectedPrimary = getGraderTierConfig("subscriber").primary
     expect(result.tier).toBe("subscriber")
-    expect(result.batch_count).toBe(1)
+    expect(result.batch_count, "subscriber batches of 2 split 3 prompts into 2 calls").toBe(2)
     expect(result.model_used).toEqual(expectedPrimary)
-    expect(primary.calls).toHaveLength(1)
+    expect(primary.calls).toHaveLength(2)
     expect(fallback.calls).toHaveLength(0)
 
     expect(result.prompts).toHaveLength(3)
@@ -183,6 +183,7 @@ describe("@pendix/grader", () => {
 
     const result = await gradeSession(records, "subscriber", {
       modelFactory: (spec) => primary.asLanguageModel(spec),
+      batchSize: 3,
     })
 
     expect(primary.calls).toHaveLength(2)
@@ -205,7 +206,7 @@ describe("@pendix/grader", () => {
     expect(primary.calls).toHaveLength(4)
   })
 
-  it("grades a 40-prompt session in exactly 3 batches and merges all 40 grades in order", async () => {
+  it("grades a 40-prompt subscriber session in exactly 20 batches and merges all 40 grades in order", async () => {
     const records = makeSessionRecords(40, { includeTeachQA: true })
     const primary = new FakeModel()
 
@@ -213,8 +214,8 @@ describe("@pendix/grader", () => {
       modelFactory: (spec) => primary.asLanguageModel(spec),
     })
 
-    expect(result.batch_count).toBe(3)
-    expect(primary.calls).toHaveLength(3)
+    expect(result.batch_count).toBe(20)
+    expect(primary.calls).toHaveLength(20)
     expect(result.prompts).toHaveLength(40)
     expect(result.prompts.map((p) => p.prompt_index)).toEqual(Array.from({ length: 40 }, (_, i) => i))
     expect(() => UnderstandingScoreSchema.parse(result.understanding)).not.toThrow()

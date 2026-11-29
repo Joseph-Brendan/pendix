@@ -62,6 +62,7 @@ export const RUBRIC: Readonly<Record<RubricCriterion, RubricCriterionDefinition>
 } as const
 
 export const GRADING_BATCH_SIZE = 15
+export const SUBSCRIBER_GRADING_BATCH_SIZE = 2
 export const SESSION_NOTES_MAX_WORDS = 250
 export const GOLDEN_EXACT_MATCH_MIN = 0.8
 export const GOLDEN_OFF_BY_TWO_MAX = 0.05

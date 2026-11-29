@@ -17,6 +17,7 @@ export type GraderModelsConfig = Readonly<Record<GraderTier, GraderTierConfig>>
 
 export const GRADER_RETRY_COUNT = 1
 export const GRADER_TIMEOUT_MS = 60_000
+export const GRADER_SUBSCRIBER_TIMEOUT_MS = 120_000
 
 export const GRADER_MODEL_ENV_VARS = {
   credit: {
@@ -32,7 +33,7 @@ export const GRADER_MODEL_ENV_VARS = {
 export const DEFAULT_GRADER_MODELS: GraderModelsConfig = {
   credit: {
     primary: { provider: "deepseek", model: "deepseek-flash" },
-    fallback: { provider: "google", model: "gemini-2.5-flash" },
+    fallback: { provider: "google", model: "gemini-3.8-flash" },
     retryCount: GRADER_RETRY_COUNT,
     timeoutMs: GRADER_TIMEOUT_MS,
   },
@@ -40,7 +41,7 @@ export const DEFAULT_GRADER_MODELS: GraderModelsConfig = {
     primary: { provider: "google", model: "gemini-4-argon" },
     fallback: { provider: "deepseek", model: "deepseek-v4-pro" },
     retryCount: GRADER_RETRY_COUNT,
-    timeoutMs: GRADER_TIMEOUT_MS,
+    timeoutMs: GRADER_SUBSCRIBER_TIMEOUT_MS,
   },
 } as const
 

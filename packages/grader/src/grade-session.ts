@@ -1,6 +1,6 @@
 import type { FileChangeSummary, RecorderRecord, StartRecord, TeachQARecord } from "@pendix/recorder"
 import { getGraderTierConfig, type GraderModelSpec, type GraderTier } from "@pendix/shared/models"
-import { GRADING_BATCH_SIZE, RUBRIC_CRITERIA, type PromptScores, type SessionNotes, type UnderstandingScore } from "@pendix/shared/rubric"
+import { GRADING_BATCH_SIZE, SUBSCRIBER_GRADING_BATCH_SIZE, RUBRIC_CRITERIA, type PromptScores, type SessionNotes, type UnderstandingScore } from "@pendix/shared/rubric"
 import {
   GraderError,
   createDefaultModelFactory,
@@ -216,11 +216,13 @@ export async function gradeSession(
     throw new GraderError("EMPTY_SESSION", "Session record contains no prompts to grade.")
   }
 
-  const batchSize = options.batchSize ?? GRADING_BATCH_SIZE
+  const batchSize =
+    options.batchSize ?? (tier === "subscriber" ? SUBSCRIBER_GRADING_BATCH_SIZE : GRADING_BATCH_SIZE)
   const batches = chunk(prompts, batchSize)
   const tierConfig = getGraderTierConfig(tier, options.env)
   const modelFactory = options.modelFactory ?? createDefaultModelFactory(options.env)
   const system = loadGradeInstructions()
+  const lowReasoning = tier === "subscriber"
 
   const mergedPrompts: PromptGradeWithModel[] = []
   const modelsUsed: GraderModelSpec[] = []
@@ -248,6 +250,7 @@ export async function gradeSession(
       prompt: userPrompt,
       schema,
       timeoutMs: options.timeoutMs,
+      lowReasoning,
     })
 
     modelsUsed.push(modelUsed)
@@ -302,6 +305,7 @@ export async function gradeSession(
         prompt: regradePrompt,
         schema,
         timeoutMs: options.timeoutMs,
+        lowReasoning,
       })
       const candidate = output.prompts.find((prompt) => prompt.prompt_index === item.prompt_index)
       if (candidate) {

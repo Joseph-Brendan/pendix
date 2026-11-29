@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import {
   DEFAULT_GRADER_MODELS,
   GRADER_RETRY_COUNT,
+  GRADER_SUBSCRIBER_TIMEOUT_MS,
   GRADER_TIMEOUT_MS,
   getGraderModels,
   getGraderTierConfig,
@@ -19,6 +20,11 @@ describe("models", () => {
     expect(models.subscriber.fallback.model).toBe("deepseek-v4-pro")
     expect(models.credit.retryCount).toBe(GRADER_RETRY_COUNT)
     expect(models.credit.timeoutMs).toBe(GRADER_TIMEOUT_MS)
+    expect(models.subscriber.timeoutMs, "subscriber allowance stays at or below 120 seconds").toBe(
+      GRADER_SUBSCRIBER_TIMEOUT_MS,
+    )
+    expect(GRADER_SUBSCRIBER_TIMEOUT_MS).toBeLessThanOrEqual(120_000)
+    expect(GRADER_SUBSCRIBER_TIMEOUT_MS).toBeGreaterThan(GRADER_TIMEOUT_MS)
   })
 
   it("returns environment overrides when set", () => {

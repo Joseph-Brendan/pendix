@@ -13,6 +13,15 @@ import { ZodError, type z } from "zod"
 
 export type GraderModelFactory = (spec: GraderModelSpec) => LanguageModel
 
+type ProviderJsonValue =
+  | string
+  | number
+  | boolean
+  | null
+  | readonly ProviderJsonValue[]
+  | { readonly [key: string]: ProviderJsonValue }
+type ProviderJsonObject = { readonly [key: string]: ProviderJsonValue }
+
 export class GraderError extends Error {
   readonly code: string
 
@@ -101,11 +110,13 @@ export function formatValidationError(error: unknown): string {
 }
 
 async function generateWithTimeout<T>(input: {
+  readonly spec: GraderModelSpec
   readonly model: LanguageModel
   readonly system: string
   readonly prompt: string
   readonly schema: z.ZodType<T>
   readonly timeoutMs: number
+  readonly lowReasoning?: boolean
 }): Promise<T> {
   const controller = new AbortController()
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -117,6 +128,11 @@ async function generateWithTimeout<T>(input: {
     }, input.timeoutMs)
   })
 
+  const providerOptions: Readonly<Record<string, ProviderJsonObject>> | undefined =
+    input.lowReasoning && input.spec.provider === "google"
+      ? { google: { thinkingConfig: { thinkingLevel: "low" } } }
+      : undefined
+
   try {
     const response = await Promise.race([
       generateText({
@@ -125,7 +141,9 @@ async function generateWithTimeout<T>(input: {
         prompt: input.prompt,
         output: Output.object({ schema: input.schema }),
         maxRetries: 0,
+        temperature: 0,
         abortSignal: controller.signal,
+        ...(providerOptions ? { providerOptions } : {}),
       }),
       timeoutPromise,
     ])
@@ -142,6 +160,7 @@ async function invokeModelWithValidationRetry<T>(input: {
   readonly prompt: string
   readonly schema: z.ZodType<T>
   readonly timeoutMs: number
+  readonly lowReasoning?: boolean
 }): Promise<T> {
   try {
     return await generateWithTimeout(input)
@@ -181,6 +200,7 @@ async function runOnSingleSpecWithRetry<T>(input: {
   readonly schema: z.ZodType<T>
   readonly retryCount: number
   readonly timeoutMs: number
+  readonly lowReasoning?: boolean
 }): Promise<T> {
   const maxAttempts = 1 + Math.max(0, input.retryCount)
   let lastError: unknown
@@ -195,6 +215,7 @@ async function runOnSingleSpecWithRetry<T>(input: {
         prompt: input.prompt,
         schema: input.schema,
         timeoutMs: input.timeoutMs,
+        lowReasoning: input.lowReasoning,
       })
     } catch (error) {
       // Validation errors already performed their dedicated retry-with-error-appended; fail cleanly.
@@ -208,6 +229,12 @@ async function runOnSingleSpecWithRetry<T>(input: {
   throw lastError
 }
 
+export interface StructuredWithFallbackResult<T> {
+  readonly output: T
+  readonly modelUsed: GraderModelSpec
+  readonly primaryError?: string
+}
+
 export async function runStructuredWithFallback<T>(input: {
   readonly tierConfig: GraderTierConfig
   readonly modelFactory: GraderModelFactory
@@ -215,7 +242,8 @@ export async function runStructuredWithFallback<T>(input: {
   readonly prompt: string
   readonly schema: z.ZodType<T>
   readonly timeoutMs?: number
-}): Promise<{ readonly output: T; readonly modelUsed: GraderModelSpec }> {
+  readonly lowReasoning?: boolean
+}): Promise<StructuredWithFallbackResult<T>> {
   const timeoutMs = input.timeoutMs ?? input.tierConfig.timeoutMs
 
   try {
@@ -227,11 +255,14 @@ export async function runStructuredWithFallback<T>(input: {
       schema: input.schema,
       retryCount: input.tierConfig.retryCount,
       timeoutMs,
+      lowReasoning: input.lowReasoning,
     })
     return { output, modelUsed: input.tierConfig.primary }
-  } catch {
+  } catch (primaryFailure) {
     // A validation failure after the primary retry is still a model failure:
     // try the fallback once before failing the job. This matches S9.
+    const primaryError =
+      primaryFailure instanceof Error ? primaryFailure.message : String(primaryFailure)
     try {
       const output = await runOnSingleSpecWithRetry({
         spec: input.tierConfig.fallback,
@@ -241,8 +272,9 @@ export async function runStructuredWithFallback<T>(input: {
         schema: input.schema,
         retryCount: input.tierConfig.retryCount,
         timeoutMs,
+        lowReasoning: input.lowReasoning,
       })
-      return { output, modelUsed: input.tierConfig.fallback }
+      return { output, modelUsed: input.tierConfig.fallback, primaryError }
     } catch (fallbackError) {
       if (fallbackError instanceof GraderValidationError) {
         throw fallbackError

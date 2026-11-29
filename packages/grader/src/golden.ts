@@ -9,6 +9,7 @@ import {
   GOLDEN_OFF_BY_TWO_MAX,
   GRADING_BATCH_SIZE,
   RUBRIC_CRITERIA,
+  SUBSCRIBER_GRADING_BATCH_SIZE,
   type PromptReasons,
   type PromptScores,
   type RubricCriterion,
@@ -257,6 +258,7 @@ export function formatGoldenReportMarkdown(input: {
   readonly tier: GraderTier
   readonly modelsUsed: readonly GraderModelSpec[]
   readonly report: GoldenAgreementReport
+  readonly fallbacks?: readonly { readonly primary: GraderModelSpec; readonly error: string }[]
 }): string {
   const status = input.report.passed ? "PASS" : "FAIL"
   const modelsText = input.modelsUsed.map((m) => `${m.provider}/${m.model}`).join(", ")
@@ -286,6 +288,24 @@ export function formatGoldenReportMarkdown(input: {
   lines.push(
     `| **overall** | **${o.exact}/${o.total} (${pct(o.exactRate)})** | **${o.offByOne}/${o.total} (${pct(o.offByOneRate)})** | **${o.offByTwo}/${o.total} (${pct(o.offByTwoRate)})** | **${status}** |`,
   )
+
+  if (input.fallbacks && input.fallbacks.length > 0) {
+    lines.push(
+      "",
+      "## Primary Model Fallbacks",
+      "",
+      "| Primary model | Error |",
+      "| --- | --- |",
+    )
+    const seen = new Set<string>()
+    for (const fallback of input.fallbacks) {
+      const primary = `${fallback.primary.provider}/${fallback.primary.model}`
+      const key = `${primary}:${fallback.error}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      lines.push(`| ${primary} | ${escapeCell(fallback.error)} |`)
+    }
+  }
 
   if (input.report.worstDisagreements.length > 0) {
     lines.push(
@@ -317,6 +337,7 @@ export interface GradeGoldenPromptsResult {
   readonly tier: GraderTier
   readonly judgments: readonly ModelPromptJudgment[]
   readonly modelsUsed: readonly GraderModelSpec[]
+  readonly fallbacks: readonly { readonly primary: GraderModelSpec; readonly error: string }[]
   readonly report: GoldenAgreementReport
 }
 
@@ -326,13 +347,15 @@ export async function gradeGoldenPrompts(
   options: GradeGoldenPromptsOptions = {},
 ): Promise<GradeGoldenPromptsResult> {
   const evalItems = filterEvaluationPrompts(items)
-  const batchSize = options.batchSize ?? GRADING_BATCH_SIZE
+  const batchSize =
+    options.batchSize ?? (tier === "subscriber" ? SUBSCRIBER_GRADING_BATCH_SIZE : GRADING_BATCH_SIZE)
   const tierConfig = getGraderTierConfig(tier, options.env)
   const modelFactory = options.modelFactory ?? createDefaultModelFactory(options.env)
   const system = loadGradeInstructions()
 
   const judgments: ModelPromptJudgment[] = []
   const modelsSeen = new Map<string, GraderModelSpec>()
+  const fallbacks: Array<{ primary: GraderModelSpec; error: string }> = []
 
   const totalBatches = Math.ceil(evalItems.length / batchSize)
   for (let start = 0, batchNumber = 1; start < evalItems.length; start += batchSize, batchNumber += 1) {
@@ -361,14 +384,19 @@ export async function gradeGoldenPrompts(
       JSON.stringify(payload, null, 2),
     ].join("\n")
 
-    const { output, modelUsed } = await runStructuredWithFallback({
+    const { output, modelUsed, primaryError } = await runStructuredWithFallback({
       tierConfig,
       modelFactory,
       system,
       prompt: userPrompt,
       schema,
       timeoutMs: options.timeoutMs,
+      lowReasoning: tier === "subscriber",
     })
+
+    if (primaryError) {
+      fallbacks.push({ primary: tierConfig.primary, error: primaryError })
+    }
 
     modelsSeen.set(`${modelUsed.provider}/${modelUsed.model}`, modelUsed)
 
@@ -390,6 +418,7 @@ export async function gradeGoldenPrompts(
     tier,
     judgments,
     modelsUsed: [...modelsSeen.values()],
+    fallbacks,
     report,
   }
 }

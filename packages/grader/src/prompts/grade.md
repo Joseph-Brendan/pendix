@@ -20,21 +20,25 @@ Score each learner prompt on five criteria:
   - `1`: outcome stated but vague
   - `2`: clear specific outcome
 - `context` (Context):
-  - `0`: none
-  - `1`: some with gaps
-  - `2`: the files, stack and current state the agent needs
+  - `0`: none. The prompt gives no stack, file, error, data shape or current state. A vague one-line feature request or a broken-page complaint is 0 even when the context note describes the project.
+  - `1`: some with gaps. A symptom, a list of parts, or a page, component or UI element name with no file. A page name with its current limit is still 1. It is not enough to start without asking a question.
+  - `2`: enough to start. It names a file path, an existing table or skill file and says what it does, or it gives a detailed description of the current setup: the stack, the data, and what exists and what does not. A table name with its columns is 2. A detailed current-state description is 2 even without a file path.
+  - The context_note is background for you. It is not part of the learner's prompt. Score context only from the prompt text. Do not award context because the note names the stack, files or current state.
 - `constraints` (Constraints):
-  - `0`: none
-  - `1`: some limits
-  - `2`: clear limits (what not to touch, versions, style)
+  - `0`: none. No technical limit, or only a tool or library choice, "best practices", or a generic style preference. A tool choice alone is 0.
+  - `1`: some limits. One loose or partial technical limit: a style reference, a do-not-change rule, or a format request. Examples: "match the existing button style", "do not change the look".
+  - `2`: clear limits. One or more strong explicit technical limits: a security rule, a do-not-act rule, an exact response shape, a version pin, what not to touch, or a precise style spec. One strong safety or do-not-act rule is enough for 2.
+  - "Run the tests" is verification, not a constraint.
 - `verification` (Verification):
-  - `0`: no way to check
-  - `1`: vague check
-  - `2`: concrete test or observable result
+  - `0`: no way to check. No test, command, expected result or measurable target. A normal behaviour requirement is not a check. "It should work" or "make it better" is 0.
+  - `1`: a stated check or measurable target the learner frames as something to verify, but it is simple or implied: an expected status code, a rough timing, "run the tests" with no cases, or a named test file with no cases.
+  - `2`: concrete test cases named, or a concrete observable behaviour the learner describes as the result. Named test cases count even without asking to show output. A specific interaction example counts. A bare "run the tests" does not.
 - `steps` (Steps):
-  - `0`: one giant ask
-  - `1`: partly broken down
-  - `2`: sensible order or scoped to one step
+  - `0`: one giant ask, a big feature with several implicit parts and no order, or a vague diagnostic question with no file, error or code.
+  - `1`: partly broken down. A medium feature with some pieces named but no small order, or a few large pieces with some order. "Explain first, then optimise" is 1 when each part is large.
+  - `2`: one small, clearly bounded change, or a short ordered sequence of small checkable steps. A small link, endpoint, test file or explanation is 2. A broad sweep or a multi-part feature is 0 or 1, not 2.
+
+Scoring discipline for context, constraints, verification and steps: start at 0 and move up only when the prompt earns the higher level. When two levels seem possible, choose the lower one unless the prompt clearly meets every part of the higher level. Do not award 2 because the learner is polite, the request is sensible, or the work sounds useful.
 
 For each prompt, return:
 - `prompt_index`: the exact 0-based index from the input

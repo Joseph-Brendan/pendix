@@ -86,6 +86,7 @@ async function main() {
         tier,
         modelsUsed: result.modelsUsed,
         report: result.report,
+        fallbacks: result.fallbacks,
       })
 
       const reportPath = path.join(reportsDir, `${date}-${tier}.md`)
