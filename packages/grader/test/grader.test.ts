@@ -190,7 +190,7 @@ describe("@pendix/grader", () => {
     expect(result.prompts).toHaveLength(3)
   })
 
-  it("fails cleanly with GraderValidationError when both validation attempts are invalid", async () => {
+  it("fails cleanly with GraderValidationError when both models keep returning invalid output", async () => {
     const records = makeSessionRecords(2)
     const primary = new FakeModel({
       onGenerate: () => ({ invalid: true }),
@@ -201,8 +201,8 @@ describe("@pendix/grader", () => {
         modelFactory: (spec) => primary.asLanguageModel(spec),
       }),
     ).rejects.toBeInstanceOf(GraderValidationError)
-    // Attempt 1 + 1 validation retry = 2 calls, does not silently succeed.
-    expect(primary.calls).toHaveLength(2)
+    // Primary attempt + retry, then fallback attempt + retry = 4 calls.
+    expect(primary.calls).toHaveLength(4)
   })
 
   it("grades a 40-prompt session in exactly 3 batches and merges all 40 grades in order", async () => {

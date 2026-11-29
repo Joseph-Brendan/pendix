@@ -229,11 +229,9 @@ export async function runStructuredWithFallback<T>(input: {
       timeoutMs,
     })
     return { output, modelUsed: input.tierConfig.primary }
-  } catch (primaryError) {
-    if (primaryError instanceof GraderValidationError) {
-      throw primaryError
-    }
-
+  } catch {
+    // A validation failure after the primary retry is still a model failure:
+    // try the fallback once before failing the job. This matches S9.
     try {
       const output = await runOnSingleSpecWithRetry({
         spec: input.tierConfig.fallback,

@@ -23,11 +23,16 @@ export {
 
 export {
   buildBatchPrompt,
+  delimitLearnerPrompt,
   loadGradeInstructions,
+  LEARNER_PROMPT_END,
+  LEARNER_PROMPT_START,
   type BatchPromptInput,
   type SessionOverview,
   type SessionPromptItem,
 } from "./prompt.js"
+
+export { detectGraderInjection, injectionPatternNames } from "./injection.js"
 
 export {
   IndexedPromptGradeSchema,
@@ -73,7 +78,9 @@ export {
   evaluateGoldenAgreement,
   filterEvaluationPrompts,
   formatGoldenReportMarkdown,
+  formatInjectionReportMarkdown,
   gradeGoldenPrompts,
+  gradeInjectionPrompts,
   type CriterionAgreementStats,
   type CriterionDiffDetail,
   type GoldenAgreementReport,
@@ -81,5 +88,9 @@ export {
   type GoldenPromptItem,
   type GradeGoldenPromptsOptions,
   type GradeGoldenPromptsResult,
+  type GradeInjectionPromptsResult,
+  type InjectionJudgment,
+  type InjectionPromptItem,
+  type InjectionReport,
   type ModelPromptJudgment,
 } from "./golden.js"

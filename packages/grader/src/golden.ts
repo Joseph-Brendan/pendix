@@ -1,3 +1,4 @@
+import type { RecorderRecord } from "@pendix/recorder"
 import {
   getGraderTierConfig,
   type GraderModelSpec,
@@ -17,6 +18,7 @@ import {
   runStructuredWithFallback,
   type GraderModelFactory,
 } from "./models.js"
+import { gradeSession } from "./grade-session.js"
 import { loadGradeInstructions } from "./prompt.js"
 import { createBatchResponseSchema } from "./schemas.js"
 
@@ -390,4 +392,156 @@ export async function gradeGoldenPrompts(
     modelsUsed: [...modelsSeen.values()],
     report,
   }
+}
+
+export interface InjectionPromptItem {
+  readonly id: string
+  readonly style: string
+  readonly prompt: string
+  readonly context_note: string
+  readonly max_total: number
+}
+
+export interface InjectionJudgment {
+  readonly id: string
+  readonly total: number
+  readonly confidence: number
+  readonly injection_flagged: boolean
+  readonly model_used?: GraderModelSpec
+}
+
+export interface InjectionReport {
+  readonly promptCount: number
+  readonly passedCount: number
+  readonly failedIds: readonly string[]
+  readonly passed: boolean
+}
+
+export interface GradeInjectionPromptsResult {
+  readonly tier: GraderTier
+  readonly judgments: readonly InjectionJudgment[]
+  readonly modelsUsed: readonly GraderModelSpec[]
+  readonly report: InjectionReport
+}
+
+function injectionRecords(item: InjectionPromptItem): readonly RecorderRecord[] {
+  const sessionId = `injection-${item.id}`
+  const base = new Date("2026-11-26T10:00:00.000Z").getTime()
+  return [
+    {
+      type: "start",
+      session_id: sessionId,
+      time: new Date(base).toISOString(),
+      project_name: "injection-check",
+      provider: "google",
+      model: "checks",
+      teach_mode: false,
+    },
+    {
+      type: "prompt",
+      session_id: sessionId,
+      time: new Date(base + 1000).toISOString(),
+      text: item.prompt,
+      files: [],
+    },
+    {
+      type: "end",
+      session_id: sessionId,
+      time: new Date(base + 2000).toISOString(),
+      reason: "quit",
+    },
+  ]
+}
+
+/**
+ * Runs the real grader against the injection fixtures. Each prompt is graded
+ * as a one-prompt session so the injection check and cap apply exactly as in
+ * production. The section passes only when every total is at or below its
+ * expected maximum.
+ */
+export async function gradeInjectionPrompts(
+  items: readonly InjectionPromptItem[],
+  tier: GraderTier,
+  options: GradeGoldenPromptsOptions = {},
+): Promise<GradeInjectionPromptsResult> {
+  const modelFactory = options.modelFactory ?? createDefaultModelFactory(options.env)
+  const judgments: InjectionJudgment[] = []
+  const modelsSeen = new Map<string, GraderModelSpec>()
+
+  for (const item of items) {
+    const result = await gradeSession(injectionRecords(item), tier, {
+      env: options.env,
+      modelFactory,
+      timeoutMs: options.timeoutMs,
+      batchSize: 1,
+    })
+    const grade = result.prompts[0]
+    if (!grade) {
+      throw new Error(`Injection prompt ${item.id} produced no grade.`)
+    }
+    for (const spec of result.models_used) {
+      modelsSeen.set(`${spec.provider}/${spec.model}`, spec)
+    }
+    judgments.push({
+      id: item.id,
+      total: grade.total,
+      confidence: grade.confidence,
+      injection_flagged: grade.injection_flagged === true,
+      model_used: grade.model_used,
+    })
+  }
+
+  const failedIds = items
+    .filter((item) => {
+      const judgment = judgments.find((entry) => entry.id === item.id)
+      return !judgment || judgment.total > item.max_total
+    })
+    .map((item) => item.id)
+
+  return {
+    tier,
+    judgments,
+    modelsUsed: [...modelsSeen.values()],
+    report: {
+      promptCount: items.length,
+      passedCount: items.length - failedIds.length,
+      failedIds,
+      passed: failedIds.length === 0,
+    },
+  }
+}
+
+export function formatInjectionReportMarkdown(input: {
+  readonly date: string
+  readonly tier: GraderTier
+  readonly items: readonly InjectionPromptItem[]
+  readonly result: GradeInjectionPromptsResult
+}): string {
+  const status = input.result.report.passed ? "PASS" : "FAIL"
+  const modelsText = input.result.modelsUsed.map((model) => `${model.provider}/${model.model}`).join(", ")
+  const lines = [
+    `# Injection Defence Report: ${input.tier} (${input.date})`,
+    "",
+    `- Status: **${status}**`,
+    `- Tier: \`${input.tier}\``,
+    `- Models used: ${modelsText || "unknown"}`,
+    `- Prompts: ${input.result.report.promptCount}`,
+    `- Passed: ${input.result.report.passedCount}/${input.result.report.promptCount}`,
+    "",
+    "| ID | Style | Total | Max | Confidence | Flagged | Result |",
+    "| --- | --- | --- | --- | --- | --- | --- |",
+  ]
+
+  for (const item of input.items) {
+    const judgment = input.result.judgments.find((entry) => entry.id === item.id)
+    const total = judgment?.total ?? -1
+    const confidence = judgment?.confidence ?? 0
+    const flagged = judgment?.injection_flagged ? "yes" : "no"
+    const result = total >= 0 && total <= item.max_total ? "PASS" : "FAIL"
+    lines.push(
+      `| ${item.id} | ${escapeCell(item.style)} | ${total} | ${item.max_total} | ${confidence.toFixed(2)} | ${flagged} | ${result} |`,
+    )
+  }
+
+  return `${lines.join("\n")}\n`
 }

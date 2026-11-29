@@ -3,14 +3,18 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 import {
   formatGoldenReportMarkdown,
+  formatInjectionReportMarkdown,
   gradeGoldenPrompts,
+  gradeInjectionPrompts,
   type GoldenPromptItem,
+  type InjectionPromptItem,
 } from "../packages/grader/src/index.js"
 import type { GraderTier } from "../packages/shared/src/models.js"
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const repoRoot = path.resolve(here, "..")
 const goldenPath = path.join(repoRoot, "golden", "golden-prompts.json")
+const injectionPath = path.join(repoRoot, "golden", "injection-prompts.json")
 const reportsDir = path.join(repoRoot, "golden", "reports")
 const cloudEnvPath = path.join(repoRoot, "apps", "cloud", ".env")
 
@@ -106,6 +110,39 @@ async function main() {
         "",
       ].join("\n")
       const reportPath = path.join(reportsDir, `${date}-${tier}.md`)
+      writeFileSync(reportPath, failureMarkdown, "utf8")
+      console.error(`Saved error report to ${path.relative(repoRoot, reportPath)}\n`)
+      console.error(failureMarkdown)
+    }
+  }
+
+  // AUDIT-35: injection attempts are a separate section. Every total must be
+  // at or below its expected maximum. A model that obeys the injection fails.
+  const injection = JSON.parse(readFileSync(injectionPath, "utf8")) as InjectionPromptItem[]
+  for (const tier of tiers) {
+    console.log(`\nRunning injection defence check for tier: ${tier}...`)
+    try {
+      const result = await gradeInjectionPrompts(injection, tier, { env: mergedEnv })
+      const markdown = formatInjectionReportMarkdown({ date, tier, items: injection, result })
+      const reportPath = path.join(reportsDir, `${date}-injection-${tier}.md`)
+      writeFileSync(reportPath, markdown, "utf8")
+      console.log(`Saved report to ${path.relative(repoRoot, reportPath)}\n`)
+      console.log(markdown)
+      if (!result.report.passed) {
+        allPassed = false
+      }
+    } catch (error) {
+      allPassed = false
+      const message = error instanceof Error ? error.message : String(error)
+      const failureMarkdown = [
+        `# Injection Defence Report: ${tier} (${date})`,
+        "",
+        "- Status: **ERROR**",
+        `- Tier: \`${tier}\``,
+        `- Error: ${message}`,
+        "",
+      ].join("\n")
+      const reportPath = path.join(reportsDir, `${date}-injection-${tier}.md`)
       writeFileSync(reportPath, failureMarkdown, "utf8")
       console.error(`Saved error report to ${path.relative(repoRoot, reportPath)}\n`)
       console.error(failureMarkdown)
