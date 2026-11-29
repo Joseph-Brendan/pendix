@@ -1,0 +1,240 @@
+[
+  {
+    "file": "apps/cloud/src/app.ts",
+    "count": 22,
+    "imports": [
+      "@pendix/grader",
+      "hono",
+      "hono/cors",
+      "pino",
+      "../package.json",
+      "./auth.js",
+      "./billing/flutterwave.js",
+      "./db/index.js",
+      "./errors.js",
+      "./logger.js",
+      "./mailer.js",
+      "./middleware/auth.js",
+      "./middleware/rate-limit.js",
+      "./middleware/request-id.js",
+      "./routes/assessments.js",
+      "./routes/auth.js",
+      "./routes/billing.js",
+      "./routes/device.js",
+      "./routes/guardian.js",
+      "./routes/me.js",
+      "./routes/sessions.js",
+      "./sentry.js"
+    ]
+  },
+  {
+    "file": "apps/web/src/router.tsx",
+    "count": 16,
+    "imports": [
+      "@tanstack/react-router",
+      "./pages/AssessmentDetailPage.js",
+      "./pages/AssessmentsPage.js",
+      "./pages/BillingPage.js",
+      "./pages/DesignPage.js",
+      "./pages/DeviceVerifyPage.js",
+      "./pages/ForgotPasswordPage.js",
+      "./pages/GuardianApprovalPage.js",
+      "./pages/HomePage.js",
+      "./pages/SessionDetailPage.js",
+      "./pages/SessionsPage.js",
+      "./pages/SettingsPage.js",
+      "./pages/SignInPage.js",
+      "./pages/SignUpPage.js",
+      "./pages/VerifyEmailPage.js",
+      "./ui/index.js"
+    ]
+  },
+  {
+    "file": "apps/cloud/src/routes/sessions.ts",
+    "count": 14,
+    "imports": [
+      "@pendix/recorder",
+      "@pendix/shared/plans",
+      "drizzle-orm",
+      "hono",
+      "zod",
+      "../auth.js",
+      "../credits.js",
+      "../db/index.js",
+      "../db/schema.js",
+      "../entitlements.js",
+      "../errors.js",
+      "../jobs/grade-worker.js",
+      "../jobs/queue.js",
+      "../middleware/auth.js"
+    ]
+  },
+  {
+    "file": "apps/cloud/src/routes/assessments.ts",
+    "count": 13,
+    "imports": [
+      "@pendix/grader",
+      "@pendix/shared/models",
+      "@pendix/shared/plans",
+      "drizzle-orm",
+      "hono",
+      "zod",
+      "../auth.js",
+      "../credits.js",
+      "../db/index.js",
+      "../db/schema.js",
+      "../entitlements.js",
+      "../errors.js",
+      "../middleware/auth.js"
+    ]
+  },
+  {
+    "file": "apps/cloud/src/jobs/grade-worker.ts",
+    "count": 12,
+    "imports": [
+      "@pendix/grader",
+      "@pendix/recorder",
+      "@pendix/shared/models",
+      "@pendix/shared/rubric",
+      "drizzle-orm",
+      "pino",
+      "../credits.js",
+      "../db/index.js",
+      "../db/schema.js",
+      "../emails/session-report.js",
+      "../mailer.js",
+      "./queue.js"
+    ]
+  },
+  {
+    "file": "apps/cloud/src/routes/billing.ts",
+    "count": 12,
+    "imports": [
+      "drizzle-orm",
+      "hono",
+      "zod",
+      "../auth.js",
+      "../billing/credits-checkout.js",
+      "../billing/flutterwave.js",
+      "../billing/subscriptions.js",
+      "../db/index.js",
+      "../db/schema.js",
+      "../errors.js",
+      "../mailer.js",
+      "../middleware/auth.js"
+    ]
+  },
+  {
+    "file": "apps/cloud/src/billing/credits-checkout.ts",
+    "count": 11,
+    "imports": [
+      "node:crypto",
+      "@pendix/shared/plans",
+      "drizzle-orm",
+      "../credits.js",
+      "../db/index.js",
+      "../db/schema.js",
+      "../errors.js",
+      "../mailer.js",
+      "../middleware/auth.js",
+      "./flutterwave.js",
+      "./subscriptions.js"
+    ]
+  },
+  {
+    "file": "apps/cloud/src/routes/me.ts",
+    "count": 11,
+    "imports": [
+      "@pendix/shared/plans",
+      "drizzle-orm",
+      "hono",
+      "zod",
+      "../auth.js",
+      "../credits.js",
+      "../db/index.js",
+      "../db/schema.js",
+      "../entitlements.js",
+      "../errors.js",
+      "../middleware/auth.js"
+    ]
+  },
+  {
+    "file": "apps/cloud/src/billing/subscriptions.ts",
+    "count": 10,
+    "imports": [
+      "node:crypto",
+      "@pendix/shared/plans",
+      "drizzle-orm",
+      "../db/index.js",
+      "../db/schema.js",
+      "../errors.js",
+      "../jobs/queue.js",
+      "../mailer.js",
+      "../middleware/auth.js",
+      "./flutterwave.js"
+    ]
+  },
+  {
+    "file": "apps/cloud/src/jobs/weekly-assessments.ts",
+    "count": 10,
+    "imports": [
+      "@pendix/grader",
+      "@pendix/recorder",
+      "@pendix/shared/models",
+      "drizzle-orm",
+      "pino",
+      "../db/index.js",
+      "../db/schema.js",
+      "../emails/weekly-assessment.js",
+      "../entitlements.js",
+      "../mailer.js"
+    ]
+  },
+  {
+    "file": "apps/cloud/src/routes/auth.ts",
+    "count": 10,
+    "imports": [
+      "@pendix/shared/age",
+      "drizzle-orm",
+      "hono",
+      "zod",
+      "../auth.js",
+      "../db/index.js",
+      "../db/schema.js",
+      "../errors.js",
+      "../mailer.js",
+      "../middleware/auth.js"
+    ]
+  },
+  {
+    "file": "apps/cloud/src/routes/guardian.ts",
+    "count": 10,
+    "imports": [
+      "node:crypto",
+      "drizzle-orm",
+      "hono",
+      "zod",
+      "../auth.js",
+      "../db/index.js",
+      "../db/schema.js",
+      "../errors.js",
+      "../mailer.js",
+      "../middleware/auth.js"
+    ]
+  },
+  {
+    "file": "apps/cloud/src/routes/device.ts",
+    "count": 9,
+    "imports": [
+      "drizzle-orm",
+      "hono",
+      "zod",
+      "../auth.js",
+      "../db/index.js",
+      "../db/schema.js",
+      "../errors.js",
+      "../mailer.js",
+      "../middleware/auth.js"
+    ]
+  }
+]

@@ -1,0 +1,97 @@
+{
+  "knip": {
+    "Unused devDependencies": [
+      "apps/web/package.json: @pendix/cloud"
+    ],
+    "Unused exports": [
+      "apps/cloud/src/billing/credits-checkout.ts: resolveCreditPackPrice",
+      "apps/cloud/src/billing/flutterwave.ts: FLUTTERWAVE_V3_BASE_URL, centsToMajorUnits, majorUnitsToCents",
+      "apps/cloud/src/billing/plans-sync.ts: canonicalPlanName",
+      "apps/cloud/src/billing/subscriptions.ts: MONTHLY_DURATION_DAYS, YEARLY_DURATION_DAYS, RENEWAL_REMINDER_DAYS_BEFORE_END, RENEWAL_REMINDER_JOB_KIND, resolvePlanPriceCents",
+      "apps/cloud/src/credits.ts: CREDIT_LEDGER_REASONS, refundSessionCreditIfCharged, grantCreditsByEmail",
+      "apps/cloud/src/db/index.ts: schema, DEFAULT_MIGRATIONS_FOLDER",
+      "apps/cloud/src/emails/session-report.tsx: SessionReportEmail",
+      "apps/cloud/src/emails/weekly-assessment.tsx: WeeklyAssessmentEmail",
+      "apps/cloud/src/entitlements.ts: entitlements",
+      "apps/cloud/src/env.ts: readDotEnvFile",
+      "apps/cloud/src/jobs/grade-worker.ts: MAX_GRADE_ATTEMPTS, defaultGradeBackoffMs",
+      "apps/cloud/src/jobs/weekly-assessments.ts: WEEKLY_ASSESSMENT_MIN_SESSIONS, WEEKLY_ASSESSMENT_DUE_DAYS, WEEKLY_ASSESSMENT_TARGET_HOUR, getLocalClockInTimeZone, isWeeklyAssessmentWindow",
+      "apps/cloud/src/sentry.ts: isSentryEnabled",
+      "apps/web/src/ui/Card.tsx: CardFooter",
+      "apps/web/src/ui/index.ts: CardFooter"
+    ],
+    "Unused exported types": [
+      "apps/cloud/src/billing/flutterwave.ts: StandardCheckoutInput, StandardCheckoutResult, FlutterwavePaymentPlan, CreatePaymentPlanInput, FlutterwaveSubscription, FlutterwaveRefundResult, FakeFlutterwaveRecordedTx",
+      "apps/cloud/src/billing/plans-sync.ts: RecurringPeriod, PlanSyncEntry",
+      "apps/cloud/src/credits.ts: CreditLedgerReason",
+      "apps/cloud/src/jobs/weekly-assessments.ts: LocalClockParts",
+      "apps/web/src/lib/api.ts: DashboardTrendWeek, SessionDetailPrompt, CreditLedgerItem, BillingReceipt",
+      "apps/web/src/ui/Badge.tsx: BadgeVariant",
+      "apps/web/src/ui/Button.tsx: ButtonVariant, ButtonSize",
+      "apps/web/src/ui/Select.tsx: SelectOption",
+      "apps/web/src/ui/Tabs.tsx: TabItem",
+      "apps/web/src/ui/index.ts: BadgeProps, BadgeVariant, ButtonProps, ButtonSize, ButtonVariant, DialogProps, EmptyStateProps, InputProps, LogoProps, SelectOption, SelectProps, TabItem, TabsProps, ToastMessage"
+    ],
+    "Duplicate exports": [
+      "apps/cloud/src/entitlements.ts: getEntitlements, entitlements"
+    ]
+  },
+  "jscpd": {
+    "total": {
+      "clones": 8,
+      "duplicatedLines": 147,
+      "duplicatedTokens": 775,
+      "lines": 17327,
+      "newClones": 0,
+      "newDuplicatedLines": 0,
+      "percentage": 0.8483869106019507,
+      "percentageTokens": 0.754610426281864,
+      "sources": 88,
+      "tokens": 102702
+    },
+    "clones": [
+      {
+        "lines": 14,
+        "first": "billing/credits-checkout.ts:157",
+        "second": "billing/subscriptions.ts:183"
+      },
+      {
+        "lines": 19,
+        "first": "billing/credits-checkout.ts:158",
+        "second": "billing/subscriptions.ts:420"
+      },
+      {
+        "lines": 12,
+        "first": "billing/flutterwave.ts:335",
+        "second": "billing/flutterwave.ts:355"
+      },
+      {
+        "lines": 36,
+        "first": "emails/session-report.tsx:52",
+        "second": "emails/weekly-assessment.tsx:33"
+      },
+      {
+        "lines": 11,
+        "first": "routes/me.ts:281",
+        "second": "routes/sessions.ts:146"
+      },
+      {
+        "lines": 14,
+        "first": "pages/AssessmentsPage.tsx:35",
+        "second": "pages/HomePage.tsx:38"
+      },
+      {
+        "lines": 18,
+        "first": "pages/AssessmentsPage.tsx:74",
+        "second": "pages/SessionsPage.tsx:89"
+      },
+      {
+        "lines": 23,
+        "first": "schemas.ts:15",
+        "second": "rubric.ts:95"
+      }
+    ]
+  },
+  "madge": "No circular dependency found",
+  "complexity": "complexity.json"
+}

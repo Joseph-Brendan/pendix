@@ -1,0 +1,362 @@
+{
+  "apps/cloud/drizzle.config.ts": {
+    "statements": 0,
+    "branches": 0,
+    "functions": 0,
+    "lines": 0
+  },
+  "apps/cloud/src/app.ts": {
+    "statements": 96.63,
+    "branches": 67.74,
+    "functions": 100,
+    "lines": 96.63
+  },
+  "apps/cloud/src/auth.ts": {
+    "statements": 85.9,
+    "branches": 52.17,
+    "functions": 90,
+    "lines": 85.9
+  },
+  "apps/cloud/src/billing/credits-checkout.ts": {
+    "statements": 90.53,
+    "branches": 63.29,
+    "functions": 100,
+    "lines": 90.53
+  },
+  "apps/cloud/src/billing/flutterwave.ts": {
+    "statements": 38.81,
+    "branches": 73.91,
+    "functions": 54.16,
+    "lines": 38.81
+  },
+  "apps/cloud/src/billing/plans-sync.ts": {
+    "statements": 89.78,
+    "branches": 74.07,
+    "functions": 100,
+    "lines": 89.78
+  },
+  "apps/cloud/src/billing/subscriptions.ts": {
+    "statements": 85.11,
+    "branches": 48.8,
+    "functions": 93.33,
+    "lines": 85.11
+  },
+  "apps/cloud/src/credits.ts": {
+    "statements": 74.71,
+    "branches": 72.22,
+    "functions": 75,
+    "lines": 74.71
+  },
+  "apps/cloud/src/db/index.ts": {
+    "statements": 100,
+    "branches": 70,
+    "functions": 100,
+    "lines": 100
+  },
+  "apps/cloud/src/db/migrate.ts": {
+    "statements": 0,
+    "branches": 0,
+    "functions": 0,
+    "lines": 0
+  },
+  "apps/cloud/src/db/schema.ts": {
+    "statements": 100,
+    "branches": 100,
+    "functions": 0,
+    "lines": 100
+  },
+  "apps/cloud/src/emails/session-report.tsx": {
+    "statements": 100,
+    "branches": 90,
+    "functions": 100,
+    "lines": 100
+  },
+  "apps/cloud/src/emails/weekly-assessment.tsx": {
+    "statements": 100,
+    "branches": 100,
+    "functions": 100,
+    "lines": 100
+  },
+  "apps/cloud/src/entitlements.ts": {
+    "statements": 100,
+    "branches": 77.77,
+    "functions": 100,
+    "lines": 100
+  },
+  "apps/cloud/src/env.ts": {
+    "statements": 100,
+    "branches": 81.81,
+    "functions": 100,
+    "lines": 100
+  },
+  "apps/cloud/src/errors.ts": {
+    "statements": 94.33,
+    "branches": 88.88,
+    "functions": 100,
+    "lines": 94.33
+  },
+  "apps/cloud/src/index.ts": {
+    "statements": 0,
+    "branches": 0,
+    "functions": 0,
+    "lines": 0
+  },
+  "apps/cloud/src/jobs/birthday.ts": {
+    "statements": 100,
+    "branches": 50,
+    "functions": 100,
+    "lines": 100
+  },
+  "apps/cloud/src/jobs/grade-worker.ts": {
+    "statements": 88.75,
+    "branches": 62.26,
+    "functions": 87.5,
+    "lines": 88.75
+  },
+  "apps/cloud/src/jobs/queue.ts": {
+    "statements": 100,
+    "branches": 71.42,
+    "functions": 100,
+    "lines": 100
+  },
+  "apps/cloud/src/jobs/weekly-assessments.ts": {
+    "statements": 88.06,
+    "branches": 67.5,
+    "functions": 100,
+    "lines": 88.06
+  },
+  "apps/cloud/src/logger.ts": {
+    "statements": 100,
+    "branches": 75,
+    "functions": 100,
+    "lines": 100
+  },
+  "apps/cloud/src/mailer.ts": {
+    "statements": 72.48,
+    "branches": 100,
+    "functions": 81.81,
+    "lines": 72.48
+  },
+  "apps/cloud/src/middleware/auth.ts": {
+    "statements": 90.8,
+    "branches": 87.09,
+    "functions": 100,
+    "lines": 90.8
+  },
+  "apps/cloud/src/middleware/rate-limit.ts": {
+    "statements": 100,
+    "branches": 86.95,
+    "functions": 100,
+    "lines": 100
+  },
+  "apps/cloud/src/middleware/request-id.ts": {
+    "statements": 100,
+    "branches": 40,
+    "functions": 100,
+    "lines": 100
+  },
+  "apps/cloud/src/routes/assessments.ts": {
+    "statements": 82.54,
+    "branches": 73.61,
+    "functions": 100,
+    "lines": 82.54
+  },
+  "apps/cloud/src/routes/auth.ts": {
+    "statements": 75.2,
+    "branches": 73.33,
+    "functions": 100,
+    "lines": 75.2
+  },
+  "apps/cloud/src/routes/billing.ts": {
+    "statements": 80.06,
+    "branches": 74.19,
+    "functions": 100,
+    "lines": 80.06
+  },
+  "apps/cloud/src/routes/device.ts": {
+    "statements": 71.15,
+    "branches": 46.55,
+    "functions": 100,
+    "lines": 71.15
+  },
+  "apps/cloud/src/routes/guardian.ts": {
+    "statements": 74.73,
+    "branches": 66.66,
+    "functions": 100,
+    "lines": 74.73
+  },
+  "apps/cloud/src/routes/me.ts": {
+    "statements": 27.06,
+    "branches": 100,
+    "functions": 100,
+    "lines": 27.06
+  },
+  "apps/cloud/src/routes/sessions.ts": {
+    "statements": 66.25,
+    "branches": 83.72,
+    "functions": 100,
+    "lines": 66.25
+  },
+  "apps/cloud/src/sentry.ts": {
+    "statements": 23.07,
+    "branches": 50,
+    "functions": 33.33,
+    "lines": 23.07
+  },
+  "apps/cloud/src/worker.ts": {
+    "statements": 0,
+    "branches": 0,
+    "functions": 0,
+    "lines": 0
+  },
+  "packages/grader/src/assessment.ts": {
+    "statements": 77.65,
+    "branches": 52.94,
+    "functions": 100,
+    "lines": 77.65
+  },
+  "packages/grader/src/fake-model.ts": {
+    "statements": 82.82,
+    "branches": 70.37,
+    "functions": 92.85,
+    "lines": 82.82
+  },
+  "packages/grader/src/golden.ts": {
+    "statements": 72.83,
+    "branches": 76.66,
+    "functions": 87.5,
+    "lines": 72.83
+  },
+  "packages/grader/src/grade-session.ts": {
+    "statements": 92.97,
+    "branches": 76.19,
+    "functions": 100,
+    "lines": 92.97
+  },
+  "packages/grader/src/index.ts": {
+    "statements": 100,
+    "branches": 100,
+    "functions": 100,
+    "lines": 100
+  },
+  "packages/grader/src/models.ts": {
+    "statements": 80,
+    "branches": 75.55,
+    "functions": 76.92,
+    "lines": 80
+  },
+  "packages/grader/src/prompt.ts": {
+    "statements": 100,
+    "branches": 100,
+    "functions": 100,
+    "lines": 100
+  },
+  "packages/grader/src/schemas.ts": {
+    "statements": 83.33,
+    "branches": 81.81,
+    "functions": 100,
+    "lines": 83.33
+  },
+  "packages/recorder/src/index.ts": {
+    "statements": 100,
+    "branches": 100,
+    "functions": 100,
+    "lines": 100
+  },
+  "packages/recorder/src/preferences.ts": {
+    "statements": 95.86,
+    "branches": 66.66,
+    "functions": 100,
+    "lines": 95.86
+  },
+  "packages/recorder/src/recorder.ts": {
+    "statements": 83.72,
+    "branches": 62.22,
+    "functions": 94.11,
+    "lines": 83.72
+  },
+  "packages/recorder/src/redact.ts": {
+    "statements": 95.28,
+    "branches": 81.44,
+    "functions": 100,
+    "lines": 95.28
+  },
+  "packages/recorder/src/sanitize.ts": {
+    "statements": 73.92,
+    "branches": 68.23,
+    "functions": 93.33,
+    "lines": 73.92
+  },
+  "packages/recorder/src/types.ts": {
+    "statements": 100,
+    "branches": 100,
+    "functions": 100,
+    "lines": 100
+  },
+  "packages/recorder/src/uploader.ts": {
+    "statements": 78.59,
+    "branches": 64.63,
+    "functions": 83.33,
+    "lines": 78.59
+  },
+  "packages/recorder/src/writer.ts": {
+    "statements": 90.41,
+    "branches": 78.94,
+    "functions": 100,
+    "lines": 90.41
+  },
+  "packages/shared/src/age.ts": {
+    "statements": 73.46,
+    "branches": 88.88,
+    "functions": 100,
+    "lines": 73.46
+  },
+  "packages/shared/src/brand.ts": {
+    "statements": 100,
+    "branches": 100,
+    "functions": 100,
+    "lines": 100
+  },
+  "packages/shared/src/index.ts": {
+    "statements": 0,
+    "branches": 0,
+    "functions": 0,
+    "lines": 0
+  },
+  "packages/shared/src/models.ts": {
+    "statements": 96.92,
+    "branches": 88.88,
+    "functions": 100,
+    "lines": 96.92
+  },
+  "packages/shared/src/plans.ts": {
+    "statements": 96.11,
+    "branches": 83.33,
+    "functions": 100,
+    "lines": 96.11
+  },
+  "packages/shared/src/rubric.ts": {
+    "statements": 95.27,
+    "branches": 71.42,
+    "functions": 100,
+    "lines": 95.27
+  },
+  "packages/shared/src/teach.ts": {
+    "statements": 97.29,
+    "branches": 89.47,
+    "functions": 100,
+    "lines": 97.29
+  },
+  "packages/shared/src/types.ts": {
+    "statements": 100,
+    "branches": 100,
+    "functions": 100,
+    "lines": 100
+  },
+  "packages/shared/src/urls.ts": {
+    "statements": 0,
+    "branches": 100,
+    "functions": 100,
+    "lines": 0
+  }
+}

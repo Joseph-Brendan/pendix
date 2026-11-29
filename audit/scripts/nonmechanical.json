@@ -1,0 +1,1190 @@
+[
+  {
+    "file": ".github/release/publish-cli.sh",
+    "added": 1,
+    "removed": 1,
+    "new": false
+  },
+  {
+    "file": ".github/release/publish-npm.sh",
+    "added": 2,
+    "removed": 2,
+    "new": false
+  },
+  {
+    "file": "install",
+    "added": 19,
+    "removed": 55,
+    "new": false
+  },
+  {
+    "file": "packages/cli/bin/pendix.cjs",
+    "added": 135,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/cli/dev/entry.ts",
+    "added": 1,
+    "removed": 1,
+    "new": false
+  },
+  {
+    "file": "packages/cli/dev/refresh.ts",
+    "added": 1,
+    "removed": 1,
+    "new": false
+  },
+  {
+    "file": "packages/cli/dev/route.tsx",
+    "added": 1,
+    "removed": 1,
+    "new": false
+  },
+  {
+    "file": "packages/cli/dev/tui.ts",
+    "added": 1,
+    "removed": 1,
+    "new": false
+  },
+  {
+    "file": "packages/cli/package.json",
+    "added": 4,
+    "removed": 3,
+    "new": false
+  },
+  {
+    "file": "packages/cli/script/build-node.ts",
+    "added": 2,
+    "removed": 2,
+    "new": false
+  },
+  {
+    "file": "packages/cli/script/build.ts",
+    "added": 1,
+    "removed": 1,
+    "new": false
+  },
+  {
+    "file": "packages/cli/script/pack.ts",
+    "added": 3,
+    "removed": 4,
+    "new": false
+  },
+  {
+    "file": "packages/cli/src/acp/connection.ts",
+    "added": 1,
+    "removed": 1,
+    "new": false
+  },
+  {
+    "file": "packages/cli/src/acp/service.ts",
+    "added": 1,
+    "removed": 1,
+    "new": false
+  },
+  {
+    "file": "packages/cli/src/acp/turn.ts",
+    "added": 1,
+    "removed": 1,
+    "new": false
+  },
+  {
+    "file": "packages/cli/src/commands/commands.ts",
+    "added": 26,
+    "removed": 4,
+    "new": false
+  },
+  {
+    "file": "packages/cli/src/commands/handlers/debug/redact-session.ts",
+    "added": 54,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/cli/src/commands/handlers/default.ts",
+    "added": 4,
+    "removed": 0,
+    "new": false
+  },
+  {
+    "file": "packages/cli/src/commands/handlers/login.ts",
+    "added": 17,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/cli/src/commands/handlers/logout.ts",
+    "added": 15,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/cli/src/commands/handlers/mini.ts",
+    "added": 3,
+    "removed": 0,
+    "new": false
+  },
+  {
+    "file": "packages/cli/src/commands/handlers/run.ts",
+    "added": 3,
+    "removed": 0,
+    "new": false
+  },
+  {
+    "file": "packages/cli/src/commands/handlers/sessions.ts",
+    "added": 102,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/cli/src/commands/handlers/stats.ts",
+    "added": 2,
+    "removed": 2,
+    "new": false
+  },
+  {
+    "file": "packages/cli/src/commands/handlers/whoami.ts",
+    "added": 48,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/cli/src/config/config.ts",
+    "added": 1,
+    "removed": 1,
+    "new": false
+  },
+  {
+    "file": "packages/cli/src/config/schema.ts",
+    "added": 1,
+    "removed": 1,
+    "new": false
+  },
+  {
+    "file": "packages/cli/src/index.ts",
+    "added": 5,
+    "removed": 1,
+    "new": false
+  },
+  {
+    "file": "packages/cli/src/pendix-auth/client.ts",
+    "added": 544,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/cli/src/pendix-auth/gate.ts",
+    "added": 88,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/cli/src/pendix-auth/graded-notice.ts",
+    "added": 71,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/cli/src/pendix-auth/storage.ts",
+    "added": 310,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/cli/src/services/updater.ts",
+    "added": 53,
+    "removed": 193,
+    "new": false
+  },
+  {
+    "file": "packages/cli/test/acp/session.test.ts",
+    "added": 2,
+    "removed": 2,
+    "new": false
+  },
+  {
+    "file": "packages/cli/test/config.test.ts",
+    "added": 4,
+    "removed": 4,
+    "new": false
+  },
+  {
+    "file": "packages/cli/test/debug-redact.test.ts",
+    "added": 82,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/cli/test/fixture/environment.ts",
+    "added": 37,
+    "removed": 0,
+    "new": false
+  },
+  {
+    "file": "packages/cli/test/graded-notice.test.ts",
+    "added": 65,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/cli/test/login-alias.test.ts",
+    "added": 23,
+    "removed": 17,
+    "new": false
+  },
+  {
+    "file": "packages/cli/test/mini-config.test.ts",
+    "added": 10,
+    "removed": 0,
+    "new": false
+  },
+  {
+    "file": "packages/cli/test/mini.test.ts",
+    "added": 21,
+    "removed": 11,
+    "new": false
+  },
+  {
+    "file": "packages/cli/test/pendix-auth.test.ts",
+    "added": 400,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/cli/test/pendix-rebrand.test.ts",
+    "added": 126,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/cli/test/run/archived.test.ts",
+    "added": 2,
+    "removed": 1,
+    "new": false
+  },
+  {
+    "file": "packages/cli/test/run/process.test.ts",
+    "added": 3,
+    "removed": 1,
+    "new": false
+  },
+  {
+    "file": "packages/cli/test/sessions-command.test.ts",
+    "added": 117,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/cli/test/updater-install.test.ts",
+    "added": 73,
+    "removed": 142,
+    "new": false
+  },
+  {
+    "file": "packages/cli/vite.node.config.ts",
+    "added": 1,
+    "removed": 1,
+    "new": false
+  },
+  {
+    "file": "packages/core/package.json",
+    "added": 2,
+    "removed": 0,
+    "new": false
+  },
+  {
+    "file": "packages/core/src/aisdk-native.ts",
+    "added": 1,
+    "removed": 0,
+    "new": false
+  },
+  {
+    "file": "packages/core/src/config/discovery.ts",
+    "added": 3,
+    "removed": 3,
+    "new": false
+  },
+  {
+    "file": "packages/core/src/console-access.ts",
+    "added": 3,
+    "removed": 6,
+    "new": false
+  },
+  {
+    "file": "packages/core/src/mcp/oauth.ts",
+    "added": 3,
+    "removed": 3,
+    "new": false
+  },
+  {
+    "file": "packages/core/src/models-dev.ts",
+    "added": 6,
+    "removed": 6,
+    "new": false
+  },
+  {
+    "file": "packages/core/src/plugin/internal.ts",
+    "added": 6,
+    "removed": 4,
+    "new": false
+  },
+  {
+    "file": "packages/core/src/plugin/models-dev.ts",
+    "added": 6,
+    "removed": 2,
+    "new": false
+  },
+  {
+    "file": "packages/core/src/plugin/provider.ts",
+    "added": 0,
+    "removed": 2,
+    "new": false
+  },
+  {
+    "file": "packages/core/src/plugin/provider/kilo.ts",
+    "added": 1,
+    "removed": 1,
+    "new": false
+  },
+  {
+    "file": "packages/core/src/plugin/provider/llmgateway.ts",
+    "added": 1,
+    "removed": 1,
+    "new": false
+  },
+  {
+    "file": "packages/core/src/plugin/provider/nvidia.ts",
+    "added": 1,
+    "removed": 1,
+    "new": false
+  },
+  {
+    "file": "packages/core/src/plugin/provider/openrouter.ts",
+    "added": 1,
+    "removed": 1,
+    "new": false
+  },
+  {
+    "file": "packages/core/src/plugin/provider/zenmux.ts",
+    "added": 1,
+    "removed": 1,
+    "new": false
+  },
+  {
+    "file": "packages/core/src/plugin/recorder.ts",
+    "added": 58,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/core/src/plugin/skill.ts",
+    "added": 3,
+    "removed": 3,
+    "new": false
+  },
+  {
+    "file": "packages/core/src/plugin/skill/opencode.md",
+    "added": 44,
+    "removed": 222,
+    "new": false
+  },
+  {
+    "file": "packages/core/src/plugin/skill/report.md",
+    "added": 9,
+    "removed": 9,
+    "new": false
+  },
+  {
+    "file": "packages/core/src/plugin/teach.ts",
+    "added": 73,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/core/src/session/to-session-error.ts",
+    "added": 2,
+    "removed": 2,
+    "new": false
+  },
+  {
+    "file": "packages/core/src/tool/plugin/webfetch.ts",
+    "added": 1,
+    "removed": 1,
+    "new": false
+  },
+  {
+    "file": "packages/core/src/usage-limits.ts",
+    "added": 6,
+    "removed": 166,
+    "new": false
+  },
+  {
+    "file": "packages/core/src/voice.ts",
+    "added": 6,
+    "removed": 23,
+    "new": false
+  },
+  {
+    "file": "packages/core/test/config/config.test.ts",
+    "added": 2,
+    "removed": 2,
+    "new": false
+  },
+  {
+    "file": "packages/core/test/mcp-oauth.test.ts",
+    "added": 2,
+    "removed": 2,
+    "new": false
+  },
+  {
+    "file": "packages/core/test/models.test.ts",
+    "added": 1,
+    "removed": 1,
+    "new": false
+  },
+  {
+    "file": "packages/core/test/pendix-rebrand.test.ts",
+    "added": 74,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/core/test/plugin/models-dev.test.ts",
+    "added": 2,
+    "removed": 7,
+    "new": false
+  },
+  {
+    "file": "packages/core/test/plugin/provider-kilo.test.ts",
+    "added": 3,
+    "removed": 3,
+    "new": false
+  },
+  {
+    "file": "packages/core/test/plugin/provider-llmgateway.test.ts",
+    "added": 1,
+    "removed": 1,
+    "new": false
+  },
+  {
+    "file": "packages/core/test/plugin/provider-nvidia.test.ts",
+    "added": 3,
+    "removed": 3,
+    "new": false
+  },
+  {
+    "file": "packages/core/test/plugin/provider-opencode.test.ts",
+    "added": 4,
+    "removed": 4,
+    "new": false
+  },
+  {
+    "file": "packages/core/test/plugin/provider-openrouter.test.ts",
+    "added": 1,
+    "removed": 1,
+    "new": false
+  },
+  {
+    "file": "packages/core/test/plugin/provider-zenmux.test.ts",
+    "added": 2,
+    "removed": 2,
+    "new": false
+  },
+  {
+    "file": "packages/core/test/plugin/recorder.test.ts",
+    "added": 116,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/core/test/plugin/skill.test.ts",
+    "added": 2,
+    "removed": 2,
+    "new": false
+  },
+  {
+    "file": "packages/core/test/plugin/supervisor.test.ts",
+    "added": 2,
+    "removed": 1,
+    "new": false
+  },
+  {
+    "file": "packages/core/test/plugin/teach.test.ts",
+    "added": 157,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/core/test/session-error.test.ts",
+    "added": 2,
+    "removed": 2,
+    "new": false
+  },
+  {
+    "file": "packages/core/test/session-runner.test.ts",
+    "added": 1,
+    "removed": 1,
+    "new": false
+  },
+  {
+    "file": "packages/core/test/tool-webfetch.test.ts",
+    "added": 1,
+    "removed": 1,
+    "new": false
+  },
+  {
+    "file": "packages/core/test/usage-limits.test.ts",
+    "added": 5,
+    "removed": 200,
+    "new": false
+  },
+  {
+    "file": "packages/core/test/voice.test.ts",
+    "added": 11,
+    "removed": 25,
+    "new": false
+  },
+  {
+    "file": "packages/grader/package.json",
+    "added": 33,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/grader/src/assessment.ts",
+    "added": 361,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/grader/src/fake-model.ts",
+    "added": 332,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/grader/src/golden.ts",
+    "added": 393,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/grader/src/grade-session.ts",
+    "added": 262,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/grader/src/index.ts",
+    "added": 85,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/grader/src/models.ts",
+    "added": 260,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/grader/src/prompt.ts",
+    "added": 94,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/grader/src/prompts/assessment-build.md",
+    "added": 14,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/grader/src/prompts/assessment-mark.md",
+    "added": 15,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/grader/src/prompts/grade.md",
+    "added": 129,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/grader/src/schemas.ts",
+    "added": 94,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/grader/test/assessment.test.ts",
+    "added": 192,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/grader/test/golden.test.ts",
+    "added": 198,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/grader/test/grader.test.ts",
+    "added": 299,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/grader/tsconfig.json",
+    "added": 14,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/recorder/package.json",
+    "added": 31,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/recorder/src/index.ts",
+    "added": 85,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/recorder/src/preferences.ts",
+    "added": 171,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/recorder/src/recorder.ts",
+    "added": 498,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/recorder/src/redact.ts",
+    "added": 388,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/recorder/src/sanitize.ts",
+    "added": 286,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/recorder/src/types.ts",
+    "added": 59,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/recorder/src/uploader.ts",
+    "added": 535,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/recorder/src/writer.ts",
+    "added": 96,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/recorder/test/recorder.test.ts",
+    "added": 458,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/recorder/test/redact.test.ts",
+    "added": 256,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/recorder/test/uploader.test.ts",
+    "added": 396,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/recorder/tsconfig.json",
+    "added": 14,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/recorder/vitest.config.ts",
+    "added": 7,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/server/src/cors.ts",
+    "added": 1,
+    "removed": 1,
+    "new": false
+  },
+  {
+    "file": "packages/server/test/cors.test.ts",
+    "added": 1,
+    "removed": 1,
+    "new": false
+  },
+  {
+    "file": "packages/server/test/fetch-option.test.ts",
+    "added": 1,
+    "removed": 7,
+    "new": false
+  },
+  {
+    "file": "packages/server/test/integration-policy.test.ts",
+    "added": 3,
+    "removed": 3,
+    "new": false
+  },
+  {
+    "file": "packages/server/test/request-site.test.ts",
+    "added": 1,
+    "removed": 1,
+    "new": false
+  },
+  {
+    "file": "packages/shared/package.json",
+    "added": 35,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/shared/src/age.ts",
+    "added": 67,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/shared/src/brand.ts",
+    "added": 44,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/shared/src/index.ts",
+    "added": 137,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/shared/src/models.ts",
+    "added": 88,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/shared/src/plans.ts",
+    "added": 146,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/shared/src/prompts/teach.md",
+    "added": 10,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/shared/src/rubric.ts",
+    "added": 154,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/shared/src/teach.ts",
+    "added": 108,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/shared/src/types.ts",
+    "added": 369,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/shared/src/urls.ts",
+    "added": 10,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/shared/test/__snapshots__/teach.test.ts.snap",
+    "added": 15,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/shared/test/age.test.ts",
+    "added": 37,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/shared/test/brand.test.ts",
+    "added": 39,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/shared/test/models.test.ts",
+    "added": 47,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/shared/test/plans.test.ts",
+    "added": 75,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/shared/test/rubric.test.ts",
+    "added": 102,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/shared/test/teach.test.ts",
+    "added": 109,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/shared/tsconfig.json",
+    "added": 14,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/shared/vitest.config.ts",
+    "added": 7,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/simulation/src/backend/index.ts",
+    "added": 1,
+    "removed": 1,
+    "new": false
+  },
+  {
+    "file": "packages/theme/src/tui/expand.ts",
+    "added": 19,
+    "removed": 0,
+    "new": false
+  },
+  {
+    "file": "packages/theme/src/tui/index.ts",
+    "added": 1,
+    "removed": 0,
+    "new": false
+  },
+  {
+    "file": "packages/theme/src/tui/resolve.ts",
+    "added": 1,
+    "removed": 0,
+    "new": false
+  },
+  {
+    "file": "packages/theme/src/tui/schema.ts",
+    "added": 17,
+    "removed": 2,
+    "new": false
+  },
+  {
+    "file": "packages/theme/src/tui/types.ts",
+    "added": 7,
+    "removed": 1,
+    "new": false
+  },
+  {
+    "file": "packages/tui/package.json",
+    "added": 1,
+    "removed": 0,
+    "new": false
+  },
+  {
+    "file": "packages/tui/src/app.tsx",
+    "added": 34,
+    "removed": 4,
+    "new": false
+  },
+  {
+    "file": "packages/tui/src/component/dialog-config.tsx",
+    "added": 2,
+    "removed": 1,
+    "new": false
+  },
+  {
+    "file": "packages/tui/src/component/dialog-go-upsell.tsx",
+    "added": 4,
+    "removed": 4,
+    "new": false
+  },
+  {
+    "file": "packages/tui/src/component/error-component.tsx",
+    "added": 2,
+    "removed": 5,
+    "new": false
+  },
+  {
+    "file": "packages/tui/src/component/logo.tsx",
+    "added": 10,
+    "removed": 66,
+    "new": false
+  },
+  {
+    "file": "packages/tui/src/component/prompt/index.tsx",
+    "added": 1,
+    "removed": 0,
+    "new": false
+  },
+  {
+    "file": "packages/tui/src/component/usage.tsx",
+    "added": 2,
+    "removed": 4,
+    "new": false
+  },
+  {
+    "file": "packages/tui/src/config/keybind.ts",
+    "added": 1,
+    "removed": 0,
+    "new": false
+  },
+  {
+    "file": "packages/tui/src/context/account.tsx",
+    "added": 28,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/tui/src/context/teach.tsx",
+    "added": 89,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/tui/src/context/theme.tsx",
+    "added": 8,
+    "removed": 7,
+    "new": false
+  },
+  {
+    "file": "packages/tui/src/feature-plugins/home/footer.tsx",
+    "added": 35,
+    "removed": 0,
+    "new": false
+  },
+  {
+    "file": "packages/tui/src/feature-plugins/prompt/footer.tsx",
+    "added": 25,
+    "removed": 0,
+    "new": false
+  },
+  {
+    "file": "packages/tui/src/feature-plugins/sidebar/footer.tsx",
+    "added": 1,
+    "removed": 1,
+    "new": false
+  },
+  {
+    "file": "packages/tui/src/feature-plugins/system/stats.tsx",
+    "added": 1,
+    "removed": 1,
+    "new": false
+  },
+  {
+    "file": "packages/tui/src/index.tsx",
+    "added": 1,
+    "removed": 0,
+    "new": false
+  },
+  {
+    "file": "packages/tui/src/logo.ts",
+    "added": 4,
+    "removed": 4,
+    "new": false
+  },
+  {
+    "file": "packages/tui/src/mini/runtime.lifecycle.ts",
+    "added": 1,
+    "removed": 1,
+    "new": false
+  },
+  {
+    "file": "packages/tui/src/mini/splash.ts",
+    "added": 1,
+    "removed": 1,
+    "new": false
+  },
+  {
+    "file": "packages/tui/src/mini/theme.ts",
+    "added": 9,
+    "removed": 2,
+    "new": false
+  },
+  {
+    "file": "packages/tui/src/routes/session/index.tsx",
+    "added": 1,
+    "removed": 1,
+    "new": false
+  },
+  {
+    "file": "packages/tui/src/theme/component.ts",
+    "added": 3,
+    "removed": 0,
+    "new": false
+  },
+  {
+    "file": "packages/tui/src/theme/index.ts",
+    "added": 11,
+    "removed": 0,
+    "new": false
+  },
+  {
+    "file": "packages/tui/src/theme/pendix.ts",
+    "added": 288,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/tui/src/util/usage-limits.ts",
+    "added": 3,
+    "removed": 4,
+    "new": false
+  },
+  {
+    "file": "packages/tui/test/app-lifecycle.test.tsx",
+    "added": 11,
+    "removed": 12,
+    "new": false
+  },
+  {
+    "file": "packages/tui/test/component/go-upsell-art.test.tsx",
+    "added": 1,
+    "removed": 1,
+    "new": false
+  },
+  {
+    "file": "packages/tui/test/feature-plugins/account-status.test.tsx",
+    "added": 74,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/tui/test/feature-plugins/sidebar-footer.test.tsx",
+    "added": 1,
+    "removed": 1,
+    "new": false
+  },
+  {
+    "file": "packages/tui/test/feature-plugins/teach-mode.test.tsx",
+    "added": 228,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/tui/test/mini/splash.test.ts",
+    "added": 2,
+    "removed": 2,
+    "new": false
+  },
+  {
+    "file": "packages/tui/test/mini/theme.test.ts",
+    "added": 8,
+    "removed": 4,
+    "new": false
+  },
+  {
+    "file": "packages/tui/test/theme/__snapshots__/pendix.test.tsx.snap",
+    "added": 251,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/tui/test/theme/pendix.test.tsx",
+    "added": 229,
+    "removed": 0,
+    "new": true
+  },
+  {
+    "file": "packages/tui/test/util/usage-limits.test.ts",
+    "added": 5,
+    "removed": 5,
+    "new": false
+  },
+  {
+    "file": "packages/util/src/observability/otlp.ts",
+    "added": 7,
+    "removed": 57,
+    "new": false
+  },
+  {
+    "file": "packages/util/test/observability-otlp.test.ts",
+    "added": 8,
+    "removed": 23,
+    "new": false
+  },
+  {
+    "file": "sdks/vscode/package.json",
+    "added": 9,
+    "removed": 9,
+    "new": false
+  },
+  {
+    "file": "sdks/vscode/src/extension.ts",
+    "added": 1,
+    "removed": 1,
+    "new": false
+  },
+  {
+    "file": "services/site/src/component/site/docs-code-gallery.tsx",
+    "added": 1,
+    "removed": 1,
+    "new": false
+  },
+  {
+    "file": "services/site/src/component/site/docs-samples.tsx",
+    "added": 2,
+    "removed": 2,
+    "new": false
+  },
+  {
+    "file": "services/site/src/lib/install-commands.ts",
+    "added": 7,
+    "removed": 7,
+    "new": false
+  },
+  {
+    "file": "services/site/test/install-commands.test.ts",
+    "added": 2,
+    "removed": 2,
+    "new": false
+  },
+  {
+    "file": "services/update/README.md",
+    "added": 1,
+    "removed": 1,
+    "new": false
+  },
+  {
+    "file": "turbo.json",
+    "added": 1,
+    "removed": 1,
+    "new": false
+  }
+]

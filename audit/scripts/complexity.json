@@ -1,0 +1,394 @@
+[
+  {
+    "file": "packages/recorder/src/recorder.ts",
+    "name": "createSessionRecorder",
+    "line": 85,
+    "length": 414,
+    "branches": 119
+  },
+  {
+    "file": "apps/web/src/pages/SettingsPage.tsx",
+    "name": "SettingsPage",
+    "line": 40,
+    "length": 401,
+    "branches": 25
+  },
+  {
+    "file": "apps/cloud/src/routes/sessions.ts",
+    "name": "createSessionsRoutes",
+    "line": 93,
+    "length": 380,
+    "branches": 49
+  },
+  {
+    "file": "apps/web/src/pages/BillingPage.tsx",
+    "name": "BillingPage",
+    "line": 34,
+    "length": 367,
+    "branches": 26
+  },
+  {
+    "file": "apps/web/src/pages/HomePage.tsx",
+    "name": "HomePage",
+    "line": 22,
+    "length": 314,
+    "branches": 39
+  },
+  {
+    "file": "apps/cloud/src/routes/me.ts",
+    "name": "createMeRoutes",
+    "line": 43,
+    "length": 310,
+    "branches": 28
+  },
+  {
+    "file": "apps/cloud/src/routes/device.ts",
+    "name": "createDeviceRoutes",
+    "line": 96,
+    "length": 304,
+    "branches": 44
+  },
+  {
+    "file": "apps/web/src/pages/AssessmentDetailPage.tsx",
+    "name": "AssessmentDetailPage",
+    "line": 49,
+    "length": 301,
+    "branches": 34
+  },
+  {
+    "file": "apps/cloud/src/billing/flutterwave.ts",
+    "name": "createFlutterwaveClient",
+    "line": 129,
+    "length": 279,
+    "branches": 78
+  },
+  {
+    "file": "apps/cloud/src/billing/credits-checkout.ts",
+    "name": "verifyAndSettlePayment",
+    "line": 213,
+    "length": 277,
+    "branches": 54
+  },
+  {
+    "file": "apps/cloud/src/routes/billing.ts",
+    "name": "createBillingRoutes",
+    "line": 92,
+    "length": 267,
+    "branches": 17
+  },
+  {
+    "file": "apps/cloud/src/routes/assessments.ts",
+    "name": "createAssessmentsRoutes",
+    "line": 230,
+    "length": 260,
+    "branches": 22
+  },
+  {
+    "file": "apps/web/src/pages/SessionDetailPage.tsx",
+    "name": "SessionDetailPage",
+    "line": 20,
+    "length": 231,
+    "branches": 15
+  },
+  {
+    "file": "packages/recorder/src/recorder.ts",
+    "name": "<arrow>",
+    "line": 265,
+    "length": 224,
+    "branches": 82
+  },
+  {
+    "file": "apps/web/src/pages/SignUpPage.tsx",
+    "name": "SignUpPage",
+    "line": 19,
+    "length": 220,
+    "branches": 23
+  },
+  {
+    "file": "apps/cloud/src/jobs/grade-worker.ts",
+    "name": "processNextGradeJob",
+    "line": 110,
+    "length": 216,
+    "branches": 18
+  },
+  {
+    "file": "apps/cloud/src/billing/credits-checkout.ts",
+    "name": "<arrow>",
+    "line": 279,
+    "length": 210,
+    "branches": 40
+  },
+  {
+    "file": "apps/cloud/src/routes/auth.ts",
+    "name": "createAuthRoutes",
+    "line": 102,
+    "length": 196,
+    "branches": 24
+  },
+  {
+    "file": "apps/cloud/src/emails/session-report.tsx",
+    "name": "SessionReportEmail",
+    "line": 43,
+    "length": 194,
+    "branches": 1
+  },
+  {
+    "file": "apps/web/src/pages/DesignPage.tsx",
+    "name": "DesignPage",
+    "line": 26,
+    "length": 182,
+    "branches": 0
+  },
+  {
+    "file": "apps/cloud/src/auth.ts",
+    "name": "createAuth",
+    "line": 38,
+    "length": 164,
+    "branches": 8
+  },
+  {
+    "file": "apps/web/src/pages/DeviceVerifyPage.tsx",
+    "name": "DeviceVerifyPage",
+    "line": 16,
+    "length": 164,
+    "branches": 30
+  },
+  {
+    "file": "apps/web/src/pages/SessionsPage.tsx",
+    "name": "SessionsPage",
+    "line": 25,
+    "length": 162,
+    "branches": 20
+  },
+  {
+    "file": "apps/cloud/src/routes/sessions.ts",
+    "name": "<arrow>",
+    "line": 122,
+    "length": 154,
+    "branches": 23
+  },
+  {
+    "file": "apps/cloud/src/routes/guardian.ts",
+    "name": "createGuardianRoutes",
+    "line": 84,
+    "length": 152,
+    "branches": 13
+  },
+  {
+    "file": "packages/recorder/src/uploader.ts",
+    "name": "handleSessionEnd",
+    "line": 269,
+    "length": 143,
+    "branches": 25
+  },
+  {
+    "file": "packages/grader/src/golden.ts",
+    "name": "evaluateGoldenAgreement",
+    "line": 104,
+    "length": 136,
+    "branches": 10
+  },
+  {
+    "file": "apps/cloud/src/routes/me.ts",
+    "name": "<arrow>",
+    "line": 102,
+    "length": 132,
+    "branches": 14
+  },
+  {
+    "file": "apps/cloud/src/billing/plans-sync.ts",
+    "name": "syncFlutterwavePlans",
+    "line": 54,
+    "length": 131,
+    "branches": 15
+  },
+  {
+    "file": "apps/cloud/src/jobs/weekly-assessments.ts",
+    "name": "runWeeklyAssessmentScheduler",
+    "line": 109,
+    "length": 129,
+    "branches": 12
+  },
+  {
+    "file": "apps/web/src/pages/AssessmentsPage.tsx",
+    "name": "AssessmentsPage",
+    "line": 24,
+    "length": 123,
+    "branches": 15
+  },
+  {
+    "file": "apps/cloud/src/entitlements.ts",
+    "name": "getEntitlements",
+    "line": 54,
+    "length": 120,
+    "branches": 24
+  },
+  {
+    "file": "apps/cloud/src/billing/subscriptions.ts",
+    "name": "handleSubscriptionRenewalEvent",
+    "line": 600,
+    "length": 119,
+    "branches": 14
+  },
+  {
+    "file": "apps/cloud/src/billing/subscriptions.ts",
+    "name": "refundPaymentAsAdmin",
+    "line": 800,
+    "length": 119,
+    "branches": 12
+  },
+  {
+    "file": "apps/cloud/src/routes/assessments.ts",
+    "name": "<arrow>",
+    "line": 371,
+    "length": 116,
+    "branches": 13
+  },
+  {
+    "file": "apps/cloud/src/app.ts",
+    "name": "createApp",
+    "line": 45,
+    "length": 113,
+    "branches": 32
+  },
+  {
+    "file": "apps/cloud/src/billing/credits-checkout.ts",
+    "name": "createCreditPackCheckout",
+    "line": 81,
+    "length": 113,
+    "branches": 7
+  },
+  {
+    "file": "apps/web/src/components/AppShell.tsx",
+    "name": "AppShell",
+    "line": 20,
+    "length": 113,
+    "branches": 9
+  },
+  {
+    "file": "apps/web/src/pages/GuardianApprovalPage.tsx",
+    "name": "GuardianApprovalPage",
+    "line": 8,
+    "length": 112,
+    "branches": 15
+  },
+  {
+    "file": "apps/cloud/src/billing/subscriptions.ts",
+    "name": "createUpgradeCheckout",
+    "line": 228,
+    "length": 111,
+    "branches": 5
+  },
+  {
+    "file": "apps/cloud/src/billing/subscriptions.ts",
+    "name": "createSubscriptionCheckout",
+    "line": 120,
+    "length": 107,
+    "branches": 9
+  },
+  {
+    "file": "packages/recorder/src/uploader.ts",
+    "name": "uploadSingleItem",
+    "line": 167,
+    "length": 101,
+    "branches": 17
+  },
+  {
+    "file": "packages/grader/src/grade-session.ts",
+    "name": "extractSessionItems",
+    "line": 68,
+    "length": 98,
+    "branches": 18
+  },
+  {
+    "file": "apps/cloud/src/billing/subscriptions.ts",
+    "name": "createGroupAddSeatsCheckout",
+    "line": 457,
+    "length": 98,
+    "branches": 5
+  },
+  {
+    "file": "apps/cloud/src/routes/guardian.ts",
+    "name": "<arrow>",
+    "line": 99,
+    "length": 98,
+    "branches": 7
+  },
+  {
+    "file": "apps/cloud/src/routes/sessions.ts",
+    "name": "<arrow>",
+    "line": 320,
+    "length": 97,
+    "branches": 17
+  },
+  {
+    "file": "apps/cloud/src/routes/assessments.ts",
+    "name": "openAssessmentForOwner",
+    "line": 136,
+    "length": 93,
+    "branches": 6
+  },
+  {
+    "file": "apps/cloud/src/billing/flutterwave.ts",
+    "name": "createFakeFlutterwaveClient",
+    "line": 431,
+    "length": 90,
+    "branches": 6
+  },
+  {
+    "file": "apps/web/src/pages/SignInPage.tsx",
+    "name": "SignInPage",
+    "line": 8,
+    "length": 87,
+    "branches": 5
+  },
+  {
+    "file": "apps/cloud/src/emails/weekly-assessment.tsx",
+    "name": "WeeklyAssessmentEmail",
+    "line": 25,
+    "length": 86,
+    "branches": 1
+  },
+  {
+    "file": "apps/cloud/src/routes/device.ts",
+    "name": "<arrow>",
+    "line": 218,
+    "length": 85,
+    "branches": 14
+  },
+  {
+    "file": "apps/cloud/src/billing/subscriptions.ts",
+    "name": "createGroupCheckout",
+    "line": 375,
+    "length": 81,
+    "branches": 1
+  },
+  {
+    "file": "packages/recorder/src/preferences.ts",
+    "name": "parseState",
+    "line": 71,
+    "length": 77,
+    "branches": 30
+  },
+  {
+    "file": "packages/recorder/src/sanitize.ts",
+    "name": "splitShellSegments",
+    "line": 97,
+    "length": 51,
+    "branches": 19
+  },
+  {
+    "file": "packages/recorder/src/sanitize.ts",
+    "name": "extractPromptFiles",
+    "line": 249,
+    "length": 38,
+    "branches": 16
+  },
+  {
+    "file": "packages/recorder/src/sanitize.ts",
+    "name": "commandNameFromSegment",
+    "line": 192,
+    "length": 35,
+    "branches": 19
+  }
+]

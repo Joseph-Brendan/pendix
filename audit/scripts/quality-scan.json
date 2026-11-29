@@ -1,0 +1,1099 @@
+{
+  "todos": [
+    {
+      "file": "packages/cli/src/services/updater.ts",
+      "line": 288,
+      "text": "// TODO(step-46): point update check at the Pendix release feed (https://api.pendix.dev/releases/latest)."
+    },
+    {
+      "file": "packages/cli/src/services/updater.ts",
+      "line": 465,
+      "text": "// TODO(step-46): point curl upgrade installer at https://pendix.dev/install."
+    },
+    {
+      "file": "packages/cli/src/services/updater.ts",
+      "line": 550,
+      "text": "// TODO(step-46): point update check at the Pendix release feed (https://api.pendix.dev/releases/latest)."
+    },
+    {
+      "file": "packages/cli/src/services/updater.ts",
+      "line": 558,
+      "text": "// TODO(step-46): point background update check at the Pendix release feed (https://api.pendix.dev/releases/latest)."
+    }
+  ],
+  "consoleLog": [
+    {
+      "file": "apps/cloud/src/db/migrate.ts",
+      "line": 6,
+      "text": "console.log(\"Migrations applied successfully.\")"
+    },
+    {
+      "file": "scripts/check-branding.ts",
+      "line": 178,
+      "text": "console.log(\"check-branding: OK (0 user-visible OpenCode branding violations)\")"
+    },
+    {
+      "file": "scripts/flutterwave-plans.ts",
+      "line": 23,
+      "text": "console.log("
+    },
+    {
+      "file": "scripts/flutterwave-plans.ts",
+      "line": 27,
+      "text": "console.log("
+    },
+    {
+      "file": "scripts/flutterwave-plans.ts",
+      "line": 32,
+      "text": "console.log(\"Note: NGN_PRICES_JSON is empty; set it to also sync NGN plans.\")"
+    },
+    {
+      "file": "scripts/golden-check.ts",
+      "line": 70,
+      "text": "console.log(`Loaded ${golden.length} golden prompts (skipping ${workedCount} worked examples, grading ${evalCount}).`)"
+    },
+    {
+      "file": "scripts/golden-check.ts",
+      "line": 77,
+      "text": "console.log(`\\nRunning golden check for tier: ${tier}...`)"
+    },
+    {
+      "file": "scripts/golden-check.ts",
+      "line": 90,
+      "text": "console.log(`Saved report to ${path.relative(repoRoot, reportPath)}\\n`)"
+    },
+    {
+      "file": "scripts/golden-check.ts",
+      "line": 91,
+      "text": "console.log(markdown)"
+    },
+    {
+      "file": "scripts/grant-credits.ts",
+      "line": 53,
+      "text": "console.log(`Granted ${amount} credits to ${granted.displayName} (${granted.email}). New balance: ${granted.balance}.`)"
+    },
+    {
+      "file": "scripts/replay-webhook.ts",
+      "line": 63,
+      "text": "console.log(`POST ${apiUrl}/webhooks/flutterwave -> ${response.status}`)"
+    },
+    {
+      "file": "scripts/replay-webhook.ts",
+      "line": 64,
+      "text": "console.log(text)"
+    }
+  ],
+  "any": [],
+  "nonNull": [
+    {
+      "file": "packages/shared/src/teach.ts",
+      "line": 93,
+      "text": "lines[i]!"
+    },
+    {
+      "file": "packages/grader/src/assessment.ts",
+      "line": 74,
+      "text": "data.questions[i]!"
+    },
+    {
+      "file": "packages/grader/src/assessment.ts",
+      "line": 135,
+      "text": "data.marks[i]!"
+    },
+    {
+      "file": "packages/grader/src/grade-session.ts",
+      "line": 210,
+      "text": "batches[batchIdx]!"
+    },
+    {
+      "file": "packages/grader/src/schemas.ts",
+      "line": 66,
+      "text": "data.prompts[i]!"
+    },
+    {
+      "file": "apps/cloud/src/auth.ts",
+      "line": 23,
+      "text": "bytes[i]!"
+    },
+    {
+      "file": "apps/cloud/src/auth.ts",
+      "line": 174,
+      "text": "options.googleClientId!"
+    },
+    {
+      "file": "apps/cloud/src/auth.ts",
+      "line": 175,
+      "text": "options.googleClientSecret!"
+    },
+    {
+      "file": "apps/cloud/src/billing/credits-checkout.ts",
+      "line": 180,
+      "text": "paymentRow!"
+    },
+    {
+      "file": "apps/cloud/src/billing/credits-checkout.ts",
+      "line": 186,
+      "text": "paymentRow!"
+    },
+    {
+      "file": "apps/cloud/src/billing/credits-checkout.ts",
+      "line": 438,
+      "text": "group!"
+    },
+    {
+      "file": "apps/cloud/src/billing/credits-checkout.ts",
+      "line": 447,
+      "text": "group!"
+    },
+    {
+      "file": "apps/cloud/src/billing/subscriptions.ts",
+      "line": 210,
+      "text": "paymentRow!"
+    },
+    {
+      "file": "apps/cloud/src/billing/subscriptions.ts",
+      "line": 217,
+      "text": "paymentRow!"
+    },
+    {
+      "file": "apps/cloud/src/billing/subscriptions.ts",
+      "line": 325,
+      "text": "paymentRow!"
+    },
+    {
+      "file": "apps/cloud/src/billing/subscriptions.ts",
+      "line": 331,
+      "text": "paymentRow!"
+    },
+    {
+      "file": "apps/cloud/src/billing/subscriptions.ts",
+      "line": 442,
+      "text": "paymentRow!"
+    },
+    {
+      "file": "apps/cloud/src/billing/subscriptions.ts",
+      "line": 448,
+      "text": "paymentRow!"
+    },
+    {
+      "file": "apps/cloud/src/billing/subscriptions.ts",
+      "line": 540,
+      "text": "paymentRow!"
+    },
+    {
+      "file": "apps/cloud/src/billing/subscriptions.ts",
+      "line": 547,
+      "text": "paymentRow!"
+    },
+    {
+      "file": "apps/cloud/src/credits.ts",
+      "line": 65,
+      "text": "created!"
+    },
+    {
+      "file": "apps/cloud/src/credits.ts",
+      "line": 66,
+      "text": "created!"
+    },
+    {
+      "file": "apps/cloud/src/credits.ts",
+      "line": 67,
+      "text": "created!"
+    },
+    {
+      "file": "apps/cloud/src/credits.ts",
+      "line": 68,
+      "text": "created!"
+    },
+    {
+      "file": "apps/cloud/src/credits.ts",
+      "line": 69,
+      "text": "created!"
+    },
+    {
+      "file": "apps/cloud/src/credits.ts",
+      "line": 70,
+      "text": "created!"
+    },
+    {
+      "file": "apps/cloud/src/db/index.ts",
+      "line": 29,
+      "text": "options.onQuery!"
+    },
+    {
+      "file": "apps/cloud/src/jobs/queue.ts",
+      "line": 30,
+      "text": "created!"
+    },
+    {
+      "file": "apps/cloud/src/jobs/weekly-assessments.ts",
+      "line": 195,
+      "text": "created!"
+    },
+    {
+      "file": "apps/cloud/src/jobs/weekly-assessments.ts",
+      "line": 206,
+      "text": "created!"
+    },
+    {
+      "file": "apps/cloud/src/routes/assessments.ts",
+      "line": 182,
+      "text": "opened!"
+    },
+    {
+      "file": "apps/cloud/src/routes/assessments.ts",
+      "line": 222,
+      "text": "opened!"
+    },
+    {
+      "file": "apps/cloud/src/routes/assessments.ts",
+      "line": 236,
+      "text": "c.get(\"user\")!"
+    },
+    {
+      "file": "apps/cloud/src/routes/assessments.ts",
+      "line": 257,
+      "text": "c.get(\"user\")!"
+    },
+    {
+      "file": "apps/cloud/src/routes/assessments.ts",
+      "line": 324,
+      "text": "c.get(\"user\")!"
+    },
+    {
+      "file": "apps/cloud/src/routes/assessments.ts",
+      "line": 372,
+      "text": "c.get(\"user\")!"
+    },
+    {
+      "file": "apps/cloud/src/routes/assessments.ts",
+      "line": 450,
+      "text": "markByIndex.get(row.question_index)!"
+    },
+    {
+      "file": "apps/cloud/src/routes/assessments.ts",
+      "line": 473,
+      "text": "updated!"
+    },
+    {
+      "file": "apps/cloud/src/routes/auth.ts",
+      "line": 82,
+      "text": "guardian!"
+    },
+    {
+      "file": "apps/cloud/src/routes/auth.ts",
+      "line": 90,
+      "text": "guardian!"
+    },
+    {
+      "file": "apps/cloud/src/routes/auth.ts",
+      "line": 166,
+      "text": "body.guardian_email!"
+    },
+    {
+      "file": "apps/cloud/src/routes/auth.ts",
+      "line": 230,
+      "text": "c.get(\"user\")!"
+    },
+    {
+      "file": "apps/cloud/src/routes/auth.ts",
+      "line": 278,
+      "text": "body.guardian_email!"
+    },
+    {
+      "file": "apps/cloud/src/routes/billing.ts",
+      "line": 98,
+      "text": "c.get(\"user\")!"
+    },
+    {
+      "file": "apps/cloud/src/routes/billing.ts",
+      "line": 150,
+      "text": "c.get(\"user\")!"
+    },
+    {
+      "file": "apps/cloud/src/routes/billing.ts",
+      "line": 168,
+      "text": "c.get(\"user\")!"
+    },
+    {
+      "file": "apps/cloud/src/routes/billing.ts",
+      "line": 187,
+      "text": "c.get(\"user\")!"
+    },
+    {
+      "file": "apps/cloud/src/routes/billing.ts",
+      "line": 198,
+      "text": "c.get(\"user\")!"
+    },
+    {
+      "file": "apps/cloud/src/routes/billing.ts",
+      "line": 215,
+      "text": "c.get(\"user\")!"
+    },
+    {
+      "file": "apps/cloud/src/routes/billing.ts",
+      "line": 235,
+      "text": "c.get(\"user\")!"
+    },
+    {
+      "file": "apps/cloud/src/routes/billing.ts",
+      "line": 253,
+      "text": "c.get(\"user\")!"
+    },
+    {
+      "file": "apps/cloud/src/routes/billing.ts",
+      "line": 268,
+      "text": "c.get(\"user\")!"
+    },
+    {
+      "file": "apps/cloud/src/routes/device.ts",
+      "line": 175,
+      "text": "c.get(\"user\")!"
+    },
+    {
+      "file": "apps/cloud/src/routes/device.ts",
+      "line": 294,
+      "text": "device!"
+    },
+    {
+      "file": "apps/cloud/src/routes/device.ts",
+      "line": 295,
+      "text": "device!"
+    },
+    {
+      "file": "apps/cloud/src/routes/device.ts",
+      "line": 356,
+      "text": "c.get(\"user\")!"
+    },
+    {
+      "file": "apps/cloud/src/routes/device.ts",
+      "line": 373,
+      "text": "c.get(\"user\")!"
+    },
+    {
+      "file": "apps/cloud/src/routes/guardian.ts",
+      "line": 147,
+      "text": "createdGuardian!"
+    },
+    {
+      "file": "apps/cloud/src/routes/me.ts",
+      "line": 48,
+      "text": "c.get(\"user\")!"
+    },
+    {
+      "file": "apps/cloud/src/routes/me.ts",
+      "line": 65,
+      "text": "c.get(\"user\")!"
+    },
+    {
+      "file": "apps/cloud/src/routes/me.ts",
+      "line": 103,
+      "text": "c.get(\"user\")!"
+    },
+    {
+      "file": "apps/cloud/src/routes/me.ts",
+      "line": 196,
+      "text": "trend[trend.length - 1]!"
+    },
+    {
+      "file": "apps/cloud/src/routes/me.ts",
+      "line": 236,
+      "text": "c.get(\"user\")!"
+    },
+    {
+      "file": "apps/cloud/src/routes/me.ts",
+      "line": 242,
+      "text": "c.get(\"user\")!"
+    },
+    {
+      "file": "apps/cloud/src/routes/me.ts",
+      "line": 259,
+      "text": "c.get(\"user\")!"
+    },
+    {
+      "file": "apps/cloud/src/routes/me.ts",
+      "line": 342,
+      "text": "c.get(\"user\")!"
+    },
+    {
+      "file": "apps/cloud/src/routes/sessions.ts",
+      "line": 99,
+      "text": "c.get(\"user\")!"
+    },
+    {
+      "file": "apps/cloud/src/routes/sessions.ts",
+      "line": 116,
+      "text": "created!"
+    },
+    {
+      "file": "apps/cloud/src/routes/sessions.ts",
+      "line": 123,
+      "text": "c.get(\"user\")!"
+    },
+    {
+      "file": "apps/cloud/src/routes/sessions.ts",
+      "line": 234,
+      "text": "sessionRow!"
+    },
+    {
+      "file": "apps/cloud/src/routes/sessions.ts",
+      "line": 247,
+      "text": "sessionRow!"
+    },
+    {
+      "file": "apps/cloud/src/routes/sessions.ts",
+      "line": 255,
+      "text": "sessionRow!"
+    },
+    {
+      "file": "apps/cloud/src/routes/sessions.ts",
+      "line": 262,
+      "text": "sessionRow!"
+    },
+    {
+      "file": "apps/cloud/src/routes/sessions.ts",
+      "line": 278,
+      "text": "c.get(\"user\")!"
+    },
+    {
+      "file": "apps/cloud/src/routes/sessions.ts",
+      "line": 321,
+      "text": "c.get(\"user\")!"
+    },
+    {
+      "file": "apps/cloud/src/routes/sessions.ts",
+      "line": 419,
+      "text": "c.get(\"user\")!"
+    },
+    {
+      "file": "apps/web/src/pages/AssessmentDetailPage.tsx",
+      "line": 311,
+      "text": "detail.questions[mobileStep]!"
+    },
+    {
+      "file": "scripts/check-branding.ts",
+      "line": 106,
+      "text": "stack.pop()!"
+    },
+    {
+      "file": "scripts/check-branding.ts",
+      "line": 131,
+      "text": "lines[i]!"
+    }
+  ],
+  "typeAssertions": [
+    {
+      "file": "packages/shared/src/brand.ts",
+      "line": 1,
+      "text": "{\n  ink: \"#0A0A0A\",\n  offBlack: \"#1C1C1C\",\n  white: \"#FFFFFF\",\n  offWhite: \"#F6F5F2\",\n  line: \"#E4E2DD\",\n  muted: \"#6B68"
+    },
+    {
+      "file": "packages/shared/src/brand.ts",
+      "line": 15,
+      "text": "{\n  ui: '\"Inter\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Helvetica, Arial, sans-serif',\n  code: '\"JetBra"
+    },
+    {
+      "file": "packages/shared/src/brand.ts",
+      "line": 20,
+      "text": "{\n  base: \"10px\",\n  px: 10,\n} as const"
+    },
+    {
+      "file": "packages/shared/src/brand.ts",
+      "line": 39,
+      "text": "{\n  colours: BRAND_COLOURS,\n  fonts: BRAND_FONTS,\n  radius: BRAND_RADIUS,\n  cssVariables: BRAND_CSS_VARIABLES,\n} as cons"
+    },
+    {
+      "file": "packages/shared/src/models.ts",
+      "line": 21,
+      "text": "{\n  credit: {\n    primary: \"PENDIX_GRADER_CREDIT_PRIMARY\",\n    fallback: \"PENDIX_GRADER_CREDIT_FALLBACK\",\n  },\n  subscri"
+    },
+    {
+      "file": "packages/shared/src/models.ts",
+      "line": 32,
+      "text": "{\n  credit: {\n    primary: { provider: \"deepseek\", model: \"deepseek-flash\" },\n    fallback: { provider: \"google\", model:"
+    },
+    {
+      "file": "packages/shared/src/plans.ts",
+      "line": 42,
+      "text": "{\n  pack_3: { credits: 3, priceCents: 200 },\n  pack_10: { credits: 10, priceCents: 500 },\n} as const"
+    },
+    {
+      "file": "packages/shared/src/plans.ts",
+      "line": 47,
+      "text": "{\n  sessionGrade: 1,\n  assessment: 2,\n} as const"
+    },
+    {
+      "file": "packages/shared/src/plans.ts",
+      "line": 52,
+      "text": "[\n  { minSeats: 5, maxSeats: 19, discountPercent: 15 },\n  { minSeats: 20, maxSeats: null, discountPercent: 25 },\n] as co"
+    },
+    {
+      "file": "packages/shared/src/plans.ts",
+      "line": 57,
+      "text": "{\n  free: {\n    id: \"free\",\n    name: \"Free\",\n    prices: {\n      monthly: 0,\n      two_month: 0,\n      yearly: 0,\n    }"
+    },
+    {
+      "file": "packages/shared/src/rubric.ts",
+      "line": 3,
+      "text": "[\"goal\", \"context\", \"constraints\", \"verification\", \"steps\"] as const"
+    },
+    {
+      "file": "packages/shared/src/rubric.ts",
+      "line": 16,
+      "text": "{\n  goal: {\n    key: \"goal\",\n    label: \"Goal\",\n    levels: {\n      0: \"no clear outcome\",\n      1: \"outcome stated but "
+    },
+    {
+      "file": "packages/shared/src/urls.ts",
+      "line": 2,
+      "text": "\"pendix.dev\" as const"
+    },
+    {
+      "file": "packages/shared/src/urls.ts",
+      "line": 3,
+      "text": "`https://api.${PENDIX_DOMAIN}` as const"
+    },
+    {
+      "file": "packages/shared/src/urls.ts",
+      "line": 4,
+      "text": "`https://app.${PENDIX_DOMAIN}` as const"
+    },
+    {
+      "file": "packages/recorder/src/redact.ts",
+      "line": 144,
+      "text": "key as RedactionKind"
+    },
+    {
+      "file": "packages/recorder/src/redact.ts",
+      "line": 337,
+      "text": "next as T"
+    },
+    {
+      "file": "packages/recorder/src/redact.ts",
+      "line": 346,
+      "text": "next as T"
+    },
+    {
+      "file": "packages/recorder/src/redact.ts",
+      "line": 359,
+      "text": "next as T"
+    },
+    {
+      "file": "packages/recorder/src/redact.ts",
+      "line": 368,
+      "text": "next as T"
+    },
+    {
+      "file": "packages/recorder/src/redact.ts",
+      "line": 372,
+      "text": "{ ...record } as T"
+    },
+    {
+      "file": "packages/recorder/src/uploader.ts",
+      "line": 119,
+      "text": "parsed as unknown as RecorderRecord"
+    },
+    {
+      "file": "packages/recorder/src/uploader.ts",
+      "line": 119,
+      "text": "parsed as unknown"
+    },
+    {
+      "file": "packages/recorder/src/uploader.ts",
+      "line": 240,
+      "text": "(await response.json().catch(() => ({}))) as { id?: string }"
+    },
+    {
+      "file": "packages/recorder/src/uploader.ts",
+      "line": 250,
+      "text": "(await response.json().catch(() => ({}))) as { error?: { message?: string } }"
+    },
+    {
+      "file": "packages/grader/src/assessment.ts",
+      "line": 204,
+      "text": "input as { readonly records: readonly RecorderRecord[] }"
+    },
+    {
+      "file": "packages/grader/src/assessment.ts",
+      "line": 205,
+      "text": "input as { readonly session_id?: string }"
+    },
+    {
+      "file": "packages/grader/src/assessment.ts",
+      "line": 206,
+      "text": "input as { readonly project_title?: string }"
+    },
+    {
+      "file": "packages/grader/src/fake-model.ts",
+      "line": 47,
+      "text": "JSON.parse(jsonText) as ParsedBatchPayload"
+    },
+    {
+      "file": "packages/grader/src/fake-model.ts",
+      "line": 126,
+      "text": "part as { type?: unknown }"
+    },
+    {
+      "file": "packages/grader/src/fake-model.ts",
+      "line": 127,
+      "text": "part as { text?: unknown }"
+    },
+    {
+      "file": "packages/grader/src/fake-model.ts",
+      "line": 147,
+      "text": "JSON.parse(jsonText) as unknown"
+    },
+    {
+      "file": "packages/grader/src/fake-model.ts",
+      "line": 154,
+      "text": "extractJsonBlockAfterMarker(call.prompt, WEEKLY_RECORDS_PROMPT_MARKER) as {\n    readonly sessions?: readonly {\n      rea"
+    },
+    {
+      "file": "packages/grader/src/fake-model.ts",
+      "line": 233,
+      "text": "extractJsonBlockAfterMarker(call.prompt, ASSESSMENT_MARK_PROMPT_MARKER) as {\n    readonly items?: readonly {\n      reado"
+    },
+    {
+      "file": "packages/grader/src/golden.ts",
+      "line": 197,
+      "text": "{\n    goal: buildStats(counters.goal.total, counters.goal.exact, counters.goal.offByOne, counters.goal.offByTwo),\n    co"
+    },
+    {
+      "file": "packages/grader/src/grade-session.ts",
+      "line": 56,
+      "text": "input as {\n    readonly records: readonly RecorderRecord[]\n    readonly project_title?: string\n    readonly model?: stri"
+    },
+    {
+      "file": "apps/cloud/src/auth.ts",
+      "line": 253,
+      "text": "JSON.parse(Buffer.from(encoded, \"base64url\").toString(\"utf8\")) as Partial<T>"
+    },
+    {
+      "file": "apps/cloud/src/auth.ts",
+      "line": 257,
+      "text": "parsed as T"
+    },
+    {
+      "file": "apps/cloud/src/billing/credits-checkout.ts",
+      "line": 28,
+      "text": "JSON.parse(rawJson) as Record<string, unknown>"
+    },
+    {
+      "file": "apps/cloud/src/billing/credits-checkout.ts",
+      "line": 204,
+      "text": "metadata as { credits?: unknown }"
+    },
+    {
+      "file": "apps/cloud/src/billing/credits-checkout.ts",
+      "line": 264,
+      "text": "(peek?.metadata ?? {}) as { payment_plan?: string }"
+    },
+    {
+      "file": "apps/cloud/src/billing/credits-checkout.ts",
+      "line": 350,
+      "text": "(payment.metadata ?? {}) as Record<string, unknown>"
+    },
+    {
+      "file": "apps/cloud/src/billing/credits-checkout.ts",
+      "line": 378,
+      "text": "(meta.plan === \"mentored\" ? \"mentored\" : \"solo\") as PaidPlanId"
+    },
+    {
+      "file": "apps/cloud/src/billing/credits-checkout.ts",
+      "line": 379,
+      "text": "(\n        meta.period === \"two_month\" || meta.period === \"yearly\" ? meta.period : \"monthly\"\n      ) as BillingPeriod"
+    },
+    {
+      "file": "apps/cloud/src/billing/credits-checkout.ts",
+      "line": 419,
+      "text": "(meta.plan === \"mentored\" ? \"mentored\" : \"solo\") as PaidPlanId"
+    },
+    {
+      "file": "apps/cloud/src/billing/credits-checkout.ts",
+      "line": 420,
+      "text": "(\n        meta.period === \"two_month\" || meta.period === \"yearly\" ? meta.period : \"monthly\"\n      ) as BillingPeriod"
+    },
+    {
+      "file": "apps/cloud/src/billing/flutterwave.ts",
+      "line": 166,
+      "text": "(await response.json().catch(() => ({}))) as {\n        status?: string\n        message?: string\n        data?: { link?: "
+    },
+    {
+      "file": "apps/cloud/src/billing/flutterwave.ts",
+      "line": 184,
+      "text": "(await response.json().catch(() => ({}))) as {\n        status?: string\n        message?: string\n        data?: {\n       "
+    },
+    {
+      "file": "apps/cloud/src/billing/flutterwave.ts",
+      "line": 226,
+      "text": "(await response.json().catch(() => ({}))) as {\n          status?: string\n          message?: string\n          meta?: { p"
+    },
+    {
+      "file": "apps/cloud/src/billing/flutterwave.ts",
+      "line": 274,
+      "text": "(await response.json().catch(() => ({}))) as {\n        status?: string\n        message?: string\n        data?: {\n       "
+    },
+    {
+      "file": "apps/cloud/src/billing/flutterwave.ts",
+      "line": 311,
+      "text": "(await response.json().catch(() => ({}))) as {\n        status?: string\n        message?: string\n        data?: Array<{\n "
+    },
+    {
+      "file": "apps/cloud/src/billing/flutterwave.ts",
+      "line": 340,
+      "text": "(await response.json().catch(() => ({}))) as {\n        status?: string\n        message?: string\n        data?: { id?: st"
+    },
+    {
+      "file": "apps/cloud/src/billing/flutterwave.ts",
+      "line": 360,
+      "text": "(await response.json().catch(() => ({}))) as {\n        status?: string\n        message?: string\n        data?: { id?: st"
+    },
+    {
+      "file": "apps/cloud/src/billing/flutterwave.ts",
+      "line": 386,
+      "text": "(await response.json().catch(() => ({}))) as {\n        status?: string\n        message?: string\n        data?: {\n       "
+    },
+    {
+      "file": "apps/cloud/src/billing/plans-sync.ts",
+      "line": 30,
+      "text": "JSON.parse(rawJson) as Record<string, unknown>"
+    },
+    {
+      "file": "apps/cloud/src/billing/subscriptions.ts",
+      "line": 35,
+      "text": "JSON.parse(rawJson) as Record<string, unknown>"
+    },
+    {
+      "file": "apps/cloud/src/billing/subscriptions.ts",
+      "line": 262,
+      "text": "activeSub.period as BillingPeriod"
+    },
+    {
+      "file": "apps/cloud/src/billing/subscriptions.ts",
+      "line": 486,
+      "text": "groupSub.plan as PaidPlanId"
+    },
+    {
+      "file": "apps/cloud/src/billing/subscriptions.ts",
+      "line": 487,
+      "text": "groupSub.period as BillingPeriod"
+    },
+    {
+      "file": "apps/cloud/src/billing/subscriptions.ts",
+      "line": 642,
+      "text": "sub.period as BillingPeriod"
+    },
+    {
+      "file": "apps/cloud/src/billing/subscriptions.ts",
+      "line": 771,
+      "text": "job.payload as { user_id?: string; plan?: string; period_end?: string }"
+    },
+    {
+      "file": "apps/cloud/src/credits.ts",
+      "line": 5,
+      "text": "[\n  \"purchase\",\n  \"session_grade\",\n  \"assessment\",\n  \"refund\",\n  \"admin_grant\",\n] as const"
+    },
+    {
+      "file": "apps/cloud/src/credits.ts",
+      "line": 35,
+      "text": "CREDIT_LEDGER_REASONS as readonly string[]"
+    },
+    {
+      "file": "apps/cloud/src/credits.ts",
+      "line": 68,
+      "text": "created!.reason as CreditLedgerReason"
+    },
+    {
+      "file": "apps/cloud/src/credits.ts",
+      "line": 106,
+      "text": "row.reason as CreditLedgerReason"
+    },
+    {
+      "file": "apps/cloud/src/jobs/grade-worker.ts",
+      "line": 67,
+      "text": "raw as readonly RecorderRecord[]"
+    },
+    {
+      "file": "apps/cloud/src/jobs/grade-worker.ts",
+      "line": 69,
+      "text": "raw.records as readonly RecorderRecord[]"
+    },
+    {
+      "file": "apps/cloud/src/jobs/weekly-assessments.ts",
+      "line": 86,
+      "text": "raw as readonly RecorderRecord[]"
+    },
+    {
+      "file": "apps/cloud/src/jobs/weekly-assessments.ts",
+      "line": 87,
+      "text": "raw as { records?: unknown }"
+    },
+    {
+      "file": "apps/cloud/src/jobs/weekly-assessments.ts",
+      "line": 88,
+      "text": "raw as { records: readonly RecorderRecord[] }"
+    },
+    {
+      "file": "apps/cloud/src/routes/assessments.ts",
+      "line": 126,
+      "text": "row.question_kind as AssessmentQuestionKind"
+    },
+    {
+      "file": "apps/cloud/src/routes/assessments.ts",
+      "line": 129,
+      "text": "row.choices as string[]"
+    },
+    {
+      "file": "apps/cloud/src/routes/assessments.ts",
+      "line": 428,
+      "text": "row.question_kind as AssessmentQuestionKind"
+    },
+    {
+      "file": "apps/cloud/src/routes/assessments.ts",
+      "line": 431,
+      "text": "row.choices as string[]"
+    },
+    {
+      "file": "apps/cloud/src/routes/auth.ts",
+      "line": 135,
+      "text": "(await deps.auth.api.signUpEmail({\n        body: {\n          email: normalizedEmail,\n          password: body.password,\n"
+    },
+    {
+      "file": "apps/cloud/src/routes/auth.ts",
+      "line": 195,
+      "text": "(await response.json().catch(() => ({}))) as { message?: string; code?: string }"
+    },
+    {
+      "file": "apps/cloud/src/routes/device.ts",
+      "line": 76,
+      "text": "JSON.parse(text) as Record<string, unknown>"
+    },
+    {
+      "file": "apps/cloud/src/routes/device.ts",
+      "line": 106,
+      "text": "(await deps.auth.api.deviceCode({\n      body: { client_id: clientId },\n    })) as {\n      device_code: string\n      user"
+    },
+    {
+      "file": "apps/cloud/src/routes/me.ts",
+      "line": 334,
+      "text": "(await response.json().catch(() => ({}))) as { message?: string }"
+    },
+    {
+      "file": "apps/cloud/src/routes/sessions.ts",
+      "line": 162,
+      "text": "body.records as readonly RecorderRecord[]"
+    },
+    {
+      "file": "apps/cloud/src/routes/sessions.ts",
+      "line": 368,
+      "text": "rawJson as readonly RecorderRecord[]"
+    },
+    {
+      "file": "apps/cloud/src/routes/sessions.ts",
+      "line": 369,
+      "text": "rawJson as { records?: unknown }"
+    },
+    {
+      "file": "apps/cloud/src/routes/sessions.ts",
+      "line": 370,
+      "text": "rawJson as { records: readonly RecorderRecord[] }"
+    },
+    {
+      "file": "apps/cloud/src/routes/sessions.ts",
+      "line": 442,
+      "text": "(await c.req.json().catch(() => ({}))) as { reason?: string }"
+    },
+    {
+      "file": "apps/web/src/components/AppShell.tsx",
+      "line": 7,
+      "text": "[\n  { to: \"/\", label: \"Home\" },\n  { to: \"/sessions\", label: \"Sessions\" },\n  { to: \"/assessments\", label: \"Assessments\" }"
+    },
+    {
+      "file": "apps/web/src/lib/api.ts",
+      "line": 4,
+      "text": "import.meta.env.VITE_API_URL as string | undefined"
+    },
+    {
+      "file": "apps/web/src/lib/api.ts",
+      "line": 44,
+      "text": "parsed as { error?: { code?: string; message?: string } }"
+    },
+    {
+      "file": "apps/web/src/lib/api.ts",
+      "line": 49,
+      "text": "parsed as { message: unknown }"
+    },
+    {
+      "file": "apps/web/src/lib/api.ts",
+      "line": 54,
+      "text": "parsed as T"
+    },
+    {
+      "file": "apps/web/src/pages/BillingPage.tsx",
+      "line": 274,
+      "text": "v as BillingPeriod"
+    },
+    {
+      "file": "apps/web/src/pages/BillingPage.tsx",
+      "line": 284,
+      "text": "[\"solo\", \"mentored\"] as const"
+    },
+    {
+      "file": "apps/web/src/pages/SettingsPage.tsx",
+      "line": 27,
+      "text": "[\n  \"UTC\",\n  \"Africa/Lagos\",\n  \"Europe/London\",\n  \"Europe/Berlin\",\n  \"America/New_York\",\n  \"America/Chicago\",\n  \"America"
+    },
+    {
+      "file": "scripts/golden-check.ts",
+      "line": 67,
+      "text": "JSON.parse(readFileSync(goldenPath, \"utf8\")) as GoldenPromptItem[]"
+    },
+    {
+      "file": "packages/cli/src/pendix-auth/session-end.ts",
+      "line": 39,
+      "text": "JSON.parse(line) as RecorderRecord"
+    },
+    {
+      "file": "packages/cli/src/commands/handlers/debug/redact-session.ts",
+      "line": 17,
+      "text": "parsed as RecorderRecord"
+    },
+    {
+      "file": "packages/cli/src/services/updater.ts",
+      "line": 14,
+      "text": "[\"curl\", \"npm\", \"pnpm\", \"bun\", \"yarn\", \"vp\", \"brew\", \"winget\"] as const"
+    },
+    {
+      "file": "packages/cli/src/services/updater.ts",
+      "line": 552,
+      "text": "\"unavailable\" as const"
+    },
+    {
+      "file": "packages/core/src/plugin/recorder.ts",
+      "line": 9,
+      "text": "[\n  \"session.created\",\n  \"session.model.selected\",\n  \"session.inbox.enqueued\",\n  \"session.execution.started\",\n  \"session"
+    },
+    {
+      "file": "packages/tui/src/context/teach.tsx",
+      "line": 27,
+      "text": "parsed as { enabled?: unknown }"
+    },
+    {
+      "file": "packages/tui/src/theme/pendix.ts",
+      "line": 3,
+      "text": "{\n  base: {\n    categorical: [\"neutral\", \"stone\"],\n    text: {\n      base: \"$hue.neutral.200\",\n      muted: \"$hue.neutra"
+    }
+  ],
+  "orange": [
+    {
+      "file": "packages/shared/src/brand.ts",
+      "line": 8,
+      "text": "hotOrange: \"#FF5A1F\","
+    },
+    {
+      "file": "packages/shared/src/brand.ts",
+      "line": 32,
+      "text": "--pendix-hot-orange: ${BRAND_COLOURS.hotOrange};"
+    },
+    {
+      "file": "apps/cloud/src/emails/session-report.tsx",
+      "line": 81,
+      "text": "<span style={{ color: BRAND_COLOURS.hotOrange }}>●</span> pendix"
+    },
+    {
+      "file": "apps/cloud/src/emails/session-report.tsx",
+      "line": 215,
+      "text": "backgroundColor: BRAND_COLOURS.hotOrange,"
+    },
+    {
+      "file": "apps/cloud/src/emails/weekly-assessment.tsx",
+      "line": 62,
+      "text": "<span style={{ color: BRAND_COLOURS.hotOrange }}>●</span> pendix"
+    },
+    {
+      "file": "apps/cloud/src/emails/weekly-assessment.tsx",
+      "line": 93,
+      "text": "backgroundColor: BRAND_COLOURS.hotOrange,"
+    },
+    {
+      "file": "apps/web/src/pages/AssessmentDetailPage.tsx",
+      "line": 193,
+      "text": "className=\"w-full rounded-pendix border border-line bg-white p-3 text-sm text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 "
+    },
+    {
+      "file": "apps/web/src/pages/AssessmentsPage.tsx",
+      "line": 82,
+      "text": "className=\"inline-flex h-10 items-center justify-center rounded-pendix bg-hot-orange px-4 text-sm font-semibold text-ink hover:opacity-95\""
+    },
+    {
+      "file": "apps/web/src/pages/DeviceVerifyPage.tsx",
+      "line": 124,
+      "text": "className=\"inline-flex h-10 items-center justify-center rounded-pendix bg-hot-orange px-4 text-sm font-semibold text-ink hover:opacity-95\""
+    },
+    {
+      "file": "apps/web/src/pages/HomePage.tsx",
+      "line": 177,
+      "text": "className=\"inline-flex h-10 items-center justify-center rounded-pendix bg-hot-orange px-4 text-sm font-semibold text-ink hover:opacity-95\""
+    },
+    {
+      "file": "apps/web/src/pages/HomePage.tsx",
+      "line": 202,
+      "text": "className=\"inline-flex h-10 items-center justify-center rounded-pendix bg-hot-orange px-4 text-sm font-semibold text-ink hover:opacity-95\""
+    },
+    {
+      "file": "apps/web/src/pages/SessionsPage.tsx",
+      "line": 97,
+      "text": "className=\"inline-flex h-10 items-center justify-center rounded-pendix bg-hot-orange px-4 text-sm font-semibold text-ink hover:opacity-95\""
+    },
+    {
+      "file": "apps/web/src/ui/Badge.tsx",
+      "line": 23,
+      "text": "<span aria-hidden=\"true\" className=\"h-1.5 w-1.5 rounded-full bg-hot-orange\" />"
+    },
+    {
+      "file": "apps/web/src/ui/Button.tsx",
+      "line": 15,
+      "text": "accent: \"bg-hot-orange text-ink border border-hot-orange font-semibold hover:opacity-95\","
+    },
+    {
+      "file": "apps/web/src/ui/Button.tsx",
+      "line": 41,
+      "text": "\"focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hot-orange\","
+    },
+    {
+      "file": "apps/web/src/ui/Input.tsx",
+      "line": 27,
+      "text": "\"focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hot-orange\","
+    },
+    {
+      "file": "apps/web/src/ui/Logo.tsx",
+      "line": 10,
+      "text": "className=\"inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-hot-orange\""
+    },
+    {
+      "file": "apps/web/src/ui/Select.tsx",
+      "line": 42,
+      "text": "\"focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hot-orange\","
+    },
+    {
+      "file": "apps/web/src/ui/Tabs.tsx",
+      "line": 27,
+      "text": "\"focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hot-orange\","
+    },
+    {
+      "file": "apps/web/src/ui/Tabs.tsx",
+      "line": 38,
+      "text": "className=\"rounded-pendix focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hot-orange\""
+    },
+    {
+      "file": "packages/tui/src/theme/pendix.ts",
+      "line": 189,
+      "text": "400: BRAND_COLOURS.hotOrange,"
+    },
+    {
+      "file": "packages/tui/src/theme/pendix.ts",
+      "line": 276,
+      "text": "400: BRAND_COLOURS.hotOrange,"
+    }
+  ],
+  "dashes": []
+}
