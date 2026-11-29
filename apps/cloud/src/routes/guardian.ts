@@ -1,6 +1,8 @@
 import crypto from "node:crypto"
+import { CONSENT_VERSION } from "@pendix/shared/plans"
 import { eq } from "drizzle-orm"
 import { Hono } from "hono"
+import { setSignedCookie } from "hono/cookie"
 import { z } from "zod"
 import {
   GUARDIAN_LOGIN_TTL_MS,
@@ -20,7 +22,7 @@ import { resolveSessionUser, type AuthVariables } from "../middleware/auth.js"
 const ABOUT_PENDIX =
   "Pendix is a coding assistant and learning tool. Learners build real software while getting feedback on their prompts and understanding. For teens aged 15 to 17, guardians approve the account, can read mentor messages, and handle any paid plans."
 
-const CURRENT_GUARDIAN_CONSENT_VERSION = "2026-01"
+const CURRENT_GUARDIAN_CONSENT_VERSION = CONSENT_VERSION
 
 const ApprovalDecisionSchema = z.discriminatedUnion("decision", [
   z.object({
@@ -228,7 +230,25 @@ export function createGuardianRoutes(deps: GuardianRoutesDeps) {
       expires_at: expiresAt,
     })
 
-    return c.json({ ok: true, session_token: sessionToken, expires_at: expiresAt.toISOString() })
+    const authContext = (
+      deps.auth as unknown as {
+        $context?: {
+          authCookies?: {
+            sessionToken?: { name?: string; attributes?: Record<string, unknown> }
+          }
+        }
+      }
+    ).$context
+    const cookieName = authContext?.authCookies?.sessionToken?.name ?? "better-auth.session_token"
+    const attributes = (authContext?.authCookies?.sessionToken?.attributes ?? {
+      path: "/",
+      httpOnly: true,
+      sameSite: "Lax",
+      secure: deps.webUrl.startsWith("https://"),
+    }) as Parameters<typeof setSignedCookie>[4]
+    await setSignedCookie(c, cookieName, sessionToken, deps.authSecret, attributes)
+
+    return c.json({ ok: true, redirect: "/" })
   })
 
   return router

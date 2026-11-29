@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, test } from "bun:test"
-import { mkdtemp, rm, stat } from "node:fs/promises"
+import { chmod, mkdtemp, rm, stat, writeFile } from "node:fs/promises"
 import os from "node:os"
 import path from "node:path"
 import { entitlementsFor } from "@pendix/shared/plans"
 import { DEFAULT_PENDIX_API_URL, PENDIX_DOMAIN, resolvePendixApiUrl } from "@pendix/shared/urls"
 import { ensureSignedIn, logoutPendix, whoamiPendix } from "../src/pendix-auth/client"
-import { createAuthStorage, type KeychainBackend } from "../src/pendix-auth/storage"
+import { createAuthStorage, isMeCacheUsableOffline, ME_CACHE_OFFLINE_MAX_MS, type CachedMe, type KeychainBackend } from "../src/pendix-auth/storage"
 
 interface FakeCloudState {
   approved: boolean
@@ -374,6 +374,38 @@ describe("Pendix terminal sign-in gate and commands", () => {
     } finally {
       api.stop()
     }
+  })
+
+  test("AUDIT-23: a /me cache exactly 7 days old is still usable offline", () => {
+    const cached: CachedMe = {
+      id: "11111111-1111-4111-8111-111111111111",
+      display_name: "Cache Learner",
+      account_kind: "adult",
+      status: "active",
+      plan: "free",
+      entitlements: entitlementsFor("free"),
+      teach_lock: "none",
+      credits: 0,
+      cached_at: 0,
+    }
+    expect(isMeCacheUsableOffline(cached, ME_CACHE_OFFLINE_MAX_MS)).toBe(true)
+    expect(isMeCacheUsableOffline(cached, ME_CACHE_OFFLINE_MAX_MS + 1)).toBe(false)
+  })
+
+  test("AUDIT-24: a token file readable by other users is never trusted", async () => {
+    const configDir = await makeTempConfigDir()
+    const storage = createAuthStorage({ configDir, keychain: noKeychain, platform: "darwin" })
+    const token = {
+      device_token: "pdx_dev_audit_world_readable_token",
+      device_id: "11111111-1111-4111-8111-111111111111",
+    }
+    await writeFile(storage.tokenFilePath, JSON.stringify(token), "utf8")
+    await chmod(storage.tokenFilePath, 0o644)
+    expect((await stat(storage.tokenFilePath)).mode & 0o777).toBe(0o644)
+    expect(storage.loadToken(), "a world-readable token file must not be used").toBeUndefined()
+
+    await chmod(storage.tokenFilePath, 0o600)
+    expect(storage.loadToken()?.device_token).toBe(token.device_token)
   })
 
   test("CLI whoami prints not signed in when logged out", async () => {

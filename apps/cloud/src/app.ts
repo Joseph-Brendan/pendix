@@ -10,6 +10,7 @@ import { toErrorResponse } from "./errors.js"
 import { createLogger } from "./logger.js"
 import { createFakeMailer, type Mailer } from "./mailer.js"
 import type { AuthVariables } from "./middleware/auth.js"
+import { resolveSessionUser } from "./middleware/auth.js"
 import { rateLimitMiddleware, type RateLimitOptions } from "./middleware/rate-limit.js"
 import { requestIdMiddleware } from "./middleware/request-id.js"
 import { createAssessmentsRoutes } from "./routes/assessments.js"
@@ -39,8 +40,9 @@ export interface CreateAppOptions {
   readonly flutterwave?: FlutterwaveClient
   readonly modelFactory?: GraderModelFactory
   readonly now?: () => number
+  readonly trustProxy?: boolean
   readonly rateLimit?: Omit<RateLimitOptions, "resolveUserId">
-  readonly resolveUserId?: (c: Context<{ Variables: AuthVariables }>) => string | undefined
+  readonly resolveUserId?: (c: Context<{ Variables: AuthVariables }>) => string | undefined | Promise<string | undefined>
 }
 
 export function createApp(options: CreateAppOptions = {}) {
@@ -58,7 +60,11 @@ export function createApp(options: CreateAppOptions = {}) {
 
   const app = new Hono<{ Variables: AuthVariables }>()
   const configuredWebUrl = (options.webUrl ?? process.env.WEB_URL ?? "http://127.0.0.1:5173").replace(/\/$/, "")
-  const allowedOrigins = new Set([configuredWebUrl, "http://127.0.0.1:5173", "http://localhost:5173"])
+  const allowedOrigins = new Set([configuredWebUrl])
+  if (nodeEnv !== "production") {
+    allowedOrigins.add("http://127.0.0.1:5173")
+    allowedOrigins.add("http://localhost:5173")
+  }
 
   app.use(
     "*",
@@ -78,7 +84,19 @@ export function createApp(options: CreateAppOptions = {}) {
   )
 
   app.use("*", requestIdMiddleware(logger))
-  app.use("*", rateLimitMiddleware({ ...rateLimit, resolveUserId: options.resolveUserId }))
+  let resolveSessionUserId:
+    | ((c: Context<{ Variables: AuthVariables }>) => Promise<string | undefined>)
+    | undefined
+  app.use(
+    "*",
+    rateLimitMiddleware({
+      ...rateLimit,
+      trustProxy: options.trustProxy ?? process.env.TRUST_PROXY === "true",
+      resolveUserId:
+        options.resolveUserId ??
+        ((c) => resolveSessionUserId?.(c as Context<{ Variables: AuthVariables }>)),
+    }),
+  )
 
   app.get("/health", (c) => c.json({ ok: true, version }))
 
@@ -96,9 +114,15 @@ export function createApp(options: CreateAppOptions = {}) {
       secret: authSecret,
       baseUrl: apiUrl,
       webUrl,
+      nodeEnv,
       googleClientId: options.googleClientId,
       googleClientSecret: options.googleClientSecret,
     })
+
+    resolveSessionUserId = async (c) => {
+      const user = await resolveSessionUser(c, { auth, db: options.db!, now })
+      return user?.id
+    }
 
     const flutterwave =
       options.flutterwave ??
@@ -111,7 +135,7 @@ export function createApp(options: CreateAppOptions = {}) {
     app.route("/", createAuthRoutes({ auth, db: options.db, mailer, authSecret, webUrl, now }))
     app.route("/", createDeviceRoutes({ auth, db: options.db, mailer, authSecret, apiUrl, webUrl, now }))
     app.route("/", createGuardianRoutes({ auth, db: options.db, mailer, authSecret, webUrl, now }))
-    app.route("/", createMeRoutes({ auth, db: options.db, now }))
+    app.route("/", createMeRoutes({ auth, db: options.db, now, flutterwave }))
     app.route("/", createSessionsRoutes({ auth, db: options.db, now }))
     app.route("/", createAssessmentsRoutes({ auth, db: options.db, now, modelFactory: options.modelFactory }))
     app.route(

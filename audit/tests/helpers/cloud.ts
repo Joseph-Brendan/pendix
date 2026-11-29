@@ -8,7 +8,7 @@ import { createLogger } from "../../../apps/cloud/src/logger.js"
 import { createFakeMailer, type FakeMailer } from "../../../apps/cloud/src/mailer.js"
 import { createTestDatabase, type TestDatabase } from "../../../apps/cloud/test/helpers/db.js"
 
-export const AUDIT_AUTH_SECRET = "audit-test-auth-secret-32-bytes-long"
+export const AUDIT_AUTH_SECRET = "audit-test-auth-secret-32-bytes-long-v2"
 export const AUDIT_WEBHOOK_HASH = "audit-test-webhook-hash"
 
 export function extractCookie(response: Response): string {

@@ -1,4 +1,4 @@
-import { CREDIT_COSTS, CREDIT_PACKS, PLANS, priceFor, type BillingPeriod, type PaidPlanId } from "@pendix/shared/plans"
+import { CREDIT_COSTS, CREDIT_PACKS, FAIR_USE_GRADED_SESSIONS_PER_MONTH, PLANS, priceFor, type BillingPeriod, type PaidPlanId } from "@pendix/shared/plans"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useNavigate, useSearch } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
@@ -253,7 +253,7 @@ export function BillingPage() {
                     </>
                   ) : (
                     <p className="text-xs text-muted">
-                      No active subscription. Subscribe below for up to 100 graded sessions a month and included weekly
+                      No active subscription. Subscribe below for up to {FAIR_USE_GRADED_SESSIONS_PER_MONTH} graded sessions a month and included weekly
                       checks.
                     </p>
                   )}
@@ -296,7 +296,7 @@ export function BillingPage() {
                         </div>
                         <p className="mt-1.5 text-xs text-muted">
                           {planId === "solo"
-                            ? "Grading, session notes, and weekly checks up to 100 graded sessions per month."
+                            ? `Grading, session notes, and weekly checks up to ${FAIR_USE_GRADED_SESSIONS_PER_MONTH} graded sessions per month.`
                             : "Everything in Solo plus a matched human mentor with weekly prompt reviews."}
                         </p>
                       </div>

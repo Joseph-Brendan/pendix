@@ -1,8 +1,9 @@
-import { entitlementsFor } from "@pendix/shared/plans"
-import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm"
+import { CONSENT_VERSION, entitlementsFor } from "@pendix/shared/plans"
+import { and, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm"
 import { Hono } from "hono"
 import { z } from "zod"
 import type { CloudAuth } from "../auth.js"
+import type { FlutterwaveClient } from "../billing/flutterwave.js"
 import { getCreditHistory } from "../credits.js"
 import type { CloudDatabase } from "../db/index.js"
 import { schema } from "../db/schema.js"
@@ -37,6 +38,7 @@ const ChangePasswordSchema = z.object({
 export interface MeRoutesDeps {
   readonly auth: CloudAuth
   readonly db: CloudDatabase
+  readonly flutterwave: FlutterwaveClient
   readonly now: () => number
 }
 
@@ -292,7 +294,7 @@ export function createMeRoutes(deps: MeRoutesDeps) {
         await deps.db.insert(schema.consents).values({
           user_id: user.id,
           kind: "grading",
-          version: "2026-01",
+          version: CONSENT_VERSION,
           granted_at: nowDate,
         })
       }
@@ -341,6 +343,34 @@ export function createMeRoutes(deps: MeRoutesDeps) {
   router.delete("/me", authMiddleware, async (c) => {
     const user = c.get("user")!
     DeleteMeSchema.parse(await c.req.json())
+    const nowDate = new Date(deps.now())
+
+    const subscriptions = await deps.db
+      .select()
+      .from(schema.subscriptions)
+      .where(
+        and(
+          eq(schema.subscriptions.user_id, user.id),
+          isNotNull(schema.subscriptions.flutterwave_subscription_id),
+        ),
+      )
+
+    const cancelled: string[] = []
+    for (const subscription of subscriptions) {
+      if (!subscription.flutterwave_subscription_id) continue
+      await deps.flutterwave.cancelSubscription(subscription.flutterwave_subscription_id)
+      cancelled.push(subscription.flutterwave_subscription_id)
+    }
+
+    await deps.db.insert(schema.auditLog).values({
+      actor_user_id: user.id,
+      action: "account.delete",
+      target_type: "user",
+      target_id: user.id,
+      before: { subscription_ids: subscriptions.map((subscription) => subscription.id) },
+      after: { cancelled_flutterwave_subscription_ids: cancelled },
+      created_at: nowDate,
+    })
 
     await deps.db.delete(schema.authVerifications).where(eq(schema.authVerifications.identifier, user.email))
     await deps.db.delete(schema.users).where(eq(schema.users.id, user.id))

@@ -1,4 +1,4 @@
-import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs"
+import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs"
 import path from "node:path"
 import { entitlementsFor, type PlanEntitlements, type PlanId } from "@pendix/shared/plans"
 import type { TeachLock } from "@pendix/shared/types"
@@ -132,8 +132,7 @@ function parseStoredToken(raw: string): StoredDeviceToken | undefined {
  * (`icacls <path> /inheritance:r /grant:r "%USERNAME%:(R,W)"`), or protecting the
  * bytes with Windows DPAPI (`ProtectedData.Protect(..., DataProtectionScope.CurrentUser)`).
  */
-function writePrivateFile(filePath: string, contents: string, platform: NodeJS.Platform): void {
-  const dir = path.dirname(filePath)
+function writePrivateFile(filePath: string, contents: string, platform: NodeJS.Platform): void {  const dir = path.dirname(filePath)
   mkdirSync(dir, { recursive: true, mode: 0o700 })
   const tempPath = `${filePath}.${process.pid}.${Date.now()}.tmp`
   writeFileSync(tempPath, contents, { encoding: "utf8", mode: 0o600 })
@@ -152,6 +151,19 @@ function writePrivateFile(filePath: string, contents: string, platform: NodeJS.P
       stderr: "ignore",
     })
   }
+}
+
+function tokenFileIsPrivate(filePath: string, platform: NodeJS.Platform): boolean {
+  if (platform !== "win32") {
+    try {
+      return (statSync(filePath).mode & 0o077) === 0
+    } catch {
+      return false
+    }
+  }
+  const result = Bun.spawnSync(["icacls", filePath], { stdout: "pipe", stderr: "ignore" })
+  const output = result.stdout.toString()
+  return !/\(I\)/.test(output) && !/\b(?:Everyone|Users|Authenticated Users):/i.test(output)
 }
 
 export function createOsKeychainBackend(
@@ -251,6 +263,7 @@ export function createAuthStorage(options: CreateAuthStorageOptions): AuthStorag
         }
       }
       if (!existsSync(tokenFilePath)) return undefined
+      if (!tokenFileIsPrivate(tokenFilePath, platform)) return undefined
       try {
         return parseStoredToken(readFileSync(tokenFilePath, "utf8"))
       } catch {
@@ -306,5 +319,5 @@ export function isMeCacheFresh(cached: CachedMe, nowMs: number): boolean {
 }
 
 export function isMeCacheUsableOffline(cached: CachedMe, nowMs: number): boolean {
-  return nowMs - cached.cached_at < ME_CACHE_OFFLINE_MAX_MS
+  return nowMs - cached.cached_at <= ME_CACHE_OFFLINE_MAX_MS
 }

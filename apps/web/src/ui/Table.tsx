@@ -2,7 +2,10 @@ import type { HTMLAttributes, TableHTMLAttributes, TdHTMLAttributes, ThHTMLAttri
 
 export function Table({ className = "", ...props }: TableHTMLAttributes<HTMLTableElement>) {
   return (
-    <div className="w-full overflow-x-auto rounded-pendix border border-line bg-white">
+    <div
+      tabIndex={0}
+      className="w-full overflow-x-auto rounded-pendix border border-line bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hot-orange focus-visible:ring-offset-2"
+    >
       <table className={`w-full border-collapse text-left text-sm ${className}`.trim()} {...props} />
     </div>
   )

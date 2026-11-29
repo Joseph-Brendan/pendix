@@ -6,6 +6,7 @@ import { DesignPage } from "./pages/DesignPage.js"
 import { DeviceVerifyPage } from "./pages/DeviceVerifyPage.js"
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage.js"
 import { GuardianApprovalPage } from "./pages/GuardianApprovalPage.js"
+import { GuardianLoginPage } from "./pages/GuardianLoginPage.js"
 import { HomePage } from "./pages/HomePage.js"
 import { SessionDetailPage } from "./pages/SessionDetailPage.js"
 import { SessionsPage } from "./pages/SessionsPage.js"
@@ -64,6 +65,15 @@ const guardianApprovalRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/guardian/approval/$token",
   component: GuardianApprovalPage,
+})
+
+const guardianLoginRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/guardian/login",
+  validateSearch: (search: Record<string, unknown>) => ({
+    token: typeof search.token === "string" ? search.token : undefined,
+  }),
+  component: GuardianLoginPage,
 })
 
 const deviceVerifyRoute = createRoute({
@@ -133,6 +143,7 @@ const childRoutes = [
   verifyEmailRoute,
   forgotPasswordRoute,
   guardianApprovalRoute,
+  guardianLoginRoute,
   deviceVerifyRoute,
   sessionsRoute,
   sessionDetailRoute,

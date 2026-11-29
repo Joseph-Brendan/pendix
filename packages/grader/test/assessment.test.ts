@@ -7,6 +7,7 @@ import {
   type AssessmentQuestion,
   type WeekSessionInput,
 } from "../src/index.js"
+import { MarkAssessmentOutputSchema } from "../src/assessment.js"
 
 function makeWeekSession(
   id: string,
@@ -188,5 +189,19 @@ describe("@pendix/grader weekly assessments", () => {
     expect(marked.total).toBe(sum)
     expect(marked.total).toBe(9)
     expect(marked.model_used.provider).toBe("deepseek")
+  })
+
+  it("C13: assessment marks cover every question index exactly once", () => {
+    const duplicateMarks = MarkAssessmentOutputSchema.safeParse({
+      marks: [
+        { question_index: 0, score: 2, feedback: "Right." },
+        { question_index: 0, score: 2, feedback: "Right again." },
+        { question_index: 1, score: 2, feedback: "Right." },
+        { question_index: 2, score: 2, feedback: "Right." },
+        { question_index: 3, score: 2, feedback: "Right." },
+      ],
+      total: 10,
+    })
+    expect(duplicateMarks.success, "question 4 is missing and question 0 is marked twice").toBe(false)
   })
 })

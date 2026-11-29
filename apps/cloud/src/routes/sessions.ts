@@ -1,5 +1,5 @@
 import { MAX_RECORD_BYTES, redactSession, redactText, type RecorderRecord } from "@pendix/recorder"
-import { CREDIT_COSTS } from "@pendix/shared/plans"
+import { CONSENT_VERSION, CREDIT_COSTS } from "@pendix/shared/plans"
 import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm"
 import { Hono } from "hono"
 import { z } from "zod"
@@ -15,7 +15,7 @@ import { requireActiveAccount, requireAuth, type AuthVariables } from "../middle
 
 const GradingConsentSchema = z.object({
   granted: z.literal(true),
-  version: z.string().trim().min(1).max(32).default("2026-01"),
+  version: z.string().trim().min(1).max(32).default(CONSENT_VERSION),
 })
 
 const FileChangeSchema = z.object({

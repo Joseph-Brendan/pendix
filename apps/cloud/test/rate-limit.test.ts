@@ -9,6 +9,7 @@ describe("rate limiting", () => {
       version: "0.1.0",
       nodeEnv: "test",
       logger: createLogger({ level: "silent" }),
+      trustProxy: true,
       rateLimit: {
         ipMax: 2,
         ipWindowMs: 60_000,
@@ -45,6 +46,7 @@ describe("rate limiting", () => {
       version: "0.1.0",
       nodeEnv: "test",
       logger: createLogger({ level: "silent" }),
+      trustProxy: true,
       resolveUserId: (c) => c.req.header("x-test-user-id"),
       rateLimit: {
         ipMax: 10,

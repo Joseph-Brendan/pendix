@@ -1,3 +1,4 @@
+import { CONSENT_VERSION } from "@pendix/shared/plans"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { useParams } from "@tanstack/react-router"
 import { useState } from "react"
@@ -26,7 +27,7 @@ export function GuardianApprovalPage() {
             choice === "approve"
               ? {
                   decision: "approve",
-                  consent_version: infoQuery.data?.guardian_consent_version ?? "2026-01",
+                  consent_version: infoQuery.data?.guardian_consent_version ?? CONSENT_VERSION,
                 }
               : { decision: "decline" },
           ),

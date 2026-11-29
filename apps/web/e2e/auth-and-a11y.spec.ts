@@ -75,6 +75,7 @@ test.describe("Pendix web dashboard auth, guardian, device approval, and accessi
 
     await page.waitForURL("**/")
     await expect(page.getByRole("heading", { name: /welcome back, ada adult/i })).toBeVisible()
+    await expect(page.getByText(/^Human mentor$/i)).toHaveCount(0)
     await assertNoSeriousAxeViolations(page)
   })
 
@@ -114,6 +115,51 @@ test.describe("Pendix web dashboard auth, guardian, device approval, and accessi
     const check = (await checkRes.json()) as { exists: boolean; user: { status: string } | null }
     expect(check.exists).toBe(true)
     expect(check.user?.status).toBe("active")
+  })
+
+  test("a guardian follows the emailed sign-in link, is signed in, and reaches the dashboard", async ({ page }) => {
+    const teenEmail = `guardian-login-teen-${Date.now()}@example.com`
+    const guardianEmail = `guardian-login-${Date.now()}@example.com`
+
+    const signup = await fetch(`${API_URL}/auth/signup`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        email: teenEmail,
+        password: "Password123!",
+        display_name: "Guardian Login Teen",
+        dob: "2010-06-15",
+        guardian_email: guardianEmail,
+        terms_version: "2026-01",
+        privacy_version: "2026-01",
+      }),
+    })
+    expect(signup.status).toBe(201)
+
+    const approvalEmails = await fetchEmails(guardianEmail)
+    const approvalUrl = new URL(
+      extractUrl(approvalEmails[0]!.text, /https?:\/\/[^\s"'<>]+\/guardian\/approval\/[^\s"'<>]+/i),
+    )
+    const approved = await fetch(`${API_URL}${approvalUrl.pathname}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ decision: "approve", consent_version: "2026-01" }),
+    })
+    expect(approved.status).toBe(200)
+
+    const emails = await fetchEmails(guardianEmail)
+    const loginUrl = new URL(
+      extractUrl(
+        emails.find((message) => message.text.includes("/guardian/login?token="))!.text,
+        /https?:\/\/[^\s"'<>]+\/guardian\/login\?token=[^\s"'<>]+/i,
+      ),
+    )
+
+    await page.goto(`${loginUrl.pathname}${loginUrl.search}`)
+    await expect(page.getByRole("heading", { name: /you are signed in/i })).toBeVisible()
+    await page.getByRole("link", { name: /go to your dashboard/i }).click()
+    await page.waitForURL("**/")
+    await expect(page.getByRole("heading", { name: /welcome back/i })).toBeVisible()
   })
 
   test("under-15 sign-up shows a kind message and the API stores no record", async ({ page }) => {

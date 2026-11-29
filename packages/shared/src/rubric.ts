@@ -128,22 +128,14 @@ export const SessionNotesSchema = z
     summary: z.string().trim().min(1),
   })
   .superRefine((data, ctx) => {
-    const summaryWords = countWords(data.summary)
-    if (summaryWords >= SESSION_NOTES_MAX_WORDS) {
+    const totalWords = countWords(
+      [data.what_was_built, ...data.things_learned, ...data.things_to_work_on, data.summary].join(" "),
+    )
+    if (totalWords >= SESSION_NOTES_MAX_WORDS) {
       ctx.addIssue({
         code: "custom",
         path: ["summary"],
-        message: `Session notes summary must be under ${SESSION_NOTES_MAX_WORDS} words (got ${summaryWords})`,
-      })
-    }
-    const combinedWords = countWords(
-      [data.what_was_built, ...data.things_learned, ...data.things_to_work_on].join(" "),
-    )
-    if (combinedWords >= SESSION_NOTES_MAX_WORDS) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["what_was_built"],
-        message: `Session notes must be under ${SESSION_NOTES_MAX_WORDS} words in total (got ${combinedWords})`,
+        message: `Session notes must be under ${SESSION_NOTES_MAX_WORDS} words in total (got ${totalWords})`,
       })
     }
   })

@@ -253,4 +253,25 @@ describe("@pendix/recorder redaction", () => {
     expect(second.record).toEqual(first.record)
     expect(second.counts).toEqual({})
   })
+
+  it("AUDIT-38: a quoted .env value with a trailing comment is still redacted", () => {
+    const values = parseEnvValues('TOKEN="abcdefg" # local only')
+    expect(values).toContain("abcdefg")
+    expect(values).not.toContain('"abcdefg"')
+    const cleaned = redactText("the value is abcdefg", { envValues: values })
+    expect(cleaned.text).not.toContain("abcdefg")
+  })
+
+  it("C6: redacts secrets inside JSON strings, escapes and URLs", () => {
+    const json = JSON.stringify({
+      key: join("sk", "-ant-api03-", "9xYzAbCdEfGhIjKlMnOpQrStUvWxYz0123456789_AA"),
+      email: "ada@example.com",
+    })
+    const cleaned = redactText(json, { includePii: true })
+    expect(cleaned.text).toContain("[REDACTED:anthropic_key]")
+    expect(cleaned.text).toContain("[REDACTED:email]")
+
+    const url = redactText("https://example.com/callback?email=ada@example.com", { includePii: true })
+    expect(url.text).toContain("[REDACTED:email]")
+  })
 })

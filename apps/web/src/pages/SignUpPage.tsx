@@ -1,4 +1,5 @@
 import { accountKindFor } from "@pendix/shared/age"
+import { PRIVACY_VERSION, TERMS_VERSION } from "@pendix/shared/plans"
 import { useMutation } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { useMemo, useState, type FormEvent } from "react"
@@ -49,8 +50,8 @@ export function SignUpPage() {
           password,
           dob,
           ...(isTeen ? { guardian_email: guardianEmail.trim() } : {}),
-          terms_version: "2026-01",
-          privacy_version: "2026-01",
+          terms_version: TERMS_VERSION,
+          privacy_version: PRIVACY_VERSION,
           tz,
         }),
       })

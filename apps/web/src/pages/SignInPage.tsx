@@ -22,7 +22,9 @@ export function SignInPage() {
     onSuccess: async () => {
       setFormError(null)
       await queryClient.invalidateQueries()
-      const redirect = typeof search.redirect === "string" && search.redirect.startsWith("/") ? search.redirect : "/"
+      const requested = typeof search.redirect === "string" ? search.redirect : "/"
+      const redirect =
+        requested.startsWith("/") && !requested.startsWith("//") && !requested.includes("\\") ? requested : "/"
       await navigate({ href: redirect })
     },
     onError: (err) => {

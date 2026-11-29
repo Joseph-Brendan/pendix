@@ -172,6 +172,7 @@ async function fetchMe(options: {
       options.signal,
     )
     if (status === 401) return { kind: "unauthorized" }
+    if (status >= 500) return { kind: "unreachable" }
     if (status !== 200) {
       return { kind: "error", message: `Pendix API returned status ${status}.` }
     }

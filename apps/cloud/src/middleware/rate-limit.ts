@@ -8,7 +8,8 @@ export interface RateLimitOptions {
   readonly userMax: number
   readonly userWindowMs: number
   readonly now?: () => number
-  readonly resolveUserId?: (c: Context<{ Variables: RequestVariables }>) => string | undefined
+  readonly trustProxy?: boolean
+  readonly resolveUserId?: (c: Context<{ Variables: RequestVariables }>) => string | undefined | Promise<string | undefined>
 }
 
 interface Counter {
@@ -16,14 +17,30 @@ interface Counter {
   resetAt: number
 }
 
-function clientIp(c: Context<{ Variables: RequestVariables }>): string {
-  const forwarded = c.req.header("x-forwarded-for")
-  if (forwarded) {
-    const first = forwarded.split(",")[0]?.trim()
-    if (first) return first
+async function clientIp(c: Context<{ Variables: RequestVariables }>, trustProxy: boolean): Promise<string> {
+  // X-Forwarded-For is only meaningful when a trusted proxy overwrites it. The
+  // last hop is the one that proxy added; earlier hops are caller-controlled.
+  if (trustProxy) {
+    const forwarded = c.req.header("x-forwarded-for")
+    if (forwarded) {
+      const last = forwarded.split(",").at(-1)?.trim()
+      if (last) return last
+    }
+    const realIp = c.req.header("x-real-ip")?.trim()
+    if (realIp) return realIp
   }
-  const realIp = c.req.header("x-real-ip")?.trim()
-  if (realIp) return realIp
+
+  // Vitest runs on Node, where hono/bun cannot load. The Bun adapter is only
+  // imported when Bun is actually serving the request.
+  if (typeof Bun !== "undefined") {
+    try {
+      const { getConnInfo } = await import("hono/bun")
+      const address = getConnInfo(c).remote.address
+      if (address) return address
+    } catch {
+      // No socket, such as an in-process app.request call.
+    }
+  }
   return "unknown"
 }
 
@@ -48,7 +65,7 @@ export function rateLimitMiddleware(options: RateLimitOptions): MiddlewareHandle
 
   return async (c, next) => {
     const now = getNow()
-    const ipResult = consume(ipStore, clientIp(c), options.ipMax, options.ipWindowMs, now)
+    const ipResult = consume(ipStore, await clientIp(c, options.trustProxy ?? false), options.ipMax, options.ipWindowMs, now)
     c.header("x-ratelimit-limit", String(options.ipMax))
     c.header("x-ratelimit-remaining", String(ipResult.remaining))
     c.header("x-ratelimit-reset", String(Math.ceil(ipResult.resetAt / 1000)))
@@ -56,7 +73,7 @@ export function rateLimitMiddleware(options: RateLimitOptions): MiddlewareHandle
       throw new AppError(429, "RATE_LIMITED", "Too many requests")
     }
 
-    const userId = c.get("userId") ?? options.resolveUserId?.(c)
+    const userId = c.get("userId") ?? (await options.resolveUserId?.(c))
     if (userId) {
       c.set("userId", userId)
       const userResult = consume(userStore, userId, options.userMax, options.userWindowMs, now)

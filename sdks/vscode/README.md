@@ -1,34 +1,19 @@
-# opencode VS Code Extension
+# Pendix for VS Code
 
-A Visual Studio Code extension that integrates [opencode](https://opencode.ai) directly into your development workflow.
+This extension runs the Pendix CLI in a VS Code terminal. Pendix is a coding agent and learning tool that grades your prompts, explains its changes, and tracks what you understood.
 
-## Prerequisites
+## Requirements
 
-This extension requires the [opencode CLI](https://opencode.ai) to be installed on your system. Visit [opencode.ai](https://opencode.ai) for installation instructions.
+Install the Pendix CLI first. See https://pendix.dev/install.
 
-## Features
+## Commands
 
-- **Quick Launch**: Use `Cmd+Esc` (Mac) or `Ctrl+Esc` (Windows/Linux) to open opencode in a split terminal view, or focus an existing terminal session if one is already running.
-- **New Session**: Use `Cmd+Shift+Esc` (Mac) or `Ctrl+Shift+Esc` (Windows/Linux) to start a new opencode terminal session, even if one is already open. You can also click the opencode button in the UI.
-- **Context Awareness**: Automatically share your current selection or tab with opencode.
-- **File Reference Shortcuts**: Use `Cmd+Option+K` (Mac) or `Alt+Ctrl+K` (Linux/Windows) to insert file references. For example, `@File#37-42`.
+- **Pendix: Open** (`Cmd+Esc` on macOS, `Ctrl+Esc` on Windows and Linux): open Pendix in a split terminal, or focus the running session.
+- **Pendix: Open in new tab** (`Cmd+Shift+Esc` or `Ctrl+Shift+Esc`): start a new Pendix terminal.
+- **Pendix: Add Filepath to Terminal** (`Cmd+Option+K` or `Alt+Ctrl+K`): insert a reference such as `@File#37-42`.
+
+The extension asks the installed `pendix` CLI to do the work. It never stores your sign-in token.
 
 ## Support
 
-This is an early release. If you encounter issues or have feedback, please create an issue at https://github.com/anomalyco/opencode/issues.
-
-## Development
-
-1. `code sdks/vscode` - Open the `sdks/vscode` directory in VS Code. **Do not open from repo root.**
-2. `bun install` - Run inside the `sdks/vscode` directory.
-3. Press `F5` to start debugging - This launches a new VS Code window with the extension loaded.
-
-#### Making Changes
-
-`tsc` and `esbuild` watchers run automatically during debugging (visible in the Terminal tab). Changes to the extension are automatically rebuilt in the background.
-
-To test your changes:
-
-1. In the debug VS Code window, press `Cmd+Shift+P`
-2. Search for `Developer: Reload Window`
-3. Reload to see your changes without restarting the debug session
+Report issues at https://github.com/Joseph-Brendan/pendix/issues.

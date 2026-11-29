@@ -1,4 +1,5 @@
 import { accountKindFor } from "@pendix/shared/age"
+import { PRIVACY_VERSION, TERMS_VERSION } from "@pendix/shared/plans"
 import { and, eq, isNotNull } from "drizzle-orm"
 import { Hono } from "hono"
 import { z } from "zod"
@@ -21,8 +22,8 @@ const SignupSchema = z.object({
   display_name: z.string().trim().min(1).max(80),
   dob: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date of birth must be YYYY-MM-DD"),
   guardian_email: z.string().trim().email().optional(),
-  terms_version: z.string().trim().min(1),
-  privacy_version: z.string().trim().min(1),
+  terms_version: z.string().trim().min(1).default(TERMS_VERSION),
+  privacy_version: z.string().trim().min(1).default(PRIVACY_VERSION),
   country: z.string().trim().max(8).optional(),
   tz: z.string().trim().max(64).optional(),
 })
@@ -41,8 +42,8 @@ const CompleteSignupSchema = z
     display_name: z.string().trim().min(1).max(80),
     dob: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date of birth must be YYYY-MM-DD"),
     guardian_email: z.string().trim().email().optional(),
-    terms_version: z.string().trim().min(1),
-    privacy_version: z.string().trim().min(1),
+    terms_version: z.string().trim().min(1).default(TERMS_VERSION),
+    privacy_version: z.string().trim().min(1).default(PRIVACY_VERSION),
     country: z.string().trim().max(8).optional(),
     tz: z.string().trim().max(64).optional(),
   })

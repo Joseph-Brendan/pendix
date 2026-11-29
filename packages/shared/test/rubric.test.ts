@@ -99,4 +99,35 @@ describe("rubric", () => {
     }
     expect(SessionNotesSchema.safeParse(tooLong).success).toBe(false)
   })
+
+  it("AUDIT-26: the whole session notes block stays under 250 words", () => {
+    const notes = {
+      what_was_built: Array.from({ length: 90 }, (_, index) => `built${index}`).join(" "),
+      things_learned: [
+        Array.from({ length: 30 }, (_, index) => `learnedA${index}`).join(" "),
+        Array.from({ length: 30 }, (_, index) => `learnedB${index}`).join(" "),
+        Array.from({ length: 30 }, (_, index) => `learnedC${index}`).join(" "),
+      ],
+      things_to_work_on: [
+        Array.from({ length: 30 }, (_, index) => `workA${index}`).join(" "),
+        Array.from({ length: 30 }, (_, index) => `workB${index}`).join(" "),
+      ],
+      summary: Array.from({ length: 200 }, (_, index) => `summary${index}`).join(" "),
+    }
+    const total =
+      countWords(notes.what_was_built) +
+      notes.things_learned.reduce((sum, item) => sum + countWords(item), 0) +
+      notes.things_to_work_on.reduce((sum, item) => sum + countWords(item), 0) +
+      countWords(notes.summary)
+    expect(total).toBeGreaterThan(250)
+    expect(SessionNotesSchema.safeParse(notes).success, "notes over 250 words total must be rejected").toBe(false)
+
+    const under = {
+      what_was_built: "Built a signup form.",
+      things_learned: ["Validate input.", "Hash passwords.", "Test errors."],
+      things_to_work_on: ["Name files.", "Add checks."],
+      summary: "Built a signup form and learned to validate, hash and test.",
+    }
+    expect(SessionNotesSchema.safeParse(under).success).toBe(true)
+  })
 })

@@ -574,9 +574,7 @@ export const schedulerRuns = pgTable(
 
 export const auditLog = pgTable("audit_log", {
   id: uuid("id").defaultRandom().primaryKey(),
-  actor_user_id: uuid("actor_user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
+  actor_user_id: uuid("actor_user_id").references(() => users.id, { onDelete: "set null" }),
   action: text("action").notNull(),
   target_type: text("target_type").notNull(),
   target_id: text("target_id").notNull(),

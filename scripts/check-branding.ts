@@ -19,8 +19,26 @@ const SCAN_TARGETS = [
   "packages/core/src/plugin/skill",
   "sdks/vscode/package.json",
   "sdks/vscode/src",
+  "sdks/vscode/README.md",
+  "packages/ui/vite.config.ts",
+  "apps/web/src",
+  "apps/cloud/src/emails",
   "install",
   "README.md",
+]
+
+// ENGINE-NOTES.md item 13 lists the upstream folders Pendix does not ship. They
+// are excluded from the scan, but the package and binary must not include them.
+const UNSHIPPED_WORKSPACES = [
+  "@pendix/app",
+  "@pendix/session-ui",
+  "@pendix/desktop",
+  "@pendix/gui-plugins",
+  "@pendix/plugin-browser",
+  "@pendix/stories",
+  "@pendix/nav-menus",
+  "@pendix/identity",
+  "@pendix/data",
 ]
 
 const README_ALLOWED_NOTICE = "Pendix is built on OpenCode (MIT licence)."
@@ -121,6 +139,35 @@ function collectFiles(target: string): string[] {
 
 export function checkBranding(): Violation[] {
   const violations: Violation[] = []
+
+  // The npm package ships only `bin`; the binary entry must not import an
+  // unshipped workspace. A stale import would put OpenCode's app or UI in it.
+  const cliPackage = JSON.parse(fs.readFileSync(path.join(ROOT, "packages/cli/package.json"), "utf8")) as {
+    files?: string[]
+  }
+  for (const folder of (cliPackage.files ?? []).map((entry) => path.resolve(ROOT, "packages/cli", entry))) {
+    if (UNSHIPPED_WORKSPACES.some((workspace) => folder.includes(workspace.replace("@pendix/", "packages/")))) {
+      violations.push({
+        file: "packages/cli/package.json",
+        line: 1,
+        text: folder,
+        reason: "The npm package includes a workspace Pendix does not ship",
+      })
+    }
+  }
+  for (const file of collectFiles("packages/cli/src")) {
+    const content = fs.readFileSync(file, "utf8")
+    for (const workspace of UNSHIPPED_WORKSPACES) {
+      if (!content.includes(`"${workspace}`) && !content.includes(`'${workspace}`)) continue
+      violations.push({
+        file: path.relative(ROOT, file),
+        line: 1,
+        text: workspace,
+        reason: "The shipped CLI imports a workspace Pendix does not ship",
+      })
+    }
+  }
+
   for (const target of SCAN_TARGETS) {
     for (const file of collectFiles(target)) {
       const rel = path.relative(ROOT, file)

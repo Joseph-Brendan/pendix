@@ -35,6 +35,9 @@ export interface PlanDefinition {
 }
 
 export const FAIR_USE_GRADED_SESSIONS_PER_MONTH = 100
+export const TERMS_VERSION = "2026-01"
+export const PRIVACY_VERSION = "2026-01"
+export const CONSENT_VERSION = "2026-01"
 export const TWO_MONTH_DURATION_DAYS = 60
 export const REFUND_WINDOW_DAYS = 7
 export const RENEWAL_GRACE_DAYS = 3

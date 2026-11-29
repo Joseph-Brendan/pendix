@@ -92,7 +92,7 @@ export function WeeklyAssessmentEmail(props: Omit<WeeklyAssessmentEmailInput, "t
               style={{
                 backgroundColor: BRAND_COLOURS.hotOrange,
                 borderRadius: BRAND_RADIUS.base,
-                color: BRAND_COLOURS.white,
+                color: BRAND_COLOURS.ink,
                 display: "inline-block",
                 fontSize: "14px",
                 fontWeight: 600,

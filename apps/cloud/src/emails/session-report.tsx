@@ -213,7 +213,7 @@ export function SessionReportEmail(props: Omit<SessionReportEmailInput, "to">) {
               href={props.reportUrl}
               style={{
                 backgroundColor: BRAND_COLOURS.hotOrange,
-                color: BRAND_COLOURS.white,
+                color: BRAND_COLOURS.ink,
                 fontSize: "14px",
                 fontWeight: 600,
                 textDecoration: "none",

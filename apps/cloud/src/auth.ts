@@ -31,6 +31,7 @@ export interface CreateAuthOptions {
   readonly secret: string
   readonly baseUrl: string
   readonly webUrl?: string
+  readonly nodeEnv?: string
   readonly googleClientId?: string
   readonly googleClientSecret?: string
 }
@@ -38,7 +39,11 @@ export interface CreateAuthOptions {
 export function createAuth(options: CreateAuthOptions) {
   const googleEnabled = Boolean(options.googleClientId && options.googleClientSecret)
   const webUrl = (options.webUrl ?? "http://127.0.0.1:5173").replace(/\/$/, "")
-  const trustedOrigins = [...new Set([options.baseUrl.replace(/\/$/, ""), webUrl, "http://127.0.0.1:5173", "http://localhost:5173"])]
+  const trustedOrigins = [...new Set([
+    options.baseUrl.replace(/\/$/, ""),
+    webUrl,
+    ...(options.nodeEnv === "production" ? [] : ["http://127.0.0.1:5173", "http://localhost:5173"]),
+  ])]
 
   return betterAuth({
     secret: options.secret,

@@ -223,14 +223,17 @@ export function parseEnvValues(content: string): string[] {
     const eqIndex = normalized.indexOf("=")
     if (eqIndex <= 0) continue
     let value = normalized.slice(eqIndex + 1).trim()
-    if (
-      (value.startsWith('"') && value.endsWith('"') && value.length >= 2) ||
-      (value.startsWith("'") && value.endsWith("'") && value.length >= 2)
-    ) {
-      value = value.slice(1, -1)
+    // Drop a trailing comment before unquoting, so `KEY="secret" # note`
+    // yields `secret` rather than the quoted text.
+    if (value.startsWith('"') || value.startsWith("'")) {
+      const quote = value[0]!
+      const close = value.indexOf(quote, 1)
+      value = close > 0 ? value.slice(1, close) : value.slice(1)
     } else {
       const commentIdx = value.indexOf(" #")
-      if (commentIdx !== -1) value = value.slice(0, commentIdx).trim()
+      const tabCommentIdx = value.indexOf("\t#")
+      const cut = [commentIdx, tabCommentIdx].filter((index) => index >= 0).sort((a, b) => a - b)[0]
+      if (cut !== undefined) value = value.slice(0, cut).trim()
     }
     if (value.length >= MIN_ENV_VALUE_LENGTH) {
       values.add(value)

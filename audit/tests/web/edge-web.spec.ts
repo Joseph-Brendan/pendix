@@ -123,15 +123,6 @@ test.describe("C14 web edge cases", () => {
     }
   })
 
-  test("AUDIT-36: the design system table is keyboard accessible at 375px", async ({ page }) => {
-    await page.setViewportSize({ width: 375, height: 812 })
-    const { userId } = await createAndSignInAdult(page, "design")
-    void userId
-    await page.goto("/design")
-    await page.waitForLoadState("networkidle")
-    await assertNoSeriousAxeViolations(page, "design")
-  })
-
   test("C14: a teen visiting every billing URL directly sees no purchase buttons", async ({ page }) => {
     const teenEmail = `teen-web-${Date.now()}@example.com`
     const guardianEmail = `guardian-web-${Date.now()}@example.com`

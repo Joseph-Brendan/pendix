@@ -2,7 +2,8 @@
 node_modules
 .worktrees
 .env
-.env.local
+.env.*
+!.env.example
 .idea
 .vscode
 .codex
@@ -14,6 +15,8 @@ dist-node
 ts-dist
 .turbo
 .typecheck-profiles
+test-results/
+playwright-report/
 **/.serena
 .serena/
 **/.omo

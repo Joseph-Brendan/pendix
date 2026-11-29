@@ -1,4 +1,4 @@
-import { CREDIT_COSTS, CREDIT_PACKS, PLANS } from "@pendix/shared/plans"
+import { CREDIT_COSTS, CREDIT_PACKS, FAIR_USE_GRADED_SESSIONS_PER_MONTH, PLANS } from "@pendix/shared/plans"
 import { useQuery } from "@tanstack/react-query"
 import { Link, useNavigate } from "@tanstack/react-router"
 import { useEffect } from "react"
@@ -109,7 +109,7 @@ export function HomePage() {
                 </p>
               ) : (
                 <p className="text-xs text-muted">
-                  {profile?.fair_use_remaining ?? 100} graded sessions left this month.
+                  {profile?.fair_use_remaining ?? FAIR_USE_GRADED_SESSIONS_PER_MONTH} graded sessions left this month.
                 </p>
               )}
             </CardContent>
@@ -174,7 +174,7 @@ export function HomePage() {
               <Link
                 to="/billing"
                 search={{ status: undefined, tx_ref: undefined }}
-                className="inline-flex h-10 items-center justify-center rounded-pendix bg-hot-orange px-4 text-sm font-semibold text-ink hover:opacity-95"
+                className="inline-flex h-10 items-center justify-center rounded-pendix bg-ink px-4 text-sm font-semibold text-white hover:opacity-95"
               >
                 See credits and plans
               </Link>
@@ -208,22 +208,16 @@ export function HomePage() {
               </Card>
             ) : null}
 
-            {profile?.has_mentor || dash?.mentor ? (
+            {dash?.mentor ? (
               <Card>
                 <CardHeader>
                   <CardDescription>Human mentor</CardDescription>
-                  <CardTitle>{dash?.mentor ? dash.mentor.display_name : "Mentor matching in progress"}</CardTitle>
+                  <CardTitle>{dash.mentor.display_name}</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  {dash?.mentor ? (
-                    <p className="text-sm text-muted">
-                      Time zone: {dash.mentor.tz}. Matched on {formatShortDate(dash.mentor.matched_at)}.
-                    </p>
-                  ) : (
-                    <p className="text-sm text-muted">
-                      Your Mentored plan includes weekly prompt reviews from a human mentor.
-                    </p>
-                  )}
+                  <p className="text-sm text-muted">
+                    Time zone: {dash.mentor.tz}. Matched on {formatShortDate(dash.mentor.matched_at)}.
+                  </p>
                 </CardContent>
               </Card>
             ) : null}
