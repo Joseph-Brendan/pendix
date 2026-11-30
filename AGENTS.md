@@ -3,6 +3,9 @@
 ## What this repo is
 Pendix is a fork of OpenCode (MIT) with a paid learning layer: grading, notes, assessments, teach mode, groups and human mentors. SPEC.md is the source of truth for behaviour. ENGINE-NOTES.md maps the forked engine.
 
+## Package manager
+This repo uses Bun (packageManager is bun). Run scripts with `bun run <script>`. Where a task says `pnpm <script>`, run `bun run <script>` instead.
+
 ## Before you start any task
 1. Read this file, SPEC.md (at least the sections the task names) and ENGINE-NOTES.md if you touch the engine.
 2. Read AGENTS.upstream.md before editing upstream engine code and follow its conventions there.
