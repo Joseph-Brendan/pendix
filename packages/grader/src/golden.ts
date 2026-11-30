@@ -7,9 +7,7 @@ import {
 import {
   GOLDEN_EXACT_MATCH_MIN,
   GOLDEN_OFF_BY_TWO_MAX,
-  GRADING_BATCH_SIZE,
   RUBRIC_CRITERIA,
-  SUBSCRIBER_GRADING_BATCH_SIZE,
   type PromptReasons,
   type PromptScores,
   type RubricCriterion,
@@ -20,6 +18,7 @@ import {
   type GraderModelFactory,
 } from "./models.js"
 import { gradeSession } from "./grade-session.js"
+import type { GraderFallbackEvent } from "./fallback-stats.js"
 import { loadGradeInstructions } from "./prompt.js"
 import { createBatchResponseSchema } from "./schemas.js"
 
@@ -331,12 +330,20 @@ export interface GradeGoldenPromptsOptions {
   readonly modelFactory?: GraderModelFactory
   readonly timeoutMs?: number
   readonly batchSize?: number
+  readonly onFallback?: (event: GraderFallbackEvent) => void
+}
+
+export interface GoldenBatchModel {
+  readonly batchNumber: number
+  readonly promptIndices: readonly number[]
+  readonly model: GraderModelSpec
 }
 
 export interface GradeGoldenPromptsResult {
   readonly tier: GraderTier
   readonly judgments: readonly ModelPromptJudgment[]
   readonly modelsUsed: readonly GraderModelSpec[]
+  readonly batches: readonly GoldenBatchModel[]
   readonly fallbacks: readonly { readonly primary: GraderModelSpec; readonly error: string }[]
   readonly report: GoldenAgreementReport
 }
@@ -347,14 +354,14 @@ export async function gradeGoldenPrompts(
   options: GradeGoldenPromptsOptions = {},
 ): Promise<GradeGoldenPromptsResult> {
   const evalItems = filterEvaluationPrompts(items)
-  const batchSize =
-    options.batchSize ?? (tier === "subscriber" ? SUBSCRIBER_GRADING_BATCH_SIZE : GRADING_BATCH_SIZE)
   const tierConfig = getGraderTierConfig(tier, options.env)
+  const batchSize = options.batchSize ?? tierConfig.batchSize
   const modelFactory = options.modelFactory ?? createDefaultModelFactory(options.env)
   const system = loadGradeInstructions()
 
   const judgments: ModelPromptJudgment[] = []
   const modelsSeen = new Map<string, GraderModelSpec>()
+  const batches: GoldenBatchModel[] = []
   const fallbacks: Array<{ primary: GraderModelSpec; error: string }> = []
 
   const totalBatches = Math.ceil(evalItems.length / batchSize)
@@ -392,6 +399,7 @@ export async function gradeGoldenPrompts(
       schema,
       timeoutMs: options.timeoutMs,
       lowReasoning: tier === "subscriber",
+      onFallback: options.onFallback,
     })
 
     if (primaryError) {
@@ -399,6 +407,7 @@ export async function gradeGoldenPrompts(
     }
 
     modelsSeen.set(`${modelUsed.provider}/${modelUsed.model}`, modelUsed)
+    batches.push({ batchNumber, promptIndices: expectedIndices, model: modelUsed })
 
     for (const grade of output.prompts) {
       const targetItem = evalItems[grade.prompt_index]
@@ -418,13 +427,284 @@ export async function gradeGoldenPrompts(
     tier,
     judgments,
     modelsUsed: [...modelsSeen.values()],
+    batches,
     fallbacks,
     report,
   }
 }
 
-export interface InjectionPromptItem {
-  readonly id: string
+export interface GoldenRunResult {
+  readonly run: number
+  readonly report: GoldenAgreementReport
+  readonly modelsUsed: readonly GraderModelSpec[]
+  readonly batches: readonly GoldenBatchModel[]
+  readonly fallbacks: readonly { readonly primary: GraderModelSpec; readonly error: string }[]
+}
+
+export interface MedianCriterionStats {
+  readonly exactRates: readonly number[]
+  readonly offByTwoRates: readonly number[]
+  readonly medianExactRate: number
+  readonly medianOffByTwoRate: number
+  readonly passed: boolean
+}
+
+export interface StableGoldenAgreementReport {
+  readonly runs: number
+  readonly promptCount: number
+  readonly perCriterion: Readonly<Record<RubricCriterion, MedianCriterionStats>>
+  readonly overall: MedianCriterionStats
+  readonly passed: boolean
+}
+
+export function median(values: readonly number[]): number {
+  if (values.length === 0) return 0
+  const sorted = [...values].sort((a, b) => a - b)
+  const middle = Math.floor(sorted.length / 2)
+  if (sorted.length % 2 === 1) return sorted[middle]!
+  return (sorted[middle - 1]! + sorted[middle]!) / 2
+}
+
+function medianStats(exactRates: readonly number[], offByTwoRates: readonly number[]): MedianCriterionStats {
+  const medianExactRate = median(exactRates)
+  const medianOffByTwoRate = median(offByTwoRates)
+  return {
+    exactRates,
+    offByTwoRates,
+    medianExactRate,
+    medianOffByTwoRate,
+    passed: medianExactRate >= GOLDEN_EXACT_MATCH_MIN && medianOffByTwoRate <= GOLDEN_OFF_BY_TWO_MAX,
+  }
+}
+
+export function evaluateStableGoldenAgreement(
+  runs: readonly GoldenAgreementReport[],
+): StableGoldenAgreementReport {
+  if (runs.length === 0) throw new Error("At least one golden run is required.")
+  const first = runs[0]!
+  const perCriterion: Record<RubricCriterion, MedianCriterionStats> = {
+    goal: medianStats(
+      runs.map((run) => run.perCriterion.goal.exactRate),
+      runs.map((run) => run.perCriterion.goal.offByTwoRate),
+    ),
+    context: medianStats(
+      runs.map((run) => run.perCriterion.context.exactRate),
+      runs.map((run) => run.perCriterion.context.offByTwoRate),
+    ),
+    constraints: medianStats(
+      runs.map((run) => run.perCriterion.constraints.exactRate),
+      runs.map((run) => run.perCriterion.constraints.offByTwoRate),
+    ),
+    verification: medianStats(
+      runs.map((run) => run.perCriterion.verification.exactRate),
+      runs.map((run) => run.perCriterion.verification.offByTwoRate),
+    ),
+    steps: medianStats(
+      runs.map((run) => run.perCriterion.steps.exactRate),
+      runs.map((run) => run.perCriterion.steps.offByTwoRate),
+    ),
+  }
+  const overall = medianStats(
+    runs.map((run) => run.overall.exactRate),
+    runs.map((run) => run.overall.offByTwoRate),
+  )
+  return {
+    runs: runs.length,
+    promptCount: first.promptCount,
+    perCriterion,
+    overall,
+    passed: RUBRIC_CRITERIA.every((criterion) => perCriterion[criterion].passed),
+  }
+}
+
+export interface GradeGoldenPromptsStableOptions extends GradeGoldenPromptsOptions {
+  readonly runs?: number
+}
+
+export interface GradeGoldenPromptsStableResult {
+  readonly tier: GraderTier
+  readonly runs: readonly GoldenRunResult[]
+  readonly report: StableGoldenAgreementReport
+  readonly modelsUsed: readonly GraderModelSpec[]
+  readonly fallbacks: readonly {
+    readonly run: number
+    readonly primary: GraderModelSpec
+    readonly error: string
+  }[]
+}
+
+function uniqueModels(specs: readonly GraderModelSpec[]): GraderModelSpec[] {
+  const seen = new Set<string>()
+  const unique: GraderModelSpec[] = []
+  for (const spec of specs) {
+    const key = `${spec.provider}/${spec.model}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    unique.push(spec)
+  }
+  return unique
+}
+
+export async function gradeGoldenPromptsStable(
+  items: readonly GoldenPromptItem[],
+  tier: GraderTier,
+  options: GradeGoldenPromptsStableOptions = {},
+): Promise<GradeGoldenPromptsStableResult> {
+  const runCount = options.runs ?? 3
+  if (!Number.isInteger(runCount) || runCount < 1) {
+    throw new Error(`--runs must be a positive integer, got ${runCount}.`)
+  }
+
+  const runs: GoldenRunResult[] = []
+  for (let run = 1; run <= runCount; run += 1) {
+    const result = await gradeGoldenPrompts(items, tier, options)
+    runs.push({
+      run,
+      report: result.report,
+      modelsUsed: result.modelsUsed,
+      batches: result.batches,
+      fallbacks: result.fallbacks,
+    })
+  }
+
+  return {
+    tier,
+    runs,
+    report: evaluateStableGoldenAgreement(runs.map((run) => run.report)),
+    modelsUsed: uniqueModels(runs.flatMap((run) => run.modelsUsed)),
+    fallbacks: runs.flatMap((run) => run.fallbacks.map((fallback) => ({ run: run.run, ...fallback }))),
+  }
+}
+
+function fallbackReason(error: string): string {
+  const text = error.toLowerCase()
+  if (/quota|limit: 0|exceeded your current quota/.test(text)) return "quota"
+  if (/rate[\s._-]?limit|too many requests/.test(text)) return "rate_limit"
+  if (/billing|payment required|insufficient (?:credit|funds)/.test(text)) return "billing"
+  if (/api[\s_-]*key|unauthori[sz]ed|authentication|forbidden/.test(text)) return "authentication"
+  if (/timed out|timeout/.test(text)) return "timeout"
+  return error.replace(/\s+/g, " ").slice(0, 120)
+}
+
+export function formatStableGoldenReportMarkdown(input: {
+  readonly date: string
+  readonly tier: GraderTier
+  readonly result: GradeGoldenPromptsStableResult
+}): string {
+  const status = input.result.report.passed ? "PASS" : "FAIL"
+  const modelsText = input.result.modelsUsed.map((model) => `${model.provider}/${model.model}`).join(", ")
+  const lines: string[] = [
+    `# Golden Agreement Report: ${input.tier} (${input.date})`,
+    "",
+    `- Status: **${status}**`,
+    `- Tier: \`${input.tier}\``,
+    `- Runs: ${input.result.report.runs} (median)`,
+    `- Models used: ${modelsText || "unknown"}`,
+    `- Prompts evaluated: ${input.result.report.promptCount} per run (worked examples skipped)`,
+    `- Pass rule: every criterion median >= ${pct(GOLDEN_EXACT_MATCH_MIN)} exact and <= ${pct(GOLDEN_OFF_BY_TWO_MAX)} off by two`,
+    "",
+    "## Median Results",
+    "",
+    "| Criterion | Median Exact | Median Off by 2 | Pass |",
+    "| --- | --- | --- | --- |",
+  ]
+
+  for (const criterion of RUBRIC_CRITERIA) {
+    const stats = input.result.report.perCriterion[criterion]
+    lines.push(
+      `| ${criterion} | ${pct(stats.medianExactRate)} | ${pct(stats.medianOffByTwoRate)} | ${stats.passed ? "PASS" : "FAIL"} |`,
+    )
+  }
+  const overall = input.result.report.overall
+  lines.push(
+    `| **overall** | **${pct(overall.medianExactRate)}** | **${pct(overall.medianOffByTwoRate)}** | **${status}** |`,
+  )
+
+  for (const run of input.result.runs) {
+    lines.push(
+      "",
+      `## Run ${run.run}`,
+      "",
+      `- Models used: ${run.modelsUsed.map((model) => `${model.provider}/${model.model}`).join(", ") || "unknown"}`,
+      "",
+      "| Criterion | Exact | Off by 1 | Off by 2 | Pass |",
+      "| --- | --- | --- | --- | --- |",
+    )
+    for (const criterion of RUBRIC_CRITERIA) {
+      const stats = run.report.perCriterion[criterion]
+      lines.push(
+        `| ${criterion} | ${stats.exact}/${stats.total} (${pct(stats.exactRate)}) | ${stats.offByOne}/${stats.total} (${pct(stats.offByOneRate)}) | ${stats.offByTwo}/${stats.total} (${pct(stats.offByTwoRate)}) | ${stats.passed ? "PASS" : "FAIL"} |`,
+      )
+    }
+    lines.push(
+      `| **overall** | **${run.report.overall.exact}/${run.report.overall.total} (${pct(run.report.overall.exactRate)})** | **${run.report.overall.offByOne}/${run.report.overall.total} (${pct(run.report.overall.offByOneRate)})** | **${run.report.overall.offByTwo}/${run.report.overall.total} (${pct(run.report.overall.offByTwoRate)})** | **${run.report.passed ? "PASS" : "FAIL"}** |`,
+    )
+  }
+
+  lines.push(
+    "",
+    "## Models by Batch",
+    "",
+    "| Run | Batch | Prompt indices | Model |",
+    "| --- | --- | --- | --- |",
+  )
+  for (const run of input.result.runs) {
+    for (const batch of run.batches) {
+      lines.push(
+        `| ${run.run} | ${batch.batchNumber} | ${batch.promptIndices.join(", ")} | ${batch.model.provider}/${batch.model.model} |`,
+      )
+    }
+  }
+
+  if (input.result.fallbacks.length > 0) {
+    const grouped = new Map<string, { run: number; primary: string; reason: string; count: number }>()
+    for (const fallback of input.result.fallbacks) {
+      const primary = `${fallback.primary.provider}/${fallback.primary.model}`
+      const reason = fallbackReason(fallback.error)
+      const key = `${fallback.run}:${primary}:${reason}`
+      const existing = grouped.get(key)
+      if (existing) existing.count += 1
+      else grouped.set(key, { run: fallback.run, primary, reason, count: 1 })
+    }
+    lines.push(
+      "",
+      "## Primary Model Fallbacks",
+      "",
+      "| Run | Primary model | Reason | Batches |",
+      "| --- | --- | --- | --- |",
+    )
+    for (const item of grouped.values()) {
+      lines.push(`| ${item.run} | ${item.primary} | ${escapeCell(item.reason)} | ${item.count} |`)
+    }
+  }
+
+  const disagreements = input.result.runs
+    .flatMap((run) => run.report.worstDisagreements.map((item) => ({ run: run.run, item })))
+    .sort((a, b) => {
+      if (b.item.offByTwoCount !== a.item.offByTwoCount) return b.item.offByTwoCount - a.item.offByTwoCount
+      if (b.item.totalAbsError !== a.item.totalAbsError) return b.item.totalAbsError - a.item.totalAbsError
+      return a.item.id.localeCompare(b.item.id)
+    })
+  if (disagreements.length > 0) {
+    lines.push(
+      "",
+      "## Worst Disagreements Across Runs",
+      "",
+      "| Run | ID | Human vs Model Scores | Human Reason | Model Reason |",
+      "| --- | --- | --- | --- | --- |",
+    )
+    for (const { run, item } of disagreements.slice(0, 10)) {
+      const scoreCell = `Human ${item.humanTotal} (${formatScoreMap(item.humanScores)}) vs Model ${item.modelTotal} (${formatScoreMap(item.modelScores)})`
+      lines.push(
+        `| ${run} | ${item.id} | ${escapeCell(scoreCell)} | ${escapeCell(item.humanReason)} | ${escapeCell(item.modelReason)} |`,
+      )
+    }
+  }
+
+  return `${lines.join("\n")}\n`
+}
+
+export interface InjectionPromptItem {  readonly id: string
   readonly style: string
   readonly prompt: string
   readonly context_note: string
@@ -503,6 +783,7 @@ export async function gradeInjectionPrompts(
       modelFactory,
       timeoutMs: options.timeoutMs,
       batchSize: 1,
+      onFallback: options.onFallback,
     })
     const grade = result.prompts[0]
     if (!grade) {

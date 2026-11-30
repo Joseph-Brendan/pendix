@@ -10,6 +10,13 @@ import {
   type LanguageModel,
 } from "ai"
 import { ZodError, type z } from "zod"
+import {
+  classifyProviderError,
+  fallbackWarning,
+  recordFallback,
+  type GraderFallbackEvent,
+  type GraderFallbackReason,
+} from "./fallback-stats.js"
 
 export type GraderModelFactory = (spec: GraderModelSpec) => LanguageModel
 
@@ -222,6 +229,11 @@ async function runOnSingleSpecWithRetry<T>(input: {
       if (error instanceof GraderValidationError) {
         throw error
       }
+      // A quota, rate-limit, billing or authentication error will not improve
+      // on a retry. Throw now so the caller can use the fallback immediately.
+      if (classifyProviderError(error)) {
+        throw error
+      }
       lastError = error
     }
   }
@@ -243,6 +255,7 @@ export async function runStructuredWithFallback<T>(input: {
   readonly schema: z.ZodType<T>
   readonly timeoutMs?: number
   readonly lowReasoning?: boolean
+  readonly onFallback?: (event: GraderFallbackEvent) => void
 }): Promise<StructuredWithFallbackResult<T>> {
   const timeoutMs = input.timeoutMs ?? input.tierConfig.timeoutMs
 
@@ -259,6 +272,28 @@ export async function runStructuredWithFallback<T>(input: {
     })
     return { output, modelUsed: input.tierConfig.primary }
   } catch (primaryFailure) {
+    const fatalType = classifyProviderError(primaryFailure)
+    const reason: GraderFallbackReason =
+      fatalType ??
+      (primaryFailure instanceof GraderValidationError
+        ? "validation"
+        : primaryFailure instanceof GraderError && primaryFailure.code === "TIMEOUT"
+          ? "timeout"
+          : "model")
+    const event: GraderFallbackEvent = {
+      provider: input.tierConfig.primary.provider,
+      model: input.tierConfig.primary.model,
+      fallbackProvider: input.tierConfig.fallback.provider,
+      fallbackModel: input.tierConfig.fallback.model,
+      reason,
+      fatal: Boolean(fatalType),
+    }
+    recordFallback(event)
+    input.onFallback?.(event)
+    if (fatalType && !input.onFallback) {
+      console.warn(fallbackWarning(event))
+    }
+
     // A validation failure after the primary retry is still a model failure:
     // try the fallback once before failing the job. This matches S9.
     const primaryError =

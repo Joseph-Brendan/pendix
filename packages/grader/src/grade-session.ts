@@ -1,6 +1,6 @@
 import type { FileChangeSummary, RecorderRecord, StartRecord, TeachQARecord } from "@pendix/recorder"
 import { getGraderTierConfig, type GraderModelSpec, type GraderTier } from "@pendix/shared/models"
-import { GRADING_BATCH_SIZE, SUBSCRIBER_GRADING_BATCH_SIZE, RUBRIC_CRITERIA, type PromptScores, type SessionNotes, type UnderstandingScore } from "@pendix/shared/rubric"
+import { RUBRIC_CRITERIA, type PromptScores, type SessionNotes, type UnderstandingScore } from "@pendix/shared/rubric"
 import {
   GraderError,
   createDefaultModelFactory,
@@ -8,6 +8,7 @@ import {
   type GraderModelFactory,
 } from "./models.js"
 import { detectGraderInjection } from "./injection.js"
+import type { GraderFallbackEvent } from "./fallback-stats.js"
 import {
   buildBatchPrompt,
   loadGradeInstructions,
@@ -45,6 +46,7 @@ export interface GradeSessionOptions {
   readonly modelFactory?: GraderModelFactory
   readonly timeoutMs?: number
   readonly batchSize?: number
+  readonly onFallback?: (event: GraderFallbackEvent) => void
 }
 
 function normalizeRecords(input: GradeSessionRecordInput): {
@@ -216,10 +218,9 @@ export async function gradeSession(
     throw new GraderError("EMPTY_SESSION", "Session record contains no prompts to grade.")
   }
 
-  const batchSize =
-    options.batchSize ?? (tier === "subscriber" ? SUBSCRIBER_GRADING_BATCH_SIZE : GRADING_BATCH_SIZE)
-  const batches = chunk(prompts, batchSize)
   const tierConfig = getGraderTierConfig(tier, options.env)
+  const batchSize = options.batchSize ?? tierConfig.batchSize
+  const batches = chunk(prompts, batchSize)
   const modelFactory = options.modelFactory ?? createDefaultModelFactory(options.env)
   const system = loadGradeInstructions()
   const lowReasoning = tier === "subscriber"
@@ -251,6 +252,7 @@ export async function gradeSession(
       schema,
       timeoutMs: options.timeoutMs,
       lowReasoning,
+      onFallback: options.onFallback,
     })
 
     modelsUsed.push(modelUsed)
@@ -306,6 +308,7 @@ export async function gradeSession(
         schema,
         timeoutMs: options.timeoutMs,
         lowReasoning,
+        onFallback: options.onFallback,
       })
       const candidate = output.prompts.find((prompt) => prompt.prompt_index === item.prompt_index)
       if (candidate) {

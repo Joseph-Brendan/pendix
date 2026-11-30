@@ -12,7 +12,6 @@ export {
   CriterionScoreSchema,
   GOLDEN_EXACT_MATCH_MIN,
   GOLDEN_OFF_BY_TWO_MAX,
-  GRADING_BATCH_SIZE,
   PromptGradeSchema,
   PromptReasonsSchema,
   PromptScoresSchema,
@@ -58,8 +57,11 @@ export {
 
 export {
   DEFAULT_GRADER_MODELS,
+  GRADER_CREDIT_BATCH_SIZE,
   GRADER_MODEL_ENV_VARS,
   GRADER_RETRY_COUNT,
+  GRADER_SUBSCRIBER_BATCH_SIZE,
+  GRADER_SUBSCRIBER_TIMEOUT_MS,
   GRADER_TIMEOUT_MS,
   getGraderModels,
   getGraderTierConfig,

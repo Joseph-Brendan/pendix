@@ -11,13 +11,16 @@ export interface GraderTierConfig {
   readonly fallback: GraderModelSpec
   readonly retryCount: number
   readonly timeoutMs: number
+  readonly batchSize: number
 }
 
 export type GraderModelsConfig = Readonly<Record<GraderTier, GraderTierConfig>>
 
 export const GRADER_RETRY_COUNT = 1
-export const GRADER_TIMEOUT_MS = 60_000
+export const GRADER_TIMEOUT_MS = 120_000
 export const GRADER_SUBSCRIBER_TIMEOUT_MS = 120_000
+export const GRADER_CREDIT_BATCH_SIZE = 5
+export const GRADER_SUBSCRIBER_BATCH_SIZE = 2
 
 export const GRADER_MODEL_ENV_VARS = {
   credit: {
@@ -36,12 +39,14 @@ export const DEFAULT_GRADER_MODELS: GraderModelsConfig = {
     fallback: { provider: "google", model: "gemini-3.8-flash" },
     retryCount: GRADER_RETRY_COUNT,
     timeoutMs: GRADER_TIMEOUT_MS,
+    batchSize: GRADER_CREDIT_BATCH_SIZE,
   },
   subscriber: {
     primary: { provider: "google", model: "gemini-4-argon" },
     fallback: { provider: "deepseek", model: "deepseek-v4-pro" },
     retryCount: GRADER_RETRY_COUNT,
     timeoutMs: GRADER_SUBSCRIBER_TIMEOUT_MS,
+    batchSize: GRADER_SUBSCRIBER_BATCH_SIZE,
   },
 } as const
 
@@ -76,6 +81,7 @@ export function getGraderTierConfig(
     fallback: resolveModelSpec(defaults.fallback, vars.fallback, env),
     retryCount: defaults.retryCount,
     timeoutMs: defaults.timeoutMs,
+    batchSize: defaults.batchSize,
   }
 }
 

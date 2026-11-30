@@ -2,9 +2,9 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import {
-  formatGoldenReportMarkdown,
   formatInjectionReportMarkdown,
-  gradeGoldenPrompts,
+  formatStableGoldenReportMarkdown,
+  gradeGoldenPromptsStable,
   gradeInjectionPrompts,
   type GoldenPromptItem,
   type InjectionPromptItem,
@@ -54,12 +54,25 @@ function parseRequestedTiers(argv: readonly string[]): GraderTier[] {
   return ["credit", "subscriber"]
 }
 
+function parseRequestedRuns(argv: readonly string[]): number {
+  const runsFlagIdx = argv.indexOf("--runs")
+  if (runsFlagIdx === -1) return 3
+  const raw = argv[runsFlagIdx + 1]
+  const runs = Number(raw)
+  if (!Number.isInteger(runs) || runs < 1) {
+    throw new Error(`Invalid --runs value "${raw ?? ""}". Expected a positive integer.`)
+  }
+  return runs
+}
+
 function isoDateUtc(): string {
   return new Date().toISOString().slice(0, 10)
 }
 
 async function main() {
-  const tiers = parseRequestedTiers(process.argv.slice(2))
+  const argv = process.argv.slice(2)
+  const tiers = parseRequestedTiers(argv)
+  const runs = parseRequestedRuns(argv)
   const fileEnv = loadEnvFile(cloudEnvPath)
   const mergedEnv: Record<string, string | undefined> = {
     ...fileEnv,
@@ -78,16 +91,10 @@ async function main() {
   let allPassed = true
 
   for (const tier of tiers) {
-    console.log(`\nRunning golden check for tier: ${tier}...`)
+    console.log(`\nRunning golden check for tier: ${tier} (${runs} runs, median)...`)
     try {
-      const result = await gradeGoldenPrompts(golden, tier, { env: mergedEnv })
-      const markdown = formatGoldenReportMarkdown({
-        date,
-        tier,
-        modelsUsed: result.modelsUsed,
-        report: result.report,
-        fallbacks: result.fallbacks,
-      })
+      const result = await gradeGoldenPromptsStable(golden, tier, { env: mergedEnv, runs })
+      const markdown = formatStableGoldenReportMarkdown({ date, tier, result })
 
       const reportPath = path.join(reportsDir, `${date}-${tier}.md`)
       writeFileSync(reportPath, markdown, "utf8")

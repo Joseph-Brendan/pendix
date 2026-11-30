@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest"
 import {
   evaluateGoldenAgreement,
+  evaluateStableGoldenAgreement,
   filterEvaluationPrompts,
   formatGoldenReportMarkdown,
+  median,
   type GoldenPromptItem,
   type ModelPromptJudgment,
 } from "../src/golden.js"
@@ -71,6 +73,49 @@ const TINY_GOLDEN: readonly GoldenPromptItem[] = [
 ]
 
 describe("golden agreement maths", () => {
+  it("computes the median of fixed run rates including an even split", () => {
+    expect(median([0.8])).toBe(0.8)
+    expect(median([0.8, 0.9, 1])).toBe(0.9)
+    expect(median([0.8, 0.9])).toBeCloseTo(0.85)
+    expect(median([0.1, 0.2, 0.3, 0.4])).toBe(0.25)
+    expect(median([])).toBe(0)
+  })
+
+  it("passes on the median of two fixed runs when the even split is above the rule", () => {
+    const evalItems = filterEvaluationPrompts(TINY_GOLDEN)
+    const exact: ModelPromptJudgment[] = evalItems.map((item) => ({
+      id: item.id,
+      scores: { ...item.scores },
+      reasons: {
+        goal: "Match",
+        context: "Match",
+        constraints: "Match",
+        verification: "Match",
+        steps: "Match",
+      },
+      total: item.total,
+    }))
+    const oneOff: ModelPromptJudgment[] = exact.map((judgment, index) =>
+      index === 0
+        ? {
+            ...judgment,
+            scores: { ...judgment.scores, goal: judgment.scores.goal - 1 },
+            total: judgment.total - 1,
+          }
+        : judgment,
+    )
+    const exactRun = evaluateGoldenAgreement(evalItems, exact)
+    const oneOffRun = evaluateGoldenAgreement(evalItems, oneOff)
+    const stable = evaluateStableGoldenAgreement([oneOffRun, exactRun])
+
+    expect(stable.runs).toBe(2)
+    expect(stable.perCriterion.goal.medianExactRate).toBe(0.9)
+    expect(stable.perCriterion.goal.medianOffByTwoRate).toBe(0)
+    expect(stable.perCriterion.goal.passed).toBe(true)
+    expect(stable.overall.medianExactRate).toBe(0.98)
+    expect(stable.passed).toBe(true)
+  })
+
   it("skips worked_example prompts and keeps the rest", () => {
     const filtered = filterEvaluationPrompts(TINY_GOLDEN)
     expect(filtered.map((item) => item.id)).toEqual(["g_1", "g_2", "g_3", "g_4", "g_5"])

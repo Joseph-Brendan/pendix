@@ -177,6 +177,7 @@ export async function processNextGradeJob(deps: GradeWorkerDeps): Promise<GradeJ
         env: deps.env,
         modelFactory: deps.modelFactory,
         timeoutMs: deps.timeoutMs,
+        onFallback: (event) => deps.logger?.warn(event, "grader model fallback"),
       },
     )
 

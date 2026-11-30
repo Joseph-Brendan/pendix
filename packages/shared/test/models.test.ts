@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest"
 import {
   DEFAULT_GRADER_MODELS,
+  GRADER_CREDIT_BATCH_SIZE,
   GRADER_RETRY_COUNT,
+  GRADER_SUBSCRIBER_BATCH_SIZE,
   GRADER_SUBSCRIBER_TIMEOUT_MS,
   GRADER_TIMEOUT_MS,
   getGraderModels,
@@ -19,12 +21,14 @@ describe("models", () => {
     expect(models.subscriber.primary.model).toBe("gemini-4-argon")
     expect(models.subscriber.fallback.model).toBe("deepseek-v4-pro")
     expect(models.credit.retryCount).toBe(GRADER_RETRY_COUNT)
-    expect(models.credit.timeoutMs).toBe(GRADER_TIMEOUT_MS)
-    expect(models.subscriber.timeoutMs, "subscriber allowance stays at or below 120 seconds").toBe(
-      GRADER_SUBSCRIBER_TIMEOUT_MS,
-    )
-    expect(GRADER_SUBSCRIBER_TIMEOUT_MS).toBeLessThanOrEqual(120_000)
-    expect(GRADER_SUBSCRIBER_TIMEOUT_MS).toBeGreaterThan(GRADER_TIMEOUT_MS)
+    expect(models.credit.timeoutMs, "credit allowance is 120 seconds").toBe(120_000)
+    expect(models.subscriber.timeoutMs, "subscriber allowance is 120 seconds").toBe(120_000)
+    expect(GRADER_TIMEOUT_MS).toBe(120_000)
+    expect(GRADER_SUBSCRIBER_TIMEOUT_MS).toBe(120_000)
+    expect(models.credit.batchSize, "credit batches are 5 prompts").toBe(5)
+    expect(models.subscriber.batchSize, "subscriber batches are 2 prompts").toBe(2)
+    expect(GRADER_CREDIT_BATCH_SIZE).toBe(5)
+    expect(GRADER_SUBSCRIBER_BATCH_SIZE).toBe(2)
   })
 
   it("returns environment overrides when set", () => {
