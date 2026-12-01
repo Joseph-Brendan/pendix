@@ -489,7 +489,7 @@ describe("groups, seats and instructors", () => {
       body: JSON.stringify({ grade_visibility: "owner_and_member" }),
     })
 
-    const { gradeId } = await seedGradedSession(member.userId, "Review Session")
+    const { sessionId, gradeId } = await seedGradedSession(member.userId, "Review Session")
 
     const queue = await app.request(`/groups/${group.id}/review-queue`, {
       headers: { cookie: instructor.cookie },
@@ -527,5 +527,28 @@ describe("groups, seats and instructors", () => {
     const after = (await testDb.db.select().from(schema.grades).where(eq(schema.grades.id, gradeId)))[0]!
     expect(after.scores).toEqual(before.scores)
     expect(after.total).toBe(before.total)
+
+    const learnerView = await app.request(`/sessions/${sessionId}`, { headers: { cookie: member.cookie } })
+    expect(learnerView.status).toBe(200)
+    const learnerBody = (await learnerView.json()) as {
+      session: { score: number | null }
+      prompts: readonly {
+        scores: { context: number }
+        total: number
+        original_total: number
+        correction: { feedback: string; reviewer_name: string } | null
+      }[]
+    }
+    expect(learnerBody.prompts[0]?.scores.context).toBe(2)
+    expect(learnerBody.prompts[0]?.total).toBe(8)
+    expect(learnerBody.prompts[0]?.original_total).toBe(7)
+    expect(learnerBody.prompts[0]?.correction?.feedback).toContain("Context is enough")
+    expect(learnerBody.prompts[0]?.correction?.reviewer_name).toContain("review-instructor")
+    expect(learnerBody.session.score).toBe(8)
+
+    const learnerList = await app.request("/sessions", { headers: { cookie: member.cookie } })
+    expect(learnerList.status).toBe(200)
+    const listBody = (await learnerList.json()) as { sessions: readonly { id: string; score: number | null }[] }
+    expect(listBody.sessions.find((session) => session.id === sessionId)?.score).toBe(8)
   })
 })

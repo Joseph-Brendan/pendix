@@ -188,6 +188,23 @@ export function SessionDetailPage() {
                   </CardHeader>
 
                   <CardContent className="flex flex-col gap-4">
+                    {prompt.correction ? (
+                      <div className="rounded-pendix border border-line bg-orange-tint p-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-sm font-semibold text-ink">
+                            Reviewed by {prompt.correction.reviewer_name}
+                          </span>
+                          <Badge variant="score">
+                            {prompt.original_total}/10 to {prompt.correction.total}/10
+                          </Badge>
+                        </div>
+                        <p className="mt-2 text-sm text-ink">{prompt.correction.feedback}</p>
+                        <p className="mt-2 text-xs text-muted">
+                          Reviewed on {prompt.correction.created_at.slice(0, 10)}. The original grade is kept.
+                        </p>
+                      </div>
+                    ) : null}
+
                     <div className="grid gap-2 sm:grid-cols-5">
                       {RUBRIC_CRITERIA.map((criterion) => (
                         <div

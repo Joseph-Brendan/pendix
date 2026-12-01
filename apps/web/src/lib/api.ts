@@ -147,6 +147,14 @@ export interface SessionDetailPrompt {
   readonly scores: PromptScores
   readonly reasons: PromptReasons
   readonly total: number
+  readonly original_scores: PromptScores
+  readonly original_total: number
+  readonly correction: {
+    readonly feedback: string
+    readonly reviewer_name: string
+    readonly created_at: string
+    readonly total: number
+  } | null
   readonly improved_prompt: string
   readonly confidence: number
   readonly model_used: string

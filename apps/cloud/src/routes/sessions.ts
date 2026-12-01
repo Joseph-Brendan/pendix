@@ -1,6 +1,6 @@
 import { MAX_RECORD_BYTES, redactSession, redactText, type RecorderRecord } from "@pendix/recorder"
 import { CONSENT_VERSION, CREDIT_COSTS } from "@pendix/shared/plans"
-import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm"
+import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm"
 import { Hono } from "hono"
 import { z } from "zod"
 import type { CloudAuth } from "../auth.js"
@@ -9,6 +9,7 @@ import type { CloudDatabase } from "../db/index.js"
 import { schema } from "../db/schema.js"
 import { getEntitlements } from "../entitlements.js"
 import { AppError } from "../errors.js"
+import { getLatestCorrections } from "../grade-corrections.js"
 import { resolveGradeAccess } from "../groups.js"
 import { GRADE_SESSION_JOB_KIND } from "../jobs/grade-worker.js"
 import { enqueueJob } from "../jobs/queue.js"
@@ -385,24 +386,40 @@ export function createSessionsRoutes(deps: SessionsRoutesDeps) {
     }
 
     const sessionIds = rows.map((row) => row.id)
-    const gradeAverages = await deps.db
-      .select({
-        session_id: schema.grades.session_id,
-        avg_total: sql<number>`round(avg(${schema.grades.total})::numeric, 1)::float8`,
-      })
-      .from(schema.grades)
-      .where(inArray(schema.grades.session_id, sessionIds))
-      .groupBy(schema.grades.session_id)
-
-    const understandingRows = await deps.db
-      .select({
-        session_id: schema.understandingScores.session_id,
-        score: schema.understandingScores.score,
-      })
-      .from(schema.understandingScores)
-      .where(inArray(schema.understandingScores.session_id, sessionIds))
-
-    const scoreBySession = new Map(gradeAverages.map((row) => [row.session_id, row.avg_total]))
+    const [gradeRows, understandingRows] = await Promise.all([
+      deps.db
+        .select({
+          id: schema.grades.id,
+          session_id: schema.grades.session_id,
+          total: schema.grades.total,
+        })
+        .from(schema.grades)
+        .where(inArray(schema.grades.session_id, sessionIds)),
+      deps.db
+        .select({
+          session_id: schema.understandingScores.session_id,
+          score: schema.understandingScores.score,
+        })
+        .from(schema.understandingScores)
+        .where(inArray(schema.understandingScores.session_id, sessionIds)),
+    ])
+    const latestCorrections = await getLatestCorrections(
+      deps.db,
+      gradeRows.map((row) => row.id),
+    )
+    const totalsBySession = new Map<string, number[]>()
+    for (const grade of gradeRows) {
+      const effectiveTotal = latestCorrections.get(grade.id)?.total ?? grade.total
+      const list = totalsBySession.get(grade.session_id) ?? []
+      list.push(effectiveTotal)
+      totalsBySession.set(grade.session_id, list)
+    }
+    const scoreBySession = new Map(
+      [...totalsBySession].map(([sessionId, totals]) => [
+        sessionId,
+        Math.round((totals.reduce((sum, value) => sum + value, 0) / totals.length) * 10) / 10,
+      ]),
+    )
     const understandingBySession = new Map(understandingRows.map((row) => [row.session_id, row.score]))
 
     return c.json({
@@ -447,6 +464,7 @@ export function createSessionsRoutes(deps: SessionsRoutesDeps) {
     ])
 
     const gradeIds = gradeRows.map((g) => g.id)
+    const latestCorrections = await getLatestCorrections(deps.db, gradeIds)
     const disputedSet = new Set<string>()
     if (gradeIds.length > 0) {
       const disputeRows = await deps.db
@@ -470,9 +488,20 @@ export function createSessionsRoutes(deps: SessionsRoutesDeps) {
         : []
     const promptTexts = records.filter((r) => r.type === "prompt").map((r) => r.text)
 
+    const effectiveGrades = gradeRows.map((grade) => {
+      const correction = latestCorrections.get(grade.id)
+      return {
+        grade,
+        correction,
+        scores: correction ? correction.scores : grade.scores,
+        total: correction ? correction.total : grade.total,
+      }
+    })
     const avgScore =
-      gradeRows.length > 0
-        ? Math.round((gradeRows.reduce((sum, g) => sum + g.total, 0) / gradeRows.length) * 10) / 10
+      effectiveGrades.length > 0
+        ? Math.round(
+            (effectiveGrades.reduce((sum, item) => sum + item.total, 0) / effectiveGrades.length) * 10,
+          ) / 10
         : null
 
     return c.json({
@@ -482,17 +511,27 @@ export function createSessionsRoutes(deps: SessionsRoutesDeps) {
         understanding_score: understandingRow?.score ?? null,
         report_emailed: sessionRow.report_emailed_at !== null,
       },
-      prompts: gradeRows.map((g) => ({
-        id: g.id,
-        prompt_index: g.prompt_index,
-        text: promptTexts[g.prompt_index] ?? `Prompt ${g.prompt_index + 1}`,
-        scores: g.scores,
-        reasons: g.reasons,
-        total: g.total,
-        improved_prompt: g.improved_prompt,
-        confidence: g.confidence,
-        model_used: g.model_used,
-        disputed: disputedSet.has(g.id),
+      prompts: effectiveGrades.map(({ grade, correction, scores, total }) => ({
+        id: grade.id,
+        prompt_index: grade.prompt_index,
+        text: promptTexts[grade.prompt_index] ?? `Prompt ${grade.prompt_index + 1}`,
+        scores,
+        reasons: grade.reasons,
+        total,
+        original_scores: grade.scores,
+        original_total: grade.total,
+        correction: correction
+          ? {
+              feedback: correction.feedback,
+              reviewer_name: correction.reviewer_name,
+              created_at: correction.created_at.toISOString(),
+              total: correction.total,
+            }
+          : null,
+        improved_prompt: grade.improved_prompt,
+        confidence: grade.confidence,
+        model_used: grade.model_used,
+        disputed: disputedSet.has(grade.id),
       })),
       understanding: understandingRow
         ? {

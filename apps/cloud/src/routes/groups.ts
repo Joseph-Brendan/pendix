@@ -26,6 +26,7 @@ import type { FlutterwaveClient } from "../billing/flutterwave.js"
 import type { CloudDatabase } from "../db/index.js"
 import { schema } from "../db/schema.js"
 import { AppError } from "../errors.js"
+import { getLatestCorrections } from "../grade-corrections.js"
 import {
   getActiveGroupSubscription,
   getActiveMembership,
@@ -749,6 +750,10 @@ export function createGroupsRoutes(deps: GroupsRoutesDeps) {
             .where(inArray(schema.sessionRecords.session_id, sessionIds)),
         ])
       : [[], []]
+    const latestCorrections = await getLatestCorrections(
+      deps.db,
+      gradeRows.map((grade) => grade.id),
+    )
     const recordBySession = new Map(recordRows.map((row) => [row.session_id, row.redacted_json]))
     const gradesBySession = new Map<string, typeof gradeRows>()
     for (const grade of gradeRows) {
@@ -766,9 +771,18 @@ export function createGroupsRoutes(deps: GroupsRoutesDeps) {
       },
       sessions: sessionRows.map((session) => {
         const grades = gradesBySession.get(session.id) ?? []
+        const effective = grades.map((grade) => {
+          const correction = latestCorrections.get(grade.id)
+          return {
+            grade,
+            correction,
+            scores: correction ? correction.scores : grade.scores,
+            total: correction ? correction.total : grade.total,
+          }
+        })
         const score =
-          grades.length > 0
-            ? Math.round((grades.reduce((sum, grade) => sum + grade.total, 0) / grades.length) * 10) / 10
+          effective.length > 0
+            ? Math.round((effective.reduce((sum, item) => sum + item.total, 0) / effective.length) * 10) / 10
             : null
         return {
           id: session.id,
@@ -776,13 +790,23 @@ export function createGroupsRoutes(deps: GroupsRoutesDeps) {
           created_at: session.created_at.toISOString(),
           graded_at: session.graded_at ? session.graded_at.toISOString() : null,
           score,
-          prompts: grades.map((grade) => ({
+          prompts: effective.map(({ grade, correction, scores, total }) => ({
             id: grade.id,
             prompt_index: grade.prompt_index,
             text: extractPromptText(recordBySession.get(session.id), grade.prompt_index),
-            scores: grade.scores,
+            scores,
             reasons: grade.reasons,
-            total: grade.total,
+            total,
+            original_scores: grade.scores,
+            original_total: grade.total,
+            correction: correction
+              ? {
+                  feedback: correction.feedback,
+                  reviewer_name: correction.reviewer_name,
+                  created_at: correction.created_at.toISOString(),
+                  total: correction.total,
+                }
+              : null,
             improved_prompt: grade.improved_prompt,
             confidence: grade.confidence,
             model_used: grade.model_used,
