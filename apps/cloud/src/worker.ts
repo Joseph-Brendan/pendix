@@ -42,6 +42,7 @@ async function main() {
           webUrl: env.WEB_URL,
           apiUrl: env.API_URL,
           flutterwave,
+          payoutEncryptionKey: env.PAYOUT_ENCRYPTION_KEY,
           logger,
           env: graderEnv,
           ngnPricesJson: env.NGN_PRICES_JSON,

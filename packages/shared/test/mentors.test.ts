@@ -15,8 +15,9 @@ describe("mentor shared lists", () => {
   })
 
   it("looks up a Flutterwave payout country", () => {
-    expect(mentorCountryByCode("ng")).toMatchObject({ code: "NG", name: "Nigeria" })
+    expect(mentorCountryByCode("ng")).toMatchObject({ code: "NG", name: "Nigeria", currency: "NGN" })
     expect(mentorCountryByCode("US")).toBeUndefined()
+    expect(MENTOR_COUNTRIES.every((country) => /^[A-Z]{3}$/.test(country.currency))).toBe(true)
   })
 
   it("lists every mentor status", () => {

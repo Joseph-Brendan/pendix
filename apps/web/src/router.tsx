@@ -6,6 +6,7 @@ import { BillingPage } from "./pages/BillingPage.js"
 import { CallsPage } from "./pages/CallsPage.js"
 import { DesignPage } from "./pages/DesignPage.js"
 import { DeviceVerifyPage } from "./pages/DeviceVerifyPage.js"
+import { EarningsPage } from "./pages/EarningsPage.js"
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage.js"
 import { GroupJoinPage, GroupsPage } from "./pages/GroupsPage.js"
 import { GuardianApprovalPage } from "./pages/GuardianApprovalPage.js"
@@ -188,6 +189,12 @@ const callsRoute = createRoute({
   component: CallsPage,
 })
 
+const earningsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/earnings",
+  component: EarningsPage,
+})
+
 const designRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/design",
@@ -216,6 +223,7 @@ const childRoutes = [
   mentorSpotChecksRoute,
   messagesRoute,
   callsRoute,
+  earningsRoute,
   adminRoute,
   ...(import.meta.env.DEV ? [designRoute] : []),
 ]

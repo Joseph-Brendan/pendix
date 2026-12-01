@@ -3,6 +3,7 @@ import type { MentorStatus } from "./types.js"
 export interface MentorCountry {
   readonly code: string
   readonly name: string
+  readonly currency: string
 }
 
 export interface MentorOption {
@@ -10,35 +11,20 @@ export interface MentorOption {
   readonly label: string
 }
 
+// Flutterwave bank payout currencies and countries, checked 2026-12-01.
 export const MENTOR_COUNTRIES: readonly MentorCountry[] = [
-  { code: "NG", name: "Nigeria" },
-  { code: "GH", name: "Ghana" },
-  { code: "KE", name: "Kenya" },
-  { code: "ZA", name: "South Africa" },
-  { code: "UG", name: "Uganda" },
-  { code: "TZ", name: "Tanzania" },
-  { code: "RW", name: "Rwanda" },
-  { code: "ZM", name: "Zambia" },
-  { code: "CM", name: "Cameroon" },
-  { code: "CI", name: "Cote d'Ivoire" },
-  { code: "SN", name: "Senegal" },
-  { code: "BJ", name: "Benin" },
-  { code: "TG", name: "Togo" },
-  { code: "ML", name: "Mali" },
-  { code: "BF", name: "Burkina Faso" },
-  { code: "NE", name: "Niger" },
-  { code: "GN", name: "Guinea" },
-  { code: "SL", name: "Sierra Leone" },
-  { code: "LR", name: "Liberia" },
-  { code: "GM", name: "Gambia" },
-  { code: "MW", name: "Malawi" },
-  { code: "MZ", name: "Mozambique" },
-  { code: "ZW", name: "Zimbabwe" },
-  { code: "BW", name: "Botswana" },
-  { code: "NA", name: "Namibia" },
-  { code: "LS", name: "Lesotho" },
-  { code: "SZ", name: "Eswatini" },
-  { code: "MU", name: "Mauritius" },
+  { code: "NG", name: "Nigeria", currency: "NGN" },
+  { code: "GH", name: "Ghana", currency: "GHS" },
+  { code: "KE", name: "Kenya", currency: "KES" },
+  { code: "ZA", name: "South Africa", currency: "ZAR" },
+  { code: "UG", name: "Uganda", currency: "UGX" },
+  { code: "TZ", name: "Tanzania", currency: "TZS" },
+  { code: "ZM", name: "Zambia", currency: "ZMW" },
+  { code: "CM", name: "Cameroon", currency: "XAF" },
+  { code: "CI", name: "Cote d'Ivoire", currency: "XOF" },
+  { code: "SN", name: "Senegal", currency: "XOF" },
+  { code: "SL", name: "Sierra Leone", currency: "SLL" },
+  { code: "MW", name: "Malawi", currency: "MWK" },
 ] as const
 
 export const MENTOR_LANGUAGES: readonly MentorOption[] = [
@@ -108,6 +94,8 @@ export const MENTOR_RETAKE_DAYS = 14
 export const MENTOR_TEST_PROMPT_COUNT = 20
 export const MENTOR_TERMS_VERSION = "2026-01"
 export const MENTOR_MAX_ID_BYTES = 5 * 1024 * 1024
+export const MENTOR_MONTHLY_EARNING_CENTS = 1000
+export const MENTOR_MISSED_REVIEW_DEDUCTION_CENTS = 250
 export const MENTOR_ID_CONTENT_TYPES = [
   "application/pdf",
   "image/jpeg",

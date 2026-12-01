@@ -52,6 +52,7 @@ const cloudApp = createApp({
   webUrl: WEB_URL,
   flutterwave,
   flwWebhookHash: "e2e-test-webhook-hash",
+  payoutEncryptionKey: "e2e-payout-encryption-key-32-bytes",
   modelFactory: (spec) => fakeModel.asLanguageModel(spec),
   rateLimit: {
     ipMax: 1000,

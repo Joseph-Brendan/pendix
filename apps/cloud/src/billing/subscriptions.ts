@@ -1470,7 +1470,8 @@ export async function refundPaymentAsAdmin(deps: {
           .set({ refund_flagged_at: nowDate })
           .where(eq(schema.matches.learner_user_id, payment.user_id))
 
-        // Insert-only earnings_ledger reversal if positive earnings were already recorded for these matches.
+        // Insert-only earnings_ledger reversal if any earnings or missed review deductions
+        // were already recorded for these matches.
         for (const match of learnerMatches) {
           const earnings = await tx
             .select()
@@ -1478,13 +1479,17 @@ export async function refundPaymentAsAdmin(deps: {
             .where(
               and(
                 eq(schema.earningsLedger.mentor_user_id, match.mentor_user_id),
-                eq(schema.earningsLedger.reference_id, match.id),
+                or(
+                  eq(schema.earningsLedger.match_id, match.id),
+                  eq(schema.earningsLedger.reference_id, match.id),
+                ),
               ),
             )
           const net = earnings.reduce((sum, row) => sum + row.delta_cents, 0)
-          if (net > 0) {
+          if (net !== 0) {
             await tx.insert(schema.earningsLedger).values({
               mentor_user_id: match.mentor_user_id,
+              match_id: match.id,
               delta_cents: -net,
               reason: "refund_excluded",
               reference_id: match.id,

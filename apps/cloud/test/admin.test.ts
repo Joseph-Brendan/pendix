@@ -141,6 +141,8 @@ describe("admin console and mentor pipeline", () => {
       [`/admin/mentor-applications/${applicationId}/teen-badge`, { method: "POST", body: "{}" }],
       [`/admin/mentor-applications/${applicationId}/status`, { method: "PATCH", body: "{}" }],
       ["/admin/flags", { method: "GET" }],
+      ["/admin/payout-runs", { method: "GET" }],
+      [`/admin/payout-runs/${crypto.randomUUID()}/approve`, { method: "POST", body: "{}" }],
       [`/admin/users?email=${encodeURIComponent(applicant.email)}`, { method: "GET" }],
       [`/admin/users/${applicant.userId}/credits`, { method: "POST", body: "{}" }],
       [`/admin/users/${applicant.userId}/dob`, { method: "POST", body: "{}" }],

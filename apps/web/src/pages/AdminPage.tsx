@@ -13,6 +13,7 @@ import {
   type AdminFlagsResponse,
   type AdminMentorDetail,
   type AdminMentorListItem,
+  type AdminPayoutRun,
   type AdminUserSummary,
   type MeResponse,
 } from "../lib/api.js"
@@ -106,6 +107,7 @@ export function AdminPage() {
           defaultValue="mentors"
           items={[
             { value: "mentors", label: "Mentors", content: <MentorPipelinePanel /> },
+            { value: "payouts", label: "Payouts", content: <PayoutsPanel /> },
             { value: "flags", label: "Flags", content: <FlagsPanel /> },
             { value: "users", label: "Users", content: <UsersPanel /> },
           ]}
@@ -574,6 +576,99 @@ function IdDocumentViewer({
     <a href={objectUrl} target="_blank" rel="noreferrer" className="text-sm font-medium text-ink underline">
       Open ID document
     </a>
+  )
+}
+
+function PayoutsPanel() {
+  const queryClient = useQueryClient()
+  const { showToast } = useToast()
+  const runsQuery = useQuery({
+    queryKey: ["admin-payout-runs"],
+    queryFn: () => apiFetch<{ runs: readonly AdminPayoutRun[] }>("/admin/payout-runs"),
+  })
+  const approveMutation = useMutation({
+    mutationFn: (runId: string) =>
+      apiFetch(`/admin/payout-runs/${encodeURIComponent(runId)}/approve`, { method: "POST" }),
+    onSuccess: async () => {
+      showToast({
+        title: "Payout run approved",
+        description: "Flutterwave transfers were sent once for each mentor.",
+      })
+      await queryClient.invalidateQueries({ queryKey: ["admin-payout-runs"] })
+      await queryClient.invalidateQueries({ queryKey: ["admin-flags"] })
+    },
+    onError: (error) => {
+      const message = error instanceof ApiClientError ? error.message : "Could not approve the payout run."
+      showToast({ title: "Could not approve payout run", description: message })
+    },
+  })
+
+  if (runsQuery.isLoading) return <Skeleton className="h-64 w-full" />
+  if (!runsQuery.data) return <p className="text-sm text-ink">Could not load payout runs.</p>
+  if (runsQuery.data.runs.length === 0) {
+    return <p className="text-sm text-muted">No payout runs yet.</p>
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      {runsQuery.data.runs.map((run) => (
+        <Card key={run.id}>
+          <CardHeader>
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <CardTitle className="text-base">Payout run {run.period_key}</CardTitle>
+                <CardDescription>
+                  Prepared {shortDate(run.prepared_at)} · approved {shortDate(run.approved_at)}
+                </CardDescription>
+              </div>
+              <Badge variant={run.status === "approved" ? "score" : "neutral"}>{run.status}</Badge>
+            </div>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3">
+            {run.payouts.length === 0 ? (
+              <p className="text-sm text-muted">No mentors with a positive payout.</p>
+            ) : (
+              run.payouts.map((payout) => (
+                <div key={payout.id} className="rounded-pendix border border-line bg-off-white p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p className="text-sm font-medium text-ink">
+                        {payout.display_name ?? payout.mentor_user_id} ·{" "}
+                        {formatMoney(payout.amount_cents, payout.currency)}
+                      </p>
+                      <p className="text-xs text-muted">
+                        Gross {formatMoney(payout.gross_cents, payout.currency)} · deductions{" "}
+                        {formatMoney(payout.deductions_cents, payout.currency)} · rollover{" "}
+                        {formatMoney(payout.rollover_cents, payout.currency)}
+                      </p>
+                      <p className="text-xs text-muted">
+                        {payout.bank_name} · {payout.account_name} · {payout.account_number_masked} ·{" "}
+                        {payout.bank_country}
+                      </p>
+                    </div>
+                    <Badge variant={payout.status === "paid" ? "score" : "neutral"}>{payout.status}</Badge>
+                  </div>
+                  {payout.failure_reason ? (
+                    <p className="mt-1 text-xs text-ink">Failed: {payout.failure_reason}</p>
+                  ) : null}
+                </div>
+              ))
+            )}
+            {run.status === "prepared" ? (
+              <div>
+                <Button
+                  variant="accent"
+                  onClick={() => approveMutation.mutate(run.id)}
+                  disabled={approveMutation.isPending}
+                >
+                  {approveMutation.isPending ? "Approving..." : "Approve and send"}
+                </Button>
+              </div>
+            ) : null}
+          </CardContent>
+        </Card>
+      ))}
+    </div>
   )
 }
 

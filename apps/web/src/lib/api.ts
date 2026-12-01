@@ -519,14 +519,94 @@ export interface AdminFlagsResponse {
   }[]
   readonly payout_runs: readonly {
     readonly id: string
+    readonly mentor_user_id: string
     readonly email: string
     readonly display_name: string
+    readonly period_key: string
+    readonly gross_cents: number
+    readonly deductions_cents: number
+    readonly rollover_cents: number
     readonly amount_cents: number
     readonly currency: string
     readonly status: string
     readonly reference: string
+    readonly account_name: string
+    readonly bank_name: string
+    readonly bank_country: string
+    readonly account_number_masked: string
+    readonly transfer_id: string | null
+    readonly failure_reason: string | null
     readonly created_at: string
   }[]
+}
+
+export interface MentorPayoutDetails {
+  readonly country: string
+  readonly currency: string
+  readonly bank_code: string
+  readonly bank_name: string
+  readonly account_name: string
+  readonly account_number_masked: string
+  readonly resolved: boolean
+}
+
+export interface MentorBank {
+  readonly id: string
+  readonly code: string
+  readonly name: string
+}
+
+export interface MentorPayout {
+  readonly id: string
+  readonly period_key: string
+  readonly amount_cents: number
+  readonly currency: string
+  readonly status: string
+  readonly reference: string
+  readonly paid_at: string | null
+  readonly created_at: string
+}
+
+export interface MentorEarningsOverview {
+  readonly this_month: {
+    readonly gross_cents: number
+    readonly deductions_cents: number
+    readonly net_cents: number
+  }
+  readonly payout_details: MentorPayoutDetails | null
+  readonly past_payouts: readonly MentorPayout[]
+}
+
+export interface AdminPayoutEntry {
+  readonly id: string
+  readonly mentor_user_id: string
+  readonly email: string | null
+  readonly display_name: string | null
+  readonly gross_cents: number
+  readonly deductions_cents: number
+  readonly rollover_cents: number
+  readonly amount_cents: number
+  readonly currency: string
+  readonly status: string
+  readonly reference: string
+  readonly account_name: string
+  readonly bank_name: string
+  readonly bank_country: string
+  readonly account_number_masked: string
+  readonly transfer_id: string | null
+  readonly failure_reason: string | null
+  readonly paid_at: string | null
+  readonly created_at: string
+}
+
+export interface AdminPayoutRun {
+  readonly id: string
+  readonly period_key: string
+  readonly status: string
+  readonly prepared_at: string
+  readonly approved_at: string | null
+  readonly sent_at: string | null
+  readonly payouts: readonly AdminPayoutEntry[]
 }
 
 export interface MentorReviewSummary {
@@ -702,8 +782,9 @@ export interface AdminUserSummary {
 
 export function formatMoney(cents: number, currency = "USD"): string {
   const major = cents / 100
-  if (currency.toUpperCase() === "NGN") {
-    return `NGN ${major.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`
+  const code = currency.toUpperCase()
+  if (code === "USD") {
+    return `$${major % 1 === 0 ? major.toFixed(0) : major.toFixed(2)}`
   }
-  return `$${major % 1 === 0 ? major.toFixed(0) : major.toFixed(2)}`
+  return `${code} ${major.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`
 }

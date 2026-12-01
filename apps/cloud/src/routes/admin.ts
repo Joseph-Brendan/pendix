@@ -3,11 +3,14 @@ import { Hono } from "hono"
 import { z } from "zod"
 import type { CloudAuth } from "../auth.js"
 import { writeAuditLog } from "../audit.js"
+import type { FlutterwaveClient } from "../billing/flutterwave.js"
 import { getCreditBalance, insertCreditEntry } from "../credits.js"
 import type { CloudDatabase } from "../db/index.js"
 import { schema } from "../db/schema.js"
 import { getEntitlements } from "../entitlements.js"
 import { AppError } from "../errors.js"
+import type { Mailer } from "../mailer.js"
+import { approvePayoutRun, listPayoutRunsForAdmin } from "../mentor-earnings.js"
 import { requireAuth, type AuthVariables } from "../middleware/auth.js"
 
 const CreditGrantSchema = z.object({
@@ -18,6 +21,10 @@ const CreditGrantSchema = z.object({
 export interface AdminRoutesDeps {
   readonly auth: CloudAuth
   readonly db: CloudDatabase
+  readonly flutterwave: FlutterwaveClient
+  readonly mailer?: Mailer
+  readonly payoutEncryptionKey: string
+  readonly webUrl: string
   readonly now: () => number
 }
 
@@ -180,7 +187,7 @@ export function createAdminRoutes(deps: AdminRoutesDeps) {
         })
         .from(schema.payouts)
         .innerJoin(schema.users, eq(schema.payouts.mentor_user_id, schema.users.id))
-        .where(inArray(schema.payouts.status, ["pending", "approved", "failed"]))
+        .where(inArray(schema.payouts.status, ["pending", "approved", "processing", "failed"]))
         .orderBy(desc(schema.payouts.created_at))
         .limit(50),
     ])
@@ -257,11 +264,105 @@ export function createAdminRoutes(deps: AdminRoutesDeps) {
         mentor_user_id: row.payout.mentor_user_id,
         email: row.email,
         display_name: row.display_name,
+        period_key: row.payout.period_key,
+        gross_cents: row.payout.gross_cents,
+        deductions_cents: row.payout.deductions_cents,
+        rollover_cents: row.payout.rollover_cents,
         amount_cents: row.payout.amount_cents,
         currency: row.payout.currency,
         status: row.payout.status,
         reference: row.payout.reference,
+        account_name: row.payout.account_name,
+        bank_name: row.payout.bank_name,
+        bank_country: row.payout.bank_country,
+        account_number_masked: row.payout.account_number_masked,
+        transfer_id: row.payout.transfer_id,
+        failure_reason: row.payout.failure_reason,
         created_at: row.payout.created_at.toISOString(),
+      })),
+    })
+  })
+
+  router.get("/admin/payout-runs", authMiddleware, async (c) => {
+    const admin = c.get("user")!
+    requireAdmin(admin)
+    const runs = await listPayoutRunsForAdmin(deps.db)
+    const mentorIds = [...new Set(runs.flatMap((run) => run.payouts.map((payout) => payout.mentor_user_id)))]
+    const mentors = mentorIds.length
+      ? await deps.db
+          .select({ id: schema.users.id, email: schema.users.email, display_name: schema.users.display_name })
+          .from(schema.users)
+          .where(inArray(schema.users.id, mentorIds))
+      : []
+    const mentorById = new Map(mentors.map((mentor) => [mentor.id, mentor]))
+    return c.json({
+      runs: runs.map(({ run, payouts }) => ({
+        id: run.id,
+        period_key: run.period_key,
+        status: run.status,
+        prepared_at: run.prepared_at.toISOString(),
+        approved_at: run.approved_at ? run.approved_at.toISOString() : null,
+        sent_at: run.sent_at ? run.sent_at.toISOString() : null,
+        payouts: payouts.map((payout) => {
+          const mentor = mentorById.get(payout.mentor_user_id)
+          return {
+            id: payout.id,
+            mentor_user_id: payout.mentor_user_id,
+            email: mentor?.email ?? null,
+            display_name: mentor?.display_name ?? null,
+            gross_cents: payout.gross_cents,
+            deductions_cents: payout.deductions_cents,
+            rollover_cents: payout.rollover_cents,
+            amount_cents: payout.amount_cents,
+            currency: payout.currency,
+            status: payout.status,
+            reference: payout.reference,
+            account_name: payout.account_name,
+            bank_name: payout.bank_name,
+            bank_country: payout.bank_country,
+            account_number_masked: payout.account_number_masked,
+            transfer_id: payout.transfer_id,
+            failure_reason: payout.failure_reason,
+            paid_at: payout.paid_at ? payout.paid_at.toISOString() : null,
+            created_at: payout.created_at.toISOString(),
+          }
+        }),
+      })),
+    })
+  })
+
+  router.post("/admin/payout-runs/:id/approve", authMiddleware, async (c) => {
+    const admin = c.get("user")!
+    requireAdmin(admin)
+    const runId = z.string().uuid().parse(c.req.param("id"))
+    const result = await approvePayoutRun({
+      db: deps.db,
+      runId,
+      adminUserId: admin.id,
+      flutterwave: deps.flutterwave,
+      mailer: deps.mailer,
+      payoutEncryptionKey: deps.payoutEncryptionKey,
+      webUrl: deps.webUrl,
+      now: deps.now,
+    })
+    return c.json({
+      run: {
+        id: result.run.id,
+        period_key: result.run.period_key,
+        status: result.run.status,
+        approved_at: result.run.approved_at ? result.run.approved_at.toISOString() : null,
+        sent_at: result.run.sent_at ? result.run.sent_at.toISOString() : null,
+      },
+      sent: result.sent,
+      payouts: result.payouts.map((payout) => ({
+        id: payout.id,
+        mentor_user_id: payout.mentor_user_id,
+        amount_cents: payout.amount_cents,
+        currency: payout.currency,
+        status: payout.status,
+        reference: payout.reference,
+        transfer_id: payout.transfer_id,
+        failure_reason: payout.failure_reason,
       })),
     })
   })

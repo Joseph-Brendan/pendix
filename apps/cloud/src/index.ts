@@ -27,6 +27,7 @@ const app = createApp({
   googleClientSecret: env.GOOGLE_CLIENT_SECRET || undefined,
   flwSecretKey: env.FLW_SECRET_KEY,
   flwWebhookHash: env.FLW_WEBHOOK_HASH,
+  payoutEncryptionKey: env.PAYOUT_ENCRYPTION_KEY,
   ngnPricesJson: env.NGN_PRICES_JSON,
   rateLimit: {
     ipMax: env.RATE_LIMIT_IP_MAX,

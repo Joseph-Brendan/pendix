@@ -28,6 +28,7 @@ import { createMentorRoutes } from "./routes/mentors.js"
 import { createMatchingRoutes } from "./routes/matching.js"
 import { createMeRoutes } from "./routes/me.js"
 import { createMentorReviewRoutes } from "./routes/mentor-reviews.js"
+import { createMentorEarningsRoutes } from "./routes/mentor-earnings.js"
 import { createMessageRoutes } from "./routes/messages.js"
 import { createSessionsRoutes } from "./routes/sessions.js"
 import { resolveAuthSecret } from "./secrets.js"
@@ -47,6 +48,7 @@ export interface CreateAppOptions {
   readonly googleClientSecret?: string
   readonly flwSecretKey?: string
   readonly flwWebhookHash?: string
+  readonly payoutEncryptionKey?: string
   readonly ngnPricesJson?: string
   readonly flutterwave?: FlutterwaveClient
   readonly modelFactory?: GraderModelFactory
@@ -142,6 +144,8 @@ export function createApp(options: CreateAppOptions = {}) {
         secretKey: options.flwSecretKey ?? process.env.FLW_SECRET_KEY ?? "",
       })
     const flwWebhookHash = options.flwWebhookHash ?? process.env.FLW_WEBHOOK_HASH ?? ""
+    const payoutEncryptionKey =
+      options.payoutEncryptionKey ?? process.env.PAYOUT_ENCRYPTION_KEY ?? ""
     const ngnPricesJson = options.ngnPricesJson ?? process.env.NGN_PRICES_JSON
 
     app.route("/", createAuthRoutes({ auth, db: options.db, mailer, authSecret, webUrl, now }))
@@ -150,6 +154,16 @@ export function createApp(options: CreateAppOptions = {}) {
     app.route("/", createMeRoutes({ auth, db: options.db, now, flutterwave }))
     app.route("/", createMatchingRoutes({ auth, db: options.db, now }))
     app.route("/", createMentorReviewRoutes({ auth, db: options.db, mailer, now }))
+    app.route(
+      "/",
+      createMentorEarningsRoutes({
+        auth,
+        db: options.db,
+        flutterwave,
+        payoutEncryptionKey,
+        now,
+      }),
+    )
     app.route("/", createMessageRoutes({ auth, db: options.db, now }))
     app.route(
       "/",
@@ -173,7 +187,15 @@ export function createApp(options: CreateAppOptions = {}) {
         now,
       }),
     )
-    app.route("/", createAdminRoutes({ auth, db: options.db, now }))
+    app.route("/", createAdminRoutes({
+      auth,
+      db: options.db,
+      flutterwave,
+      mailer,
+      payoutEncryptionKey,
+      webUrl,
+      now,
+    }))
     app.route("/", createSessionsRoutes({ auth, db: options.db, now }))
     app.route(
       "/",

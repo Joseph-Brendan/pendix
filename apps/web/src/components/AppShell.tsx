@@ -8,6 +8,7 @@ const NAV_ITEMS = [
   { to: "/", label: "Home" },
   { to: "/messages", label: "Messages" },
   { to: "/calls", label: "Calls" },
+  { to: "/earnings", label: "Earnings" },
   { to: "/groups", label: "Group" },
   { to: "/sessions", label: "Sessions" },
   { to: "/assessments", label: "Assessments" },
@@ -33,6 +34,10 @@ export function AppShell({ user, children }: AppShellProps) {
   })
   const unreadMessages =
     messageThreadsQuery.data?.threads.reduce((sum, thread) => sum + thread.unread_count, 0) ?? 0
+  const isMentor =
+    user.role === "mentor" ||
+    user.mentor_status === "probation" ||
+    user.mentor_status === "active"
 
   const signOutMutation = useMutation({
     mutationFn: () => apiFetch("/auth/signout", { method: "POST" }),
@@ -65,6 +70,7 @@ export function AppShell({ user, children }: AppShellProps) {
                   user.account_kind === "teen" &&
                   (item.to === "/billing" || item.to === "/calls")
                 ) &&
+                (item.to !== "/earnings" || isMentor) &&
                 (item.to !== "/admin" || user.role === "admin"),
             ).map((item) => {
               const active = item.to === "/" ? pathname === "/" : pathname.startsWith(item.to)
@@ -142,6 +148,7 @@ export function AppShell({ user, children }: AppShellProps) {
               user.account_kind === "teen" &&
               (item.to === "/billing" || item.to === "/calls")
             ) &&
+            (item.to !== "/earnings" || isMentor) &&
             (item.to !== "/admin" || user.role === "admin"),
         ).map((item) => {
           const active = item.to === "/" ? pathname === "/" : pathname.startsWith(item.to)

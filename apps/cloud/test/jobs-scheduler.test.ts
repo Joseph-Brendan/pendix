@@ -187,6 +187,7 @@ describe("AUDIT worker scheduler", () => {
       webUrl: "https://app.pendix.dev",
       apiUrl: "http://127.0.0.1:3001",
       flutterwave,
+      payoutEncryptionKey: "test-payout-encryption-key-32-bytes",
       now: () => NOW_MS,
       logger: createLogger({ level: "silent" }),
       modelFactory: (spec: Parameters<FakeModel["asLanguageModel"]>[0]) => new FakeModel().asLanguageModel(spec),
@@ -205,6 +206,7 @@ describe("AUDIT worker scheduler", () => {
       "mentor_matching",
       "mentor_weekly_review",
       "message_maintenance",
+      "mentor_earnings",
     ]
     for (const name of expected) {
       expect(ran.filter((item) => item === name), `${name} must run once`).toHaveLength(1)

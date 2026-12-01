@@ -10,6 +10,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core"
+import { sql } from "drizzle-orm"
 
 export const users = pgTable("users", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -657,30 +658,74 @@ export const ratings = pgTable(
 )
 
 // Insert-only ledger for mentor earnings (integer cents).
-export const earningsLedger = pgTable("earnings_ledger", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  mentor_user_id: uuid("mentor_user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  delta_cents: integer("delta_cents").notNull(),
-  reason: text("reason").notNull(),
-  reference_id: text("reference_id"),
-  created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-})
+export const earningsLedger = pgTable(
+  "earnings_ledger",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    mentor_user_id: uuid("mentor_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    match_id: uuid("match_id").references(() => matches.id, { onDelete: "set null" }),
+    period_key: text("period_key").notNull().default(""),
+    delta_cents: integer("delta_cents").notNull(),
+    reason: text("reason").notNull(),
+    reference_id: text("reference_id"),
+    created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index("earnings_ledger_mentor_period_idx").on(table.mentor_user_id, table.period_key),
+    uniqueIndex("earnings_ledger_period_idx")
+      .on(table.mentor_user_id, table.reason, table.reference_id, table.period_key)
+      .where(sql`${table.period_key} <> ''`),
+  ],
+)
 
-export const payouts = pgTable("payouts", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  mentor_user_id: uuid("mentor_user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  amount_cents: integer("amount_cents").notNull(),
-  currency: text("currency").notNull().default("USD"),
-  reference: text("reference").notNull().unique(),
-  status: text("status").notNull().default("pending"),
-  approved_by_user_id: uuid("approved_by_user_id").references(() => users.id, { onDelete: "set null" }),
-  paid_at: timestamp("paid_at", { withTimezone: true }),
-  created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-})
+export const payoutRuns = pgTable(
+  "payout_runs",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    period_key: text("period_key").notNull(),
+    status: text("status").notNull().default("prepared"),
+    prepared_at: timestamp("prepared_at", { withTimezone: true }).notNull(),
+    approved_by_user_id: uuid("approved_by_user_id").references(() => users.id, { onDelete: "set null" }),
+    approved_at: timestamp("approved_at", { withTimezone: true }),
+    sent_at: timestamp("sent_at", { withTimezone: true }),
+    created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex("payout_runs_period_idx").on(table.period_key)],
+)
+
+export const payouts = pgTable(
+  "payouts",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    run_id: uuid("run_id").references(() => payoutRuns.id, { onDelete: "cascade" }),
+    mentor_user_id: uuid("mentor_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    period_key: text("period_key").notNull().default(""),
+    gross_cents: integer("gross_cents").notNull().default(0),
+    deductions_cents: integer("deductions_cents").notNull().default(0),
+    rollover_cents: integer("rollover_cents").notNull().default(0),
+    amount_cents: integer("amount_cents").notNull(),
+    currency: text("currency").notNull().default("USD"),
+    reference: text("reference").notNull().unique(),
+    status: text("status").notNull().default("pending"),
+    account_name: text("account_name").notNull().default(""),
+    bank_name: text("bank_name").notNull().default(""),
+    bank_code: text("bank_code").notNull().default(""),
+    bank_country: text("bank_country").notNull().default(""),
+    account_number_masked: text("account_number_masked").notNull().default(""),
+    payout_details_encrypted: text("payout_details_encrypted").notNull().default(""),
+    approved_by_user_id: uuid("approved_by_user_id").references(() => users.id, { onDelete: "set null" }),
+    approved_at: timestamp("approved_at", { withTimezone: true }),
+    transfer_id: text("transfer_id"),
+    failure_reason: text("failure_reason"),
+    paid_at: timestamp("paid_at", { withTimezone: true }),
+    created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("payouts_mentor_period_idx").on(table.mentor_user_id, table.period_key)],
+)
 
 export const skillRecords = pgTable("skill_records", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -800,6 +845,7 @@ export const schema = {
   calls,
   ratings,
   earningsLedger,
+  payoutRuns,
   payouts,
   skillRecords,
   endorsements,

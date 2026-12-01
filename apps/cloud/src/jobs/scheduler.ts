@@ -17,6 +17,11 @@ import {
   sendMentorReviewReminders,
 } from "../mentor-reviews.js"
 import { flagLateMentorReplies, sendMessageDigests } from "../messages.js"
+import {
+  generateMonthlyMentorEarnings,
+  preparePayoutRun,
+  previousMonthKey,
+} from "../mentor-earnings.js"
 import { runBirthdayPromotionJob } from "./birthday.js"
 import { runMentorProbationJob } from "./mentor-probation.js"
 import { isUniqueViolation } from "./queue.js"
@@ -33,6 +38,7 @@ export const SCHEDULER_NAMES = {
   mentorMatching: "mentor_matching",
   mentorWeeklyReview: "mentor_weekly_review",
   messageMaintenance: "message_maintenance",
+  mentorEarnings: "mentor_earnings",
 } as const
 
 function dateKey(date: Date): string {
@@ -127,6 +133,7 @@ export interface WorkerSchedulerDeps {
   readonly webUrl: string
   readonly apiUrl: string
   readonly flutterwave: FlutterwaveClient
+  readonly payoutEncryptionKey: string
   readonly now?: () => number
   readonly logger?: Logger
   readonly modelFactory?: GraderModelFactory
@@ -289,6 +296,27 @@ export async function runWorkerScheduler(deps: WorkerSchedulerDeps): Promise<Wor
           now: () => nowDate.getTime(),
           logger: deps.logger,
         })
+      },
+    },
+    {
+      name: SCHEDULER_NAMES.mentorEarnings,
+      runKey: dateKey(nowDate),
+      run: async () => {
+        const periodKey = previousMonthKey(nowDate)
+        await generateMonthlyMentorEarnings({
+          db: deps.db,
+          periodKey,
+          now: () => nowDate.getTime(),
+        })
+        if (nowDate.getUTCDate() >= 5) {
+          await preparePayoutRun({
+            db: deps.db,
+            periodKey,
+            payoutEncryptionKey: deps.payoutEncryptionKey,
+            now: () => nowDate.getTime(),
+            logger: deps.logger,
+          })
+        }
       },
     },
   ]

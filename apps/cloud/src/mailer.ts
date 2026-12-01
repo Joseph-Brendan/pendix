@@ -426,6 +426,26 @@ export function buildMessageDigestEmail(input: {
   return { to: input.to, subject: "You have new Pendix messages", text, html }
 }
 
+export function buildPayoutFailedEmail(input: {
+  readonly to: string
+  readonly displayName: string
+  readonly periodKey: string
+  readonly reason: string
+  readonly earningsUrl: string
+}): EmailMessage {
+  const text = [
+    `Hi ${input.displayName},`,
+    "",
+    `Your Pendix payout for ${input.periodKey} could not be sent.`,
+    `Reason: ${input.reason}`,
+    "Check your bank details in Pendix. The amount will roll into next month's payout.",
+    "",
+    input.earningsUrl,
+  ].join("\n")
+  const html = `<p>Hi ${escapeHtml(input.displayName)},</p><p>Your Pendix payout for ${escapeHtml(input.periodKey)} could not be sent.</p><p>Reason: ${escapeHtml(input.reason)}</p><p>Check your bank details in Pendix. The amount will roll into next month's payout.</p><p><a href="${escapeHtml(input.earningsUrl)}">Open earnings</a></p>`
+  return { to: input.to, subject: "Pendix payout needs your attention", text, html }
+}
+
 export function buildEighteenthBirthdayUserEmail(input: { readonly to: string; readonly displayName: string }): EmailMessage {
   const text = [
     `Happy 18th birthday, ${input.displayName}.`,

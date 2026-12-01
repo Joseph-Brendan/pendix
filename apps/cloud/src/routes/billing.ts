@@ -22,6 +22,7 @@ import type { CloudDatabase } from "../db/index.js"
 import { schema } from "../db/schema.js"
 import { AppError } from "../errors.js"
 import type { Mailer } from "../mailer.js"
+import { settleTransferWebhook } from "../mentor-earnings.js"
 import { requireActiveAccount, requireAuth, type AuthVariables } from "../middleware/auth.js"
 
 const CreditCheckoutSchema = z.object({
@@ -308,6 +309,19 @@ export function createBillingRoutes(deps: BillingRoutesDeps) {
     const parsed = FlutterwaveWebhookSchema.safeParse(rawBody)
     if (!parsed.success || !parsed.data.data?.id) {
       return c.json({ ok: true, ignored: true })
+    }
+
+    const event = parsed.data.event ?? ""
+    if (event.startsWith("transfer.")) {
+      const result = await settleTransferWebhook({
+        db: deps.db,
+        flutterwave: deps.flutterwave,
+        mailer: deps.mailer,
+        webUrl: deps.webUrl,
+        transferId: String(parsed.data.data.id),
+        now: deps.now,
+      })
+      return c.json({ ok: true, result })
     }
 
     const result = await verifyAndSettlePayment({
