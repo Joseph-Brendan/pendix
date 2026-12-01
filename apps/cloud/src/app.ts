@@ -17,6 +17,7 @@ import { createAssessmentsRoutes } from "./routes/assessments.js"
 import { createAuthRoutes } from "./routes/auth.js"
 import { createBillingRoutes } from "./routes/billing.js"
 import { createDeviceRoutes } from "./routes/device.js"
+import { createGroupsRoutes } from "./routes/groups.js"
 import { createGuardianRoutes } from "./routes/guardian.js"
 import { createMeRoutes } from "./routes/me.js"
 import { createSessionsRoutes } from "./routes/sessions.js"
@@ -137,6 +138,20 @@ export function createApp(options: CreateAppOptions = {}) {
     app.route("/", createGuardianRoutes({ auth, db: options.db, mailer, authSecret, webUrl, now }))
     app.route("/", createMeRoutes({ auth, db: options.db, now, flutterwave }))
     app.route("/", createSessionsRoutes({ auth, db: options.db, now }))
+    app.route(
+      "/",
+      createGroupsRoutes({
+        auth,
+        db: options.db,
+        mailer,
+        authSecret,
+        apiUrl,
+        webUrl,
+        ngnPricesJson,
+        flutterwave,
+        now,
+      }),
+    )
     app.route("/", createAssessmentsRoutes({ auth, db: options.db, now, modelFactory: options.modelFactory }))
     app.route(
       "/",

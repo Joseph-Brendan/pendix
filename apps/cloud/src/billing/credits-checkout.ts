@@ -5,11 +5,13 @@ import { insertCreditEntry } from "../credits.js"
 import type { CloudDatabase } from "../db/index.js"
 import { schema } from "../db/schema.js"
 import { AppError } from "../errors.js"
+import { enqueueJob } from "../jobs/queue.js"
 import type { Mailer } from "../mailer.js"
 import type { AuthenticatedUser } from "../middleware/auth.js"
 import type { FlutterwaveClient } from "./flutterwave.js"
 import {
   DAY_MS,
+  GROUP_SEAT_MATCHING_JOB_KIND,
   applyGroupRenewal,
   handleSubscriptionRenewalEvent,
   periodDurationDays,
@@ -540,6 +542,34 @@ export async function verifyAndSettlePayment(deps: {
             .update(schema.groups)
             .set({ seat_count: group.seat_count + addedSeats })
             .where(eq(schema.groups.id, groupId))
+        }
+      }
+    } else if (payment.kind === "group_seat_upgrade") {
+      const groupId = typeof meta.group_id === "string" ? meta.group_id : undefined
+      const memberUserId = typeof meta.member_user_id === "string" ? meta.member_user_id : undefined
+      const toPlan = meta.to_plan === "mentored" ? "mentored" : "solo"
+      if (groupId && memberUserId) {
+        const [member] = await tx
+          .select()
+          .from(schema.groupMembers)
+          .where(
+            and(
+              eq(schema.groupMembers.group_id, groupId),
+              eq(schema.groupMembers.user_id, memberUserId),
+              eq(schema.groupMembers.role, "member"),
+            ),
+          )
+        if (member && member.seat_plan !== toPlan) {
+          await tx
+            .update(schema.groupMembers)
+            .set({ seat_plan: toPlan })
+            .where(eq(schema.groupMembers.id, member.id))
+          await enqueueJob(tx, {
+            kind: GROUP_SEAT_MATCHING_JOB_KIND,
+            payload: { group_id: groupId, member_user_id: memberUserId, action: "assign" },
+            runAt: nowDate,
+            createdAt: nowDate,
+          })
         }
       }
     }

@@ -8,7 +8,7 @@ import {
   type BillingPeriod,
   type PaidPlanId,
 } from "@pendix/shared/plans"
-import { and, asc, eq, isNotNull, isNull, lte, or } from "drizzle-orm"
+import { and, asc, eq, gt, isNotNull, isNull, lte, or } from "drizzle-orm"
 import type { CloudDatabase } from "../db/index.js"
 import { schema } from "../db/schema.js"
 import { getCreditBalance, insertCreditEntry } from "../credits.js"
@@ -24,6 +24,7 @@ export const YEARLY_DURATION_DAYS = 365
 export const RENEWAL_REMINDER_DAYS_BEFORE_END = 5
 export const RENEWAL_REMINDER_JOB_KIND = "renewal_reminder"
 export const GROUP_RENEWAL_REMINDER_JOB_KIND = "group_renewal_reminder"
+export const GROUP_SEAT_MATCHING_JOB_KIND = "group_seat_matching"
 
 export function periodDurationDays(period: BillingPeriod): number {
   if (period === "two_month") return TWO_MONTH_DURATION_DAYS
@@ -574,6 +575,127 @@ export async function createGroupAddSeatsCheckout(deps: {
     amount_cents: proratedCents,
     currency: fullNewTierPrice.currency,
     added_seats: deps.addedSeats,
+  }
+}
+
+export async function createGroupSeatUpgradeCheckout(deps: {
+  readonly db: CloudDatabase
+  readonly flutterwave: FlutterwaveClient
+  readonly user: AuthenticatedUser
+  readonly groupId: string
+  readonly memberUserId: string
+  readonly apiUrl: string
+  readonly ngnPricesJson?: string
+  readonly now: () => number
+}) {
+  const [group] = await deps.db.select().from(schema.groups).where(eq(schema.groups.id, deps.groupId))
+  if (!group) {
+    throw new AppError(404, "GROUP_NOT_FOUND", "Group not found.")
+  }
+  if (group.owner_user_id !== deps.user.id) {
+    throw new AppError(403, "FORBIDDEN", "Only the group owner can change seats.")
+  }
+
+  const nowMs = deps.now()
+  const nowDate = new Date(nowMs)
+  const [groupSub] = await deps.db
+    .select()
+    .from(schema.subscriptions)
+    .where(
+      and(
+        eq(schema.subscriptions.group_id, group.id),
+        eq(schema.subscriptions.status, "active"),
+        gt(schema.subscriptions.current_period_end, nowDate),
+      ),
+    )
+
+  if (!groupSub) {
+    throw new AppError(400, "NO_ACTIVE_GROUP_SUBSCRIPTION", "Group does not have an active subscription.")
+  }
+
+  const [member] = await deps.db
+    .select()
+    .from(schema.groupMembers)
+    .where(and(eq(schema.groupMembers.group_id, group.id), eq(schema.groupMembers.user_id, deps.memberUserId)))
+  if (!member || member.role !== "member") {
+    throw new AppError(404, "GROUP_MEMBER_NOT_FOUND", "Group member not found.")
+  }
+
+  const period = groupSub.period as BillingPeriod
+  const totalDays = periodDurationDays(period)
+  const rawDaysLeft = Math.round((groupSub.current_period_end.getTime() - nowMs) / DAY_MS)
+  const daysLeft = Math.max(1, Math.min(totalDays, rawDaysLeft))
+  const country = groupSub.currency === "NGN" ? "NG" : deps.user.country
+  const solo = resolvePlanPriceCents({
+    plan: "solo",
+    period,
+    seats: group.seat_count,
+    country,
+    ngnPricesJson: deps.ngnPricesJson,
+  })
+  const mentored = resolvePlanPriceCents({
+    plan: "mentored",
+    period,
+    seats: group.seat_count,
+    country,
+    ngnPricesJson: deps.ngnPricesJson,
+  })
+  const difference = Math.max(0, mentored.amountCents - solo.amountCents)
+  const proratedCents = Math.round((difference * daysLeft) / totalDays)
+
+  if (proratedCents <= 0) return undefined
+
+  const txRef = `pdx_seat_up_${crypto.randomBytes(12).toString("hex")}`
+  const [paymentRow] = await deps.db
+    .insert(schema.payments)
+    .values({
+      user_id: deps.user.id,
+      payer_user_id: deps.user.id,
+      kind: "group_seat_upgrade",
+      tx_ref: txRef,
+      amount_cents: proratedCents,
+      currency: mentored.currency,
+      status: "pending",
+      metadata: {
+        group_id: group.id,
+        member_user_id: deps.memberUserId,
+        from_plan: "solo",
+        to_plan: "mentored",
+        days_left: daysLeft,
+      },
+      created_at: nowDate,
+      updated_at: nowDate,
+    })
+    .returning()
+
+  const redirectUrl = `${deps.apiUrl.replace(/\/$/, "")}/billing/redirect`
+  const checkout = await deps.flutterwave.createStandardCheckout({
+    tx_ref: txRef,
+    amount_cents: proratedCents,
+    currency: mentored.currency,
+    redirect_url: redirectUrl,
+    customer: {
+      email: deps.user.email,
+      name: deps.user.display_name,
+    },
+    customizations: {
+      title: "Upgrade a Pendix group seat",
+      description: `Mentored seat prorated for ${daysLeft} remaining days`,
+    },
+    meta: {
+      payment_id: paymentRow!.id,
+      group_id: group.id,
+      member_user_id: deps.memberUserId,
+    },
+  })
+
+  return {
+    payment_id: paymentRow!.id,
+    tx_ref: txRef,
+    link: checkout.link,
+    amount_cents: proratedCents,
+    currency: mentored.currency,
+    days_left: daysLeft,
   }
 }
 

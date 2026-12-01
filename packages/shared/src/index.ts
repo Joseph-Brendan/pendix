@@ -56,6 +56,20 @@ export {
 } from "./plans.js"
 
 export {
+  GROUP_GRADE_VISIBILITIES,
+  GROUP_REVIEW_QUEUE_LIMIT,
+  GROUP_SEAT_PLANS,
+  GROUP_TEACH_LOCK_SETTINGS,
+  canViewMemberGrades,
+  teachLockDbValue,
+  teachLockSettingFromDb,
+  type GradeVisibilityInput,
+  type GroupGradeVisibility,
+  type GroupSeatPlan,
+  type GroupTeachLockSetting,
+} from "./groups.js"
+
+export {
   DEFAULT_GRADER_MODELS,
   GRADER_CREDIT_BATCH_SIZE,
   GRADER_MODEL_ENV_VARS,

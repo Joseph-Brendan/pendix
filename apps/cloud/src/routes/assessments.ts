@@ -6,7 +6,7 @@ import {
 } from "@pendix/grader"
 import type { GraderTier } from "@pendix/shared/models"
 import { CREDIT_COSTS } from "@pendix/shared/plans"
-import { and, asc, desc, eq, inArray } from "drizzle-orm"
+import { and, asc, desc, eq } from "drizzle-orm"
 import { Hono } from "hono"
 import { z } from "zod"
 import type { CloudAuth } from "../auth.js"
@@ -15,6 +15,7 @@ import type { CloudDatabase } from "../db/index.js"
 import { schema } from "../db/schema.js"
 import { getEntitlements } from "../entitlements.js"
 import { AppError } from "../errors.js"
+import { resolveGradeAccess } from "../groups.js"
 import { requireActiveAccount, requireAuth, type AuthVariables } from "../middleware/auth.js"
 
 const OpenAssessmentSchema = z.object({
@@ -50,8 +51,12 @@ async function resolveViewerAccess(
   viewerId: string,
   viewerRole: string,
   learnerUserId: string,
+  now: Date,
 ): Promise<ViewerAccess> {
-  if (viewerId === learnerUserId) return "owner"
+  if (viewerId === learnerUserId) {
+    const access = await resolveGradeAccess(db, viewerId, learnerUserId, now)
+    return access.status === "denied" ? null : "owner"
+  }
   if (viewerRole === "admin") return "admin"
 
   const [activeMatch] = await db
@@ -66,42 +71,9 @@ async function resolveViewerAccess(
     )
   if (activeMatch) return "mentor"
 
-  // SPEC S17: Visible to instructor/owner if group grade_visibility allows.
-  const viewerGroups = await db
-    .select({
-      group_id: schema.groupMembers.group_id,
-      role: schema.groupMembers.role,
-      grade_visibility: schema.groups.grade_visibility,
-    })
-    .from(schema.groupMembers)
-    .innerJoin(schema.groups, eq(schema.groupMembers.group_id, schema.groups.id))
-    .where(
-      and(
-        eq(schema.groupMembers.user_id, viewerId),
-        inArray(schema.groupMembers.role, ["owner", "instructor"]),
-      ),
-    )
-
-  if (viewerGroups.length > 0) {
-    const allowedGroupIds = viewerGroups
-      .filter((g) => g.role === "owner" || g.grade_visibility !== "owner_only")
-      .map((g) => g.group_id)
-
-    if (allowedGroupIds.length > 0) {
-      const [learnerMembership] = await db
-        .select({ id: schema.groupMembers.id })
-        .from(schema.groupMembers)
-        .where(
-          and(
-            eq(schema.groupMembers.user_id, learnerUserId),
-            inArray(schema.groupMembers.group_id, allowedGroupIds),
-          ),
-        )
-      if (learnerMembership) return "instructor"
-    }
-  }
-
-  return null
+  // SPEC S17: group owner and instructor access follows S16 grade_visibility.
+  const groupAccess = await resolveGradeAccess(db, viewerId, learnerUserId, now)
+  return groupAccess.status === "allowed" ? "instructor" : null
 }
 
 function serializeAssessmentRow(row: typeof schema.assessments.$inferSelect) {
@@ -237,7 +209,7 @@ export function createAssessmentsRoutes(deps: AssessmentsRoutesDeps) {
     const requestedLearnerId = c.req.query("learner_user_id")?.trim()
     const targetUserId = requestedLearnerId || user.id
 
-    const access = await resolveViewerAccess(deps.db, user.id, user.role, targetUserId)
+    const access = await resolveViewerAccess(deps.db, user.id, user.role, targetUserId, new Date(deps.now()))
     if (!access) {
       throw new AppError(403, "FORBIDDEN", "You do not have permission to view these assessments.")
     }
@@ -263,7 +235,7 @@ export function createAssessmentsRoutes(deps: AssessmentsRoutesDeps) {
       throw new AppError(404, "ASSESSMENT_NOT_FOUND", "Assessment not found.")
     }
 
-    const access = await resolveViewerAccess(deps.db, user.id, user.role, existing.user_id)
+    const access = await resolveViewerAccess(deps.db, user.id, user.role, existing.user_id, nowDate)
     if (!access) {
       throw new AppError(403, "FORBIDDEN", "You do not have permission to view this assessment.")
     }

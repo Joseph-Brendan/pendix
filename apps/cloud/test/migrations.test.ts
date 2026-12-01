@@ -19,7 +19,7 @@ const EXPECTED_S10_TABLES: Record<string, readonly string[]> = {
   billing_plans: ["id", "plan", "period", "currency", "amount_cents", "flutterwave_plan_id"],
   subscriptions: ["id", "user_id", "group_id", "plan", "period", "status", "current_period_end"],
   groups: ["id", "owner_user_id", "name", "grade_visibility", "teach_lock", "created_at"],
-  group_members: ["id", "group_id", "user_id", "role", "seat_plan", "joined_at"],
+  group_members: ["id", "group_id", "user_id", "role", "seat_plan", "grade_shared_at", "joined_at"],
   group_invites: ["id", "group_id", "email", "role", "seat_plan", "expires_at", "accepted_at"],
   mentors: ["id", "user_id", "status", "capacity", "teen_badge", "rating", "stacks", "tz", "payout_details_encrypted"],
   mentor_applications: ["id", "user_id", "status", "id_document_key", "created_at"],

@@ -336,6 +336,7 @@ export const groupMembers = pgTable(
     role: text("role").notNull().default("member"),
     seat_plan: text("seat_plan"),
     ends_at: timestamp("ends_at", { withTimezone: true }),
+    grade_shared_at: timestamp("grade_shared_at", { withTimezone: true }),
     joined_at: timestamp("joined_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [uniqueIndex("group_members_group_user_idx").on(table.group_id, table.user_id)],

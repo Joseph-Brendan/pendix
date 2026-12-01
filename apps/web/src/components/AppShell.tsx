@@ -6,6 +6,7 @@ import { Badge, Button, Logo } from "../ui/index.js"
 
 const NAV_ITEMS = [
   { to: "/", label: "Home" },
+  { to: "/groups", label: "Group" },
   { to: "/sessions", label: "Sessions" },
   { to: "/assessments", label: "Assessments" },
   { to: "/billing", label: "Billing" },

@@ -9,6 +9,7 @@ import type { CloudDatabase } from "../db/index.js"
 import { schema } from "../db/schema.js"
 import { getEntitlements } from "../entitlements.js"
 import { AppError } from "../errors.js"
+import { resolveGradeAccess } from "../groups.js"
 import { GRADE_SESSION_JOB_KIND } from "../jobs/grade-worker.js"
 import { enqueueJob } from "../jobs/queue.js"
 import { requireActiveAccount, requireAuth, type AuthVariables } from "../middleware/auth.js"
@@ -99,6 +100,13 @@ export function createSessionsRoutes(deps: SessionsRoutesDeps) {
   const router = new Hono<{ Variables: AuthVariables }>()
   const authMiddleware = requireAuth(deps)
   const activeMiddleware = requireActiveAccount()
+
+  async function assertOwnGradesVisible(userId: string): Promise<void> {
+    const access = await resolveGradeAccess(deps.db, userId, userId, new Date(deps.now()))
+    if (access.status === "denied") {
+      throw new AppError(403, "GRADE_VISIBILITY_RESTRICTED", "This group keeps member grades private.")
+    }
+  }
 
   router.post("/consents/grading", authMiddleware, activeMiddleware, async (c) => {
     const user = c.get("user")!
@@ -365,6 +373,7 @@ export function createSessionsRoutes(deps: SessionsRoutesDeps) {
 
   router.get("/sessions", authMiddleware, activeMiddleware, async (c) => {
     const user = c.get("user")!
+    await assertOwnGradesVisible(user.id)
     const rows = await deps.db
       .select()
       .from(schema.sessions)
@@ -408,6 +417,7 @@ export function createSessionsRoutes(deps: SessionsRoutesDeps) {
 
   router.get("/sessions/:id", authMiddleware, activeMiddleware, async (c) => {
     const user = c.get("user")!
+    await assertOwnGradesVisible(user.id)
     const parsedId = z.string().uuid().safeParse(c.req.param("id"))
     if (!parsedId.success) {
       throw new AppError(404, "SESSION_NOT_FOUND", "Session not found.")
@@ -506,6 +516,7 @@ export function createSessionsRoutes(deps: SessionsRoutesDeps) {
 
   router.post("/sessions/:id/grades/:gradeId/dispute", authMiddleware, activeMiddleware, async (c) => {
     const user = c.get("user")!
+    await assertOwnGradesVisible(user.id)
     const sessionId = z.string().uuid().safeParse(c.req.param("id"))
     const gradeId = z.string().uuid().safeParse(c.req.param("gradeId"))
     if (!sessionId.success || !gradeId.success) {

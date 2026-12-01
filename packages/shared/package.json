@@ -11,6 +11,7 @@
     "./rubric": "./src/rubric.ts",
     "./plans": "./src/plans.ts",
     "./models": "./src/models.ts",
+    "./groups": "./src/groups.ts",
     "./age": "./src/age.ts",
     "./urls": "./src/urls.ts",
     "./teach": "./src/teach.ts",

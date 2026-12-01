@@ -9,6 +9,7 @@ import type { CloudDatabase } from "../db/index.js"
 import { schema } from "../db/schema.js"
 import { getEntitlements } from "../entitlements.js"
 import { AppError } from "../errors.js"
+import { resolveGradeAccess } from "../groups.js"
 import { requireAuth, type AuthVariables } from "../middleware/auth.js"
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -105,6 +106,8 @@ export function createMeRoutes(deps: MeRoutesDeps) {
     const user = c.get("user")!
     const nowMs = deps.now()
     const eightWeeksAgo = new Date(nowMs - 8 * WEEK_MS)
+    const gradeAccess = await resolveGradeAccess(deps.db, user.id, user.id, new Date(nowMs))
+    const gradesVisible = gradeAccess.status !== "denied"
 
     const [recentSessions, trendSessions, openAssessments, activeMatches] = await Promise.all([
       deps.db
@@ -188,9 +191,14 @@ export function createMeRoutes(deps: MeRoutesDeps) {
 
       trend.push({
         week_start: new Date(bucketStart + DAY_MS).toISOString().slice(0, 10),
-        prompt_score: pScores.length > 0 ? Math.round((pScores.reduce((a, b) => a + b, 0) / pScores.length) * 10) / 10 : null,
+        prompt_score:
+          gradesVisible && pScores.length > 0
+            ? Math.round((pScores.reduce((a, b) => a + b, 0) / pScores.length) * 10) / 10
+            : null,
         understanding_score:
-          uScores.length > 0 ? Math.round((uScores.reduce((a, b) => a + b, 0) / uScores.length) * 10) / 10 : null,
+          gradesVisible && uScores.length > 0
+            ? Math.round((uScores.reduce((a, b) => a + b, 0) / uScores.length) * 10) / 10
+            : null,
         sessions: inBucket.length,
       })
     }
@@ -213,8 +221,8 @@ export function createMeRoutes(deps: MeRoutesDeps) {
         status: row.status,
         created_at: row.created_at.toISOString(),
         graded_at: row.graded_at ? row.graded_at.toISOString() : null,
-        score: scoreBySession.get(row.id) ?? null,
-        understanding_score: understandingBySession.get(row.id) ?? null,
+        score: gradesVisible ? (scoreBySession.get(row.id) ?? null) : null,
+        understanding_score: gradesVisible ? (understandingBySession.get(row.id) ?? null) : null,
       })),
       assessment_due: dueRow
         ? {

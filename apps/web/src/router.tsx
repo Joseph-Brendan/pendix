@@ -5,6 +5,7 @@ import { BillingPage } from "./pages/BillingPage.js"
 import { DesignPage } from "./pages/DesignPage.js"
 import { DeviceVerifyPage } from "./pages/DeviceVerifyPage.js"
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage.js"
+import { GroupJoinPage, GroupsPage } from "./pages/GroupsPage.js"
 import { GuardianApprovalPage } from "./pages/GuardianApprovalPage.js"
 import { GuardianLoginPage } from "./pages/GuardianLoginPage.js"
 import { HomePage } from "./pages/HomePage.js"
@@ -90,6 +91,21 @@ const deviceVerifyRoute = createRoute({
   component: DeviceVerifyPage,
 })
 
+const groupsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/groups",
+  component: GroupsPage,
+})
+
+const groupJoinRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/groups/join",
+  validateSearch: (search: Record<string, unknown>) => ({
+    token: typeof search.token === "string" ? search.token : undefined,
+  }),
+  component: GroupJoinPage,
+})
+
 const sessionsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/sessions",
@@ -145,6 +161,8 @@ const childRoutes = [
   guardianApprovalRoute,
   guardianLoginRoute,
   deviceVerifyRoute,
+  groupsRoute,
+  groupJoinRoute,
   sessionsRoute,
   sessionDetailRoute,
   assessmentsRoute,

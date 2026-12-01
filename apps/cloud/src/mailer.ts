@@ -152,6 +152,37 @@ export function buildGuardianLoginEmail(input: { readonly to: string; readonly l
   }
 }
 
+export function buildGroupInviteEmail(input: {
+  readonly to: string
+  readonly groupName: string
+  readonly ownerName: string
+  readonly inviteUrl: string
+  readonly role: string
+}): EmailMessage {
+  const roleText = input.role === "instructor" ? "an instructor" : "a member"
+  const text = [
+    `Hi,`,
+    "",
+    `${input.ownerName} invited you to join ${input.groupName} on Pendix as ${roleText}.`,
+    "Your group access includes grading, notes and weekly checks while you are in the group.",
+    "Teen accounts need guardian approval before joining.",
+    "",
+    "Join the group:",
+    input.inviteUrl,
+    "",
+    "This invite expires in 7 days.",
+  ].join("\n")
+
+  const html = `<p>Hi,</p><p>${escapeHtml(input.ownerName)} invited you to join ${escapeHtml(input.groupName)} on Pendix as ${escapeHtml(roleText)}.</p><p>Your group access includes grading, notes and weekly checks while you are in the group.</p><p>Teen accounts need guardian approval before joining.</p><p><a href="${escapeHtml(input.inviteUrl)}">Join the group</a></p><p>This invite expires in 7 days.</p>`
+
+  return {
+    to: input.to,
+    subject: `You are invited to ${input.groupName} on Pendix`,
+    text,
+    html,
+  }
+}
+
 export function buildEighteenthBirthdayUserEmail(input: { readonly to: string; readonly displayName: string }): EmailMessage {
   const text = [
     `Happy 18th birthday, ${input.displayName}.`,

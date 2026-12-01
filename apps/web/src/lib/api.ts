@@ -250,6 +250,95 @@ export interface DeviceItem {
   readonly created_at: string
 }
 
+export interface GroupSeats {
+  readonly total: number
+  readonly used: number
+  readonly available: number
+}
+
+export interface GroupSummary {
+  readonly id: string
+  readonly name: string
+  readonly role: "owner" | "instructor" | "member"
+  readonly seat_plan: string | null
+  readonly ends_at: string | null
+  readonly grade_visibility: "owner_only" | "owner_and_member" | "member_decides"
+  readonly grade_shared: boolean
+  readonly teach_lock: "on" | "off"
+  readonly seats: GroupSeats
+  readonly period_end: string | null
+}
+
+export interface GroupsResponse {
+  readonly groups: readonly GroupSummary[]
+}
+
+export interface GroupMemberSummary {
+  readonly user_id: string
+  readonly display_name: string
+  readonly email: string
+  readonly role: "owner" | "instructor" | "member"
+  readonly seat_plan: string | null
+  readonly joined_at: string
+  readonly ends_at: string | null
+  readonly grade_shared: boolean
+  readonly last_active_at: string
+  readonly average_score: number | null
+}
+
+export interface GroupInviteSummary {
+  readonly id: string
+  readonly email: string
+  readonly role: "owner" | "instructor" | "member"
+  readonly seat_plan: string | null
+  readonly expires_at: string
+  readonly accepted_at: string | null
+  readonly created_at: string
+}
+
+export interface GroupDetail {
+  readonly id: string
+  readonly name: string
+  readonly role: "owner" | "instructor" | "member"
+  readonly grade_visibility: "owner_only" | "owner_and_member" | "member_decides"
+  readonly teach_lock: "on" | "off"
+  readonly seats: GroupSeats
+  readonly period_end: string | null
+  readonly members: readonly GroupMemberSummary[]
+  readonly invites: readonly GroupInviteSummary[]
+}
+
+export interface GroupInviteInfo {
+  readonly group_id: string
+  readonly group_name: string
+  readonly email: string
+  readonly role: "owner" | "instructor" | "member"
+  readonly seat_plan: string | null
+  readonly expires_at: string
+  readonly accepted_at: string | null
+  readonly requires_guardian: boolean
+}
+
+export interface ReviewQueueItem {
+  readonly member_id: string
+  readonly member_name: string
+  readonly grade_id: string
+  readonly session_id: string
+  readonly project_title: string
+  readonly prompt_index: number
+  readonly prompt_text: string
+  readonly scores: PromptScores
+  readonly reasons: PromptReasons
+  readonly total: number
+  readonly confidence: number
+  readonly model_used: string
+  readonly disputed: boolean
+}
+
+export interface ReviewQueueResponse {
+  readonly items: readonly ReviewQueueItem[]
+}
+
 export function formatMoney(cents: number, currency = "USD"): string {
   const major = cents / 100
   if (currency.toUpperCase() === "NGN") {
