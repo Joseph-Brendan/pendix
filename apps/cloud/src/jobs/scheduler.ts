@@ -16,6 +16,7 @@ import {
   markMissedMentorReviews,
   sendMentorReviewReminders,
 } from "../mentor-reviews.js"
+import { flagLateMentorReplies, sendMessageDigests } from "../messages.js"
 import { runBirthdayPromotionJob } from "./birthday.js"
 import { runMentorProbationJob } from "./mentor-probation.js"
 import { isUniqueViolation } from "./queue.js"
@@ -31,6 +32,7 @@ export const SCHEDULER_NAMES = {
   mentorProbation: "mentor_probation",
   mentorMatching: "mentor_matching",
   mentorWeeklyReview: "mentor_weekly_review",
+  messageMaintenance: "message_maintenance",
 } as const
 
 function dateKey(date: Date): string {
@@ -266,6 +268,24 @@ export async function runWorkerScheduler(deps: WorkerSchedulerDeps): Promise<Wor
         await markMissedMentorReviews({
           db: deps.db,
           mailer: deps.mailer,
+          now: () => nowDate.getTime(),
+          logger: deps.logger,
+        })
+      },
+    },
+    {
+      name: SCHEDULER_NAMES.messageMaintenance,
+      runKey: hourKey(nowDate),
+      run: async () => {
+        await sendMessageDigests({
+          db: deps.db,
+          mailer: deps.mailer,
+          now: () => nowDate.getTime(),
+          webUrl: deps.webUrl,
+          logger: deps.logger,
+        })
+        await flagLateMentorReplies({
+          db: deps.db,
           now: () => nowDate.getTime(),
           logger: deps.logger,
         })

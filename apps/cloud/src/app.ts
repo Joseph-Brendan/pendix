@@ -18,13 +18,17 @@ import { createAdminRoutes } from "./routes/admin.js"
 import { createAssessmentsRoutes } from "./routes/assessments.js"
 import { createAuthRoutes } from "./routes/auth.js"
 import { createBillingRoutes } from "./routes/billing.js"
+import { createCallRoutes } from "./routes/calls.js"
 import { createDeviceRoutes } from "./routes/device.js"
+import { createFeedbackRoutes } from "./routes/feedback.js"
 import { createGroupsRoutes } from "./routes/groups.js"
 import { createGuardianRoutes } from "./routes/guardian.js"
+import { createLearnerReviewRoutes } from "./routes/learner-reviews.js"
 import { createMentorRoutes } from "./routes/mentors.js"
 import { createMatchingRoutes } from "./routes/matching.js"
 import { createMeRoutes } from "./routes/me.js"
 import { createMentorReviewRoutes } from "./routes/mentor-reviews.js"
+import { createMessageRoutes } from "./routes/messages.js"
 import { createSessionsRoutes } from "./routes/sessions.js"
 import { resolveAuthSecret } from "./secrets.js"
 import { captureException } from "./sentry.js"
@@ -146,6 +150,29 @@ export function createApp(options: CreateAppOptions = {}) {
     app.route("/", createMeRoutes({ auth, db: options.db, now, flutterwave }))
     app.route("/", createMatchingRoutes({ auth, db: options.db, now }))
     app.route("/", createMentorReviewRoutes({ auth, db: options.db, mailer, now }))
+    app.route("/", createMessageRoutes({ auth, db: options.db, now }))
+    app.route(
+      "/",
+      createFeedbackRoutes({
+        auth,
+        db: options.db,
+        authSecret,
+        apiUrl,
+        store: mentorDocumentStore,
+        now,
+      }),
+    )
+    app.route("/", createCallRoutes({ auth, db: options.db, now }))
+    app.route(
+      "/",
+      createLearnerReviewRoutes({
+        auth,
+        db: options.db,
+        authSecret,
+        apiUrl,
+        now,
+      }),
+    )
     app.route("/", createAdminRoutes({ auth, db: options.db, now }))
     app.route("/", createSessionsRoutes({ auth, db: options.db, now }))
     app.route(

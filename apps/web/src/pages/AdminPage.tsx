@@ -605,8 +605,26 @@ function FlagsPanel() {
           <p className="text-sm text-muted">No flagged messages.</p>
         ) : (
           flagsQuery.data.messages.map((flag) => (
+            <div key={flag.id} className="text-sm text-ink">
+              <p>
+                <span className="font-medium">{flag.kind}</span> · {flag.priority} priority ·{" "}
+                {shortDate(flag.created_at)}
+              </p>
+              {flag.message_body ? <p className="text-muted">{flag.message_body}</p> : null}
+              <p className="text-xs text-muted">{flag.reason}</p>
+            </div>
+          ))
+        )}
+      </FlagCard>
+      <FlagCard title="Late mentor replies">
+        {flagsQuery.data.late_replies.length === 0 ? (
+          <p className="text-sm text-muted">No late reply flags.</p>
+        ) : (
+          flagsQuery.data.late_replies.map((flag) => (
             <p key={flag.id} className="text-sm text-ink">
-              {flag.reason} · {shortDate(flag.created_at)}
+              {flag.target_id} ·{" "}
+              {typeof flag.details.late_count === "number" ? flag.details.late_count : "?"} late ·{" "}
+              {shortDate(flag.created_at)}
             </p>
           ))
         )}

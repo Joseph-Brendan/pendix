@@ -1,6 +1,7 @@
 import {
   boolean,
   doublePrecision,
+  index,
   integer,
   jsonb,
   pgTable,
@@ -24,6 +25,7 @@ export const users = pgTable("users", {
   role: text("role").notNull().default("learner"),
   teach_lock: text("teach_lock").notNull().default("none"),
   session_report_emails: boolean("session_report_emails").notNull().default(true),
+  message_digest_sent_at: timestamp("message_digest_sent_at", { withTimezone: true }),
   created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updated_at: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 })
@@ -521,27 +523,59 @@ export const spotChecks = pgTable(
   (table) => [uniqueIndex("spot_checks_correction_idx").on(table.correction_id)],
 )
 
-export const messages = pgTable("messages", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  thread_id: uuid("thread_id").notNull(),
-  sender_user_id: uuid("sender_user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  recipient_user_id: uuid("recipient_user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  body: text("body").notNull(),
-  created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-})
+export const messageThreads = pgTable(
+  "message_threads",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    match_id: uuid("match_id")
+      .notNull()
+      .references(() => matches.id, { onDelete: "cascade" }),
+    mentor_user_id: uuid("mentor_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    learner_user_id: uuid("learner_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("message_threads_match_idx").on(table.match_id),
+    uniqueIndex("message_threads_pair_idx").on(table.mentor_user_id, table.learner_user_id),
+  ],
+)
+
+export const messages = pgTable(
+  "messages",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    thread_id: uuid("thread_id")
+      .notNull()
+      .references(() => messageThreads.id, { onDelete: "cascade" }),
+    sender_user_id: uuid("sender_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    recipient_user_id: uuid("recipient_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    body: text("body").notNull(),
+    read_at: timestamp("read_at", { withTimezone: true }),
+    created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("messages_thread_created_idx").on(table.thread_id, table.created_at)],
+)
 
 export const messageFlags = pgTable("message_flags", {
   id: uuid("id").defaultRandom().primaryKey(),
+  thread_id: uuid("thread_id").references(() => messageThreads.id, { onDelete: "set null" }),
   sender_user_id: uuid("sender_user_id")
     .notNull()
     .references(() => users.id, { onDelete: "cascade" }),
   recipient_user_id: uuid("recipient_user_id")
     .notNull()
     .references(() => users.id, { onDelete: "cascade" }),
+  message_body: text("message_body"),
+  kind: text("kind").notNull().default("blocked_message"),
+  priority: text("priority").notNull().default("normal"),
   reason: text("reason").notNull(),
   resolved_at: timestamp("resolved_at", { withTimezone: true }),
   created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
@@ -556,40 +590,71 @@ export const feedbackFiles = pgTable("feedback_files", {
     .notNull()
     .references(() => users.id, { onDelete: "cascade" }),
   storage_key: text("storage_key").notNull(),
+  file_name: text("file_name").notNull().default(""),
   content_type: text("content_type").notNull(),
   size_bytes: integer("size_bytes").notNull(),
+  duration_seconds: integer("duration_seconds").notNull().default(0),
   created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 })
+
+export const mentorAvailability = pgTable(
+  "mentor_availability",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    mentor_user_id: uuid("mentor_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    starts_at: timestamp("starts_at", { withTimezone: true }).notNull(),
+    ends_at: timestamp("ends_at", { withTimezone: true }).notNull(),
+    created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex("mentor_availability_slot_idx").on(table.mentor_user_id, table.starts_at)],
+)
 
 export const calls = pgTable("calls", {
   id: uuid("id").defaultRandom().primaryKey(),
   match_id: uuid("match_id")
     .notNull()
     .references(() => matches.id, { onDelete: "cascade" }),
+  mentor_availability_id: uuid("mentor_availability_id")
+    .unique()
+    .references(() => mentorAvailability.id, { onDelete: "set null" }),
   requested_by_user_id: uuid("requested_by_user_id")
     .notNull()
     .references(() => users.id, { onDelete: "cascade" }),
   guardian_attending: boolean("guardian_attending").notNull().default(false),
   status: text("status").notNull().default("requested"),
+  duration_minutes: integer("duration_minutes").notNull().default(30),
   scheduled_for: timestamp("scheduled_for", { withTimezone: true }),
+  meeting_link: text("meeting_link"),
+  guardian_confirmed_at: timestamp("guardian_confirmed_at", { withTimezone: true }),
+  confirmed_at: timestamp("confirmed_at", { withTimezone: true }),
   created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 })
 
-export const ratings = pgTable("ratings", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  match_id: uuid("match_id")
-    .notNull()
-    .references(() => matches.id, { onDelete: "cascade" }),
-  learner_user_id: uuid("learner_user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  mentor_user_id: uuid("mentor_user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  score: integer("score").notNull(),
-  comment: text("comment"),
-  created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-})
+export const ratings = pgTable(
+  "ratings",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    review_id: uuid("review_id").references(() => reviews.id, { onDelete: "cascade" }),
+    match_id: uuid("match_id")
+      .notNull()
+      .references(() => matches.id, { onDelete: "cascade" }),
+    learner_user_id: uuid("learner_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    mentor_user_id: uuid("mentor_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    score: integer("score").notNull(),
+    comment: text("comment"),
+    created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("ratings_review_idx").on(table.review_id),
+    index("ratings_mentor_created_idx").on(table.mentor_user_id, table.created_at),
+  ],
+)
 
 // Insert-only ledger for mentor earnings (integer cents).
 export const earningsLedger = pgTable("earnings_ledger", {
@@ -727,9 +792,11 @@ export const schema = {
   matches,
   reviews,
   spotChecks,
+  messageThreads,
   messages,
   messageFlags,
   feedbackFiles,
+  mentorAvailability,
   calls,
   ratings,
   earningsLedger,

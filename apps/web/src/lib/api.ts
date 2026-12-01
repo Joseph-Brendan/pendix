@@ -61,6 +61,7 @@ export interface MeResponse {
   readonly account_kind: "adult" | "teen" | "pending"
   readonly status: string
   readonly role: "learner" | "mentor" | "guardian" | "admin"
+  readonly mentor_status?: string | null
   readonly plan: "free" | "solo" | "mentored"
   readonly credits: number
   readonly teach_lock: "none" | "self" | "class"
@@ -483,9 +484,20 @@ export interface AdminFlagsResponse {
   }[]
   readonly messages: readonly {
     readonly id: string
+    readonly thread_id: string | null
     readonly sender_user_id: string
     readonly recipient_user_id: string
+    readonly message_body: string | null
+    readonly kind: string
+    readonly priority: string
     readonly reason: string
+    readonly created_at: string
+  }[]
+  readonly late_replies: readonly {
+    readonly id: string
+    readonly target_id: string
+    readonly reason: string
+    readonly details: Record<string, unknown>
     readonly created_at: string
   }[]
   readonly refunds: readonly {
@@ -569,6 +581,98 @@ export interface MentorSpotCheck {
   readonly my_scores: PromptScores | null
   readonly agreement: number | null
   readonly submitted_at: string | null
+}
+
+export interface MessageItem {
+  readonly id: string
+  readonly sender_user_id: string
+  readonly recipient_user_id: string
+  readonly body: string
+  readonly read_at: string | null
+  readonly created_at: string
+  readonly mine: boolean
+}
+
+export interface MessageThreadSummary {
+  readonly id: string
+  readonly match_id: string
+  readonly other_user: {
+    readonly id: string
+    readonly display_name: string
+    readonly role: string
+    readonly account_kind: string
+    readonly tz: string
+  }
+  readonly unread_count: number
+  readonly teen: boolean
+  readonly last_message: MessageItem | null
+}
+
+export interface MessageThreadDetail {
+  readonly thread: {
+    readonly id: string
+    readonly match_id: string
+    readonly mentor_user_id: string
+    readonly learner_user_id: string
+  }
+  readonly messages: readonly MessageItem[]
+}
+
+export interface GuardianTeenSummary {
+  readonly id: string
+  readonly display_name: string
+  readonly tz: string
+  readonly account_kind: string
+}
+
+export interface MentorAvailabilitySlot {
+  readonly id: string
+  readonly mentor_user_id: string
+  readonly starts_at: string
+  readonly ends_at: string
+}
+
+export interface CallSummary {
+  readonly id: string
+  readonly match_id: string
+  readonly mentor_availability_id: string | null
+  readonly requested_by_user_id: string
+  readonly guardian_attending: boolean
+  readonly status: string
+  readonly duration_minutes: number
+  readonly scheduled_for: string | null
+  readonly meeting_link: string | null
+  readonly guardian_confirmed_at: string | null
+  readonly confirmed_at: string | null
+  readonly created_at: string
+  readonly other_display_name?: string
+}
+
+export interface LearnerFeedbackFile {
+  readonly id: string
+  readonly file_name: string
+  readonly content_type: string
+  readonly size_bytes: number
+  readonly duration_seconds: number
+  readonly created_at: string
+  readonly playback_url: string
+  readonly playback_expires_at: string
+}
+
+export interface LearnerReview {
+  readonly id: string
+  readonly week_key: string
+  readonly mentor_name: string
+  readonly feedback: string
+  readonly submitted_at: string | null
+  readonly rating: {
+    readonly id: string
+    readonly score: number
+    readonly comment: string | null
+    readonly created_at: string
+  } | null
+  readonly can_rate: boolean
+  readonly feedback_files: readonly LearnerFeedbackFile[]
 }
 
 export interface AdminUserSummary {

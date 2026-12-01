@@ -49,7 +49,13 @@ export function createMeRoutes(deps: MeRoutesDeps) {
 
   router.get("/me", authMiddleware, async (c) => {
     const user = c.get("user")!
-    const ent = await getEntitlements(deps.db, user.id, new Date(deps.now()))
+    const [ent, [mentor]] = await Promise.all([
+      getEntitlements(deps.db, user.id, new Date(deps.now())),
+      deps.db
+        .select({ status: schema.mentors.status })
+        .from(schema.mentors)
+        .where(eq(schema.mentors.user_id, user.id)),
+    ])
 
     return c.json({
       id: user.id,
@@ -58,6 +64,7 @@ export function createMeRoutes(deps: MeRoutesDeps) {
       account_kind: user.account_kind,
       status: user.status,
       role: user.role,
+      mentor_status: mentor?.status ?? null,
       plan: ent.plan,
       credits: ent.credit_balance,
       entitlements: entitlementsFor(ent.plan),

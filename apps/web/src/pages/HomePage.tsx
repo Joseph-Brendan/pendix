@@ -4,11 +4,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link, useNavigate } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
 import { AppShell } from "../components/AppShell.js"
+import { LearnerReviewCards } from "../components/LearnerReviewCards.js"
 import {
   ApiClientError,
   apiFetch,
   formatMoney,
   type DashboardResponse,
+  type GuardianTeenSummary,
+  type LearnerReview,
   type MeResponse,
   type MentorReviewSummary,
   type MentorSpotCheck,
@@ -24,6 +27,7 @@ import {
   CardTitle,
   EmptyState,
   Input,
+  Select,
   Skeleton,
   useToast,
 } from "../ui/index.js"
@@ -39,6 +43,10 @@ export function HomePage() {
     queryFn: () => apiFetch<MeResponse>("/me"),
     retry: false,
   })
+  const isMentor =
+    meQuery.data?.role === "mentor" ||
+    meQuery.data?.mentor_status === "probation" ||
+    meQuery.data?.mentor_status === "active"
 
   const dashboardQuery = useQuery({
     queryKey: ["dashboard"],
@@ -55,13 +63,42 @@ export function HomePage() {
   const mentorReviewsQuery = useQuery({
     queryKey: ["mentor-reviews"],
     queryFn: () => apiFetch<{ reviews: readonly MentorReviewSummary[] }>("/me/mentor/reviews"),
-    enabled: meQuery.data?.role === "mentor",
+    enabled: isMentor,
   })
 
   const mentorSpotChecksQuery = useQuery({
     queryKey: ["mentor-spot-checks"],
     queryFn: () => apiFetch<{ spot_checks: readonly MentorSpotCheck[] }>("/me/mentor/spot-checks"),
-    enabled: meQuery.data?.role === "mentor",
+    enabled: isMentor,
+  })
+
+  const learnerReviewsQuery = useQuery({
+    queryKey: ["learner-reviews"],
+    queryFn: () => apiFetch<{ reviews: readonly LearnerReview[] }>("/me/learner/reviews"),
+    enabled: meQuery.data?.role === "learner" && !isMentor,
+  })
+
+  const guardianTeensQuery = useQuery({
+    queryKey: ["guardian-teens"],
+    queryFn: () => apiFetch<{ teens: readonly GuardianTeenSummary[] }>("/guardian/teens"),
+    enabled: meQuery.data?.role === "guardian",
+  })
+  const [guardianTeenId, setGuardianTeenId] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!guardianTeenId) {
+      const first = guardianTeensQuery.data?.teens[0]
+      if (first) setGuardianTeenId(first.id)
+    }
+  }, [guardianTeenId, guardianTeensQuery.data])
+
+  const guardianTeenReviewsQuery = useQuery({
+    queryKey: ["guardian-teen-reviews", guardianTeenId],
+    queryFn: () =>
+      apiFetch<{ reviews: readonly LearnerReview[] }>(
+        `/guardian/teens/${encodeURIComponent(guardianTeenId!)}/reviews`,
+      ),
+    enabled: meQuery.data?.role === "guardian" && Boolean(guardianTeenId),
   })
 
   useEffect(() => {
@@ -312,6 +349,37 @@ export function HomePage() {
               ))}
             </CardContent>
           </Card>
+        ) : null}
+
+        {user.role === "learner" && !isMentor ? (
+          <LearnerReviewCards
+            reviews={learnerReviewsQuery.data?.reviews ?? []}
+            allowRating
+            title="Mentor feedback"
+            description="Your weekly review feedback and recorded notes. Rate each review once."
+          />
+        ) : null}
+
+        {user.role === "guardian" && (guardianTeensQuery.data?.teens.length ?? 0) > 0 ? (
+          <div className="flex flex-col gap-3">
+            <div className="max-w-sm">
+              <Select
+                label="Teen"
+                value={guardianTeenId ?? ""}
+                onValueChange={setGuardianTeenId}
+                options={guardianTeensQuery.data!.teens.map((teen) => ({
+                  value: teen.id,
+                  label: teen.display_name,
+                }))}
+              />
+            </div>
+            <LearnerReviewCards
+              reviews={guardianTeenReviewsQuery.data?.reviews ?? []}
+              allowRating={false}
+              title="Recorded feedback for your teen"
+              description="Weekly review feedback and recorded audio or video your teen can play."
+            />
+          </div>
         ) : null}
 
         {/* 8-week trend */}

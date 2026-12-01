@@ -3,6 +3,7 @@ import { AdminPage } from "./pages/AdminPage.js"
 import { AssessmentDetailPage } from "./pages/AssessmentDetailPage.js"
 import { AssessmentsPage } from "./pages/AssessmentsPage.js"
 import { BillingPage } from "./pages/BillingPage.js"
+import { CallsPage } from "./pages/CallsPage.js"
 import { DesignPage } from "./pages/DesignPage.js"
 import { DeviceVerifyPage } from "./pages/DeviceVerifyPage.js"
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage.js"
@@ -13,6 +14,7 @@ import { HomePage } from "./pages/HomePage.js"
 import { MentorApplyPage } from "./pages/MentorApplyPage.js"
 import { MentorReviewPage } from "./pages/MentorReviewPage.js"
 import { MentorSpotChecksPage } from "./pages/MentorSpotChecksPage.js"
+import { MessagesPage } from "./pages/MessagesPage.js"
 import { SessionDetailPage } from "./pages/SessionDetailPage.js"
 import { SessionsPage } from "./pages/SessionsPage.js"
 import { SettingsPage } from "./pages/SettingsPage.js"
@@ -174,6 +176,18 @@ const mentorSpotChecksRoute = createRoute({
   component: MentorSpotChecksPage,
 })
 
+const messagesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/messages",
+  component: MessagesPage,
+})
+
+const callsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/calls",
+  component: CallsPage,
+})
+
 const designRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/design",
@@ -200,6 +214,8 @@ const childRoutes = [
   mentorApplyRoute,
   mentorReviewRoute,
   mentorSpotChecksRoute,
+  messagesRoute,
+  callsRoute,
   adminRoute,
   ...(import.meta.env.DEV ? [designRoute] : []),
 ]

@@ -13,6 +13,7 @@
     "./models": "./src/models.ts",
     "./groups": "./src/groups.ts",
     "./mentors": "./src/mentors.ts",
+    "./communication": "./src/communication.ts",
     "./age": "./src/age.ts",
     "./urls": "./src/urls.ts",
     "./teach": "./src/teach.ts",

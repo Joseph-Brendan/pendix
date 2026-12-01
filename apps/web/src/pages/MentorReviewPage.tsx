@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useNavigate, useParams } from "@tanstack/react-router"
 import { useEffect } from "react"
 import { AppShell } from "../components/AppShell.js"
+import { RecordedFeedbackUpload } from "../components/RecordedFeedbackUpload.js"
 import { ReviewQueue } from "../components/ReviewQueue.js"
 import {
   apiFetch,
@@ -107,7 +108,6 @@ export function MentorReviewPage() {
               onSaved: async () => {
                 await queryClient.invalidateQueries({ queryKey: ["mentor-review", reviewId] })
                 await queryClient.invalidateQueries({ queryKey: ["mentor-reviews"] })
-                await navigate({ to: "/" })
               },
             }}
           />
@@ -128,6 +128,8 @@ export function MentorReviewPage() {
             ) : null}
           </Card>
         )}
+
+        {review.status === "submitted" ? <RecordedFeedbackUpload reviewId={review.id} /> : null}
       </div>
     </AppShell>
   )

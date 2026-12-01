@@ -406,6 +406,26 @@ export function buildSpotCheckAssignedEmail(input: {
   return { to: input.to, subject: "Pendix blind spot check", text, html }
 }
 
+export function buildMessageDigestEmail(input: {
+  readonly to: string
+  readonly displayName: string
+  readonly unreadCount: number
+  readonly url: string
+}): EmailMessage {
+  const noun = input.unreadCount === 1 ? "message" : "messages"
+  const text = [
+    `Hi ${input.displayName},`,
+    "",
+    `You have ${input.unreadCount} unread ${noun} on Pendix.`,
+    "",
+    input.url,
+    "",
+    "Open your dashboard to reply.",
+  ].join("\n")
+  const html = `<p>Hi ${escapeHtml(input.displayName)},</p><p>You have ${input.unreadCount} unread ${noun} on Pendix.</p><p><a href="${escapeHtml(input.url)}">Open your messages</a></p><p>Open your dashboard to reply.</p>`
+  return { to: input.to, subject: "You have new Pendix messages", text, html }
+}
+
 export function buildEighteenthBirthdayUserEmail(input: { readonly to: string; readonly displayName: string }): EmailMessage {
   const text = [
     `Happy 18th birthday, ${input.displayName}.`,

@@ -1,11 +1,13 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router"
 import type { ReactNode } from "react"
-import { apiFetch, type MeResponse } from "../lib/api.js"
+import { apiFetch, type MeResponse, type MessageThreadSummary } from "../lib/api.js"
 import { Badge, Button, Logo } from "../ui/index.js"
 
 const NAV_ITEMS = [
   { to: "/", label: "Home" },
+  { to: "/messages", label: "Messages" },
+  { to: "/calls", label: "Calls" },
   { to: "/groups", label: "Group" },
   { to: "/sessions", label: "Sessions" },
   { to: "/assessments", label: "Assessments" },
@@ -23,6 +25,14 @@ export function AppShell({ user, children }: AppShellProps) {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const messageThreadsQuery = useQuery({
+    queryKey: ["message-threads"],
+    queryFn: () => apiFetch<{ threads: readonly MessageThreadSummary[] }>("/me/messages/threads"),
+    enabled: user.status === "active",
+    retry: false,
+  })
+  const unreadMessages =
+    messageThreadsQuery.data?.threads.reduce((sum, thread) => sum + thread.unread_count, 0) ?? 0
 
   const signOutMutation = useMutation({
     mutationFn: () => apiFetch("/auth/signout", { method: "POST" }),
@@ -51,7 +61,10 @@ export function AppShell({ user, children }: AppShellProps) {
           <nav aria-label="Main navigation" className="flex flex-col gap-1">
             {NAV_ITEMS.filter(
               (item) =>
-                !(user.account_kind === "teen" && item.to === "/billing") &&
+                !(
+                  user.account_kind === "teen" &&
+                  (item.to === "/billing" || item.to === "/calls")
+                ) &&
                 (item.to !== "/admin" || user.role === "admin"),
             ).map((item) => {
               const active = item.to === "/" ? pathname === "/" : pathname.startsWith(item.to)
@@ -65,7 +78,14 @@ export function AppShell({ user, children }: AppShellProps) {
                     active ? "bg-off-white text-ink border border-line" : "text-muted hover:bg-off-white hover:text-ink",
                   ].join(" ")}
                 >
-                  {item.label}
+                  <span className="flex items-center justify-between gap-2">
+                    {item.label}
+                    {item.to === "/messages" && unreadMessages > 0 ? (
+                      <span className="rounded-full bg-hot-orange px-1.5 py-0.5 text-[10px] font-semibold text-ink">
+                        {unreadMessages}
+                      </span>
+                    ) : null}
+                  </span>
                 </Link>
               )
             })}
@@ -118,7 +138,10 @@ export function AppShell({ user, children }: AppShellProps) {
       >
         {NAV_ITEMS.filter(
           (item) =>
-            !(user.account_kind === "teen" && item.to === "/billing") &&
+            !(
+              user.account_kind === "teen" &&
+              (item.to === "/billing" || item.to === "/calls")
+            ) &&
             (item.to !== "/admin" || user.role === "admin"),
         ).map((item) => {
           const active = item.to === "/" ? pathname === "/" : pathname.startsWith(item.to)
@@ -133,6 +156,7 @@ export function AppShell({ user, children }: AppShellProps) {
               ].join(" ")}
             >
               {item.label}
+              {item.to === "/messages" && unreadMessages > 0 ? ` ${unreadMessages}` : ""}
             </Link>
           )
         })}

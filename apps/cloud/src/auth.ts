@@ -232,7 +232,17 @@ export interface GroupInviteTokenPayload {
   readonly exp: number
 }
 
-type SignedPayload = GuardianApprovalTokenPayload | GuardianLoginTokenPayload | GroupInviteTokenPayload
+export interface FeedbackFileTokenPayload {
+  readonly kind: "feedback_file"
+  readonly fileId: string
+  readonly exp: number
+}
+
+type SignedPayload =
+  | GuardianApprovalTokenPayload
+  | GuardianLoginTokenPayload
+  | GroupInviteTokenPayload
+  | FeedbackFileTokenPayload
 
 export function hashToken(token: string): string {
   return crypto.createHash("sha256").update(token).digest("hex")

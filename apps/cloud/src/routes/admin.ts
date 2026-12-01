@@ -136,7 +136,7 @@ export function createAdminRoutes(deps: AdminRoutesDeps) {
     const admin = c.get("user")!
     requireAdmin(admin)
 
-    const [probationFlags, messageFlags, refunds, failedJobs, payoutRuns] = await Promise.all([
+    const [probationFlags, messageFlags, lateReplyFlags, refunds, failedJobs, payoutRuns] = await Promise.all([
       deps.db
         .select()
         .from(schema.adminFlags)
@@ -148,6 +148,12 @@ export function createAdminRoutes(deps: AdminRoutesDeps) {
         .from(schema.messageFlags)
         .where(isNull(schema.messageFlags.resolved_at))
         .orderBy(desc(schema.messageFlags.created_at))
+        .limit(50),
+      deps.db
+        .select()
+        .from(schema.adminFlags)
+        .where(and(eq(schema.adminFlags.type, "mentor_late_replies"), isNull(schema.adminFlags.resolved_at)))
+        .orderBy(desc(schema.adminFlags.created_at))
         .limit(50),
       deps.db
         .select({
@@ -212,9 +218,20 @@ export function createAdminRoutes(deps: AdminRoutesDeps) {
       }),
       messages: messageFlags.map((flag) => ({
         id: flag.id,
+        thread_id: flag.thread_id,
         sender_user_id: flag.sender_user_id,
         recipient_user_id: flag.recipient_user_id,
+        message_body: flag.message_body,
+        kind: flag.kind,
+        priority: flag.priority,
         reason: flag.reason,
+        created_at: flag.created_at.toISOString(),
+      })),
+      late_replies: lateReplyFlags.map((flag) => ({
+        id: flag.id,
+        target_id: flag.target_id,
+        reason: flag.reason,
+        details: flag.details,
         created_at: flag.created_at.toISOString(),
       })),
       refunds: refunds.map((row) => ({

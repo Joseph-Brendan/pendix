@@ -270,19 +270,32 @@ export interface Review {
   readonly submitted_at: string | null
 }
 
+export interface MessageThread {
+  readonly id: string
+  readonly match_id: string
+  readonly mentor_user_id: string
+  readonly learner_user_id: string
+  readonly created_at: string
+}
+
 export interface Message {
   readonly id: string
   readonly thread_id: string
   readonly sender_user_id: string
   readonly recipient_user_id: string
   readonly body: string
+  readonly read_at: string | null
   readonly created_at: string
 }
 
 export interface MessageFlag {
   readonly id: string
+  readonly thread_id: string | null
   readonly sender_user_id: string
   readonly recipient_user_id: string
+  readonly message_body: string | null
+  readonly kind: string
+  readonly priority: string
   readonly reason: string
   readonly resolved_at: string | null
   readonly created_at: string
@@ -293,23 +306,39 @@ export interface FeedbackFile {
   readonly review_id: string
   readonly uploader_user_id: string
   readonly storage_key: string
+  readonly file_name: string
   readonly content_type: string
   readonly size_bytes: number
+  readonly duration_seconds: number
+  readonly created_at: string
+}
+
+export interface MentorAvailability {
+  readonly id: string
+  readonly mentor_user_id: string
+  readonly starts_at: string
+  readonly ends_at: string
   readonly created_at: string
 }
 
 export interface Call {
   readonly id: string
   readonly match_id: string
+  readonly mentor_availability_id: string | null
   readonly requested_by_user_id: string
   readonly guardian_attending: boolean
   readonly status: CallStatus
+  readonly duration_minutes: number
   readonly scheduled_for: string | null
+  readonly meeting_link: string | null
+  readonly guardian_confirmed_at: string | null
+  readonly confirmed_at: string | null
   readonly created_at: string
 }
 
 export interface Rating {
   readonly id: string
+  readonly review_id: string | null
   readonly match_id: string
   readonly learner_user_id: string
   readonly mentor_user_id: string
