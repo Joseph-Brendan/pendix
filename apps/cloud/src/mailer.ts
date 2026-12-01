@@ -183,6 +183,84 @@ export function buildGroupInviteEmail(input: {
   }
 }
 
+export function buildMentorApplicationReceivedEmail(input: {
+  readonly to: string
+  readonly displayName: string
+}): EmailMessage {
+  const text = [
+    `Hi ${input.displayName},`,
+    "",
+    "We received your Pendix mentor application.",
+    "Next is the grading test. You will grade 20 learner prompts without seeing the human scores.",
+    "You need 80% exact agreement to pass.",
+  ].join("\n")
+  const html = `<p>Hi ${escapeHtml(input.displayName)},</p><p>We received your Pendix mentor application.</p><p>Next is the grading test. You will grade 20 learner prompts without seeing the human scores.</p><p>You need 80% exact agreement to pass.</p>`
+  return { to: input.to, subject: "Your Pendix mentor application", text, html }
+}
+
+export function buildMentorTestResultEmail(input: {
+  readonly to: string
+  readonly displayName: string
+  readonly exactMatchRate: number
+  readonly passed: boolean
+  readonly retakeAvailableAt: Date | null
+}): EmailMessage {
+  const percent = Math.round(input.exactMatchRate * 100)
+  const retakeDate = input.retakeAvailableAt ? input.retakeAvailableAt.toISOString().slice(0, 10) : null
+  const text = input.passed
+    ? [
+        `Hi ${input.displayName},`,
+        "",
+        `You scored ${percent}% on the Pendix mentor grading test. You passed.`,
+        "We will contact you about the interview.",
+      ].join("\n")
+    : [
+        `Hi ${input.displayName},`,
+        "",
+        `You scored ${percent}% on the Pendix mentor grading test. The pass mark is 80%.`,
+        retakeDate
+          ? `You can retake the test after ${retakeDate}.`
+          : "This was your final attempt.",
+      ].join("\n")
+  const html = input.passed
+    ? `<p>Hi ${escapeHtml(input.displayName)},</p><p>You scored ${percent}% on the Pendix mentor grading test. You passed.</p><p>We will contact you about the interview.</p>`
+    : `<p>Hi ${escapeHtml(input.displayName)},</p><p>You scored ${percent}% on the Pendix mentor grading test. The pass mark is 80%.</p><p>${retakeDate ? `You can retake the test after ${escapeHtml(retakeDate)}.` : "This was your final attempt."}</p>`
+  return {
+    to: input.to,
+    subject: input.passed ? "You passed the Pendix mentor test" : "Your Pendix mentor test result",
+    text,
+    html,
+  }
+}
+
+export function buildMentorStatusEmail(input: {
+  readonly to: string
+  readonly displayName: string
+  readonly status: string
+}): EmailMessage {
+  const copy: Readonly<Record<string, string>> = {
+    applied: "We received your Pendix mentor application.",
+    test_passed: "You passed the Pendix mentor grading test.",
+    test_failed: "You did not pass the Pendix mentor grading test this time.",
+    interview_scheduled: "Your Pendix mentor interview is scheduled. The team will send the time and link.",
+    interview_passed: "You passed the Pendix mentor interview. You are moving to probation.",
+    rejected: "We are not moving forward with your Pendix mentor application.",
+    probation: "You are on Pendix mentor probation for 30 days with capacity for 5 learners.",
+    active: "You are now an active Pendix mentor with capacity for 20 learners.",
+    suspended: "Your Pendix mentor account is suspended. Reply if you think this is a mistake.",
+    removed: "Your Pendix mentor account has been removed.",
+  }
+  const message = copy[input.status] ?? `Your Pendix mentor application status is now ${input.status}.`
+  const text = [`Hi ${input.displayName},`, "", message].join("\n")
+  const html = `<p>Hi ${escapeHtml(input.displayName)},</p><p>${escapeHtml(message)}</p>`
+  return {
+    to: input.to,
+    subject: "Your Pendix mentor application update",
+    text,
+    html,
+  }
+}
+
 export function buildEighteenthBirthdayUserEmail(input: { readonly to: string; readonly displayName: string }): EmailMessage {
   const text = [
     `Happy 18th birthday, ${input.displayName}.`,

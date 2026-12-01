@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { useNavigate } from "@tanstack/react-router"
+import { Link, useNavigate } from "@tanstack/react-router"
 import { useEffect, useState, type FormEvent } from "react"
 import { AppShell } from "../components/AppShell.js"
 import { ApiClientError, apiFetch, type DeviceItem, type MeResponse, type ProfileResponse } from "../lib/api.js"
@@ -301,6 +301,25 @@ export function SettingsPage() {
             </form>
           </CardContent>
         </Card>
+
+        {user.account_kind === "adult" ? (
+          <Card>
+            <CardHeader>
+              <CardTitle>Mentor application</CardTitle>
+              <CardDescription>
+                Apply to mentor learners. The application includes the 20 prompt grading test.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Link
+                to="/mentor/apply"
+                className="inline-flex h-10 items-center justify-center rounded-pendix border border-ink bg-white px-4 text-sm font-medium text-ink hover:bg-off-white"
+              >
+                Open mentor application
+              </Link>
+            </CardContent>
+          </Card>
+        ) : null}
 
         {/* Password */}
         <Card>

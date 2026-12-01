@@ -372,26 +372,50 @@ export const mentors = pgTable("mentors", {
   created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 })
 
-export const mentorApplications = pgTable("mentor_applications", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  user_id: uuid("user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  status: text("status").notNull().default("applied"),
-  id_document_key: text("id_document_key"),
-  created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-})
+export const mentorApplications = pgTable(
+  "mentor_applications",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    user_id: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    status: text("status").notNull().default("applied"),
+    legal_name: text("legal_name").notNull().default(""),
+    country: text("country").notNull().default(""),
+    timezone: text("timezone").notNull().default("UTC"),
+    languages: jsonb("languages").notNull().default([]),
+    stacks: jsonb("stacks").notNull().default([]),
+    years_experience: integer("years_experience").notNull().default(0),
+    profile_url: text("profile_url").notNull().default(""),
+    bio: text("bio").notNull().default(""),
+    weekly_availability: text("weekly_availability").notNull().default(""),
+    wants_teens: boolean("wants_teens").notNull().default(false),
+    terms_version: text("terms_version").notNull().default(""),
+    terms_accepted_at: timestamp("terms_accepted_at", { withTimezone: true }),
+    id_document_key: text("id_document_key"),
+    id_document_content_type: text("id_document_content_type"),
+    created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updated_at: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex("mentor_applications_user_idx").on(table.user_id)],
+)
 
-export const mentorTests = pgTable("mentor_tests", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  user_id: uuid("user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  attempt: integer("attempt").notNull().default(1),
-  exact_match_rate: doublePrecision("exact_match_rate").notNull(),
-  passed: boolean("passed").notNull(),
-  completed_at: timestamp("completed_at", { withTimezone: true }).defaultNow().notNull(),
-})
+export const mentorTests = pgTable(
+  "mentor_tests",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    user_id: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    attempt: integer("attempt").notNull().default(1),
+    exact_match_rate: doublePrecision("exact_match_rate").notNull().default(0),
+    passed: boolean("passed").notNull().default(false),
+    prompt_order: jsonb("prompt_order").notNull().default([]),
+    started_at: timestamp("started_at", { withTimezone: true }).defaultNow().notNull(),
+    completed_at: timestamp("completed_at", { withTimezone: true }),
+  },
+  (table) => [uniqueIndex("mentor_tests_user_attempt_idx").on(table.user_id, table.attempt)],
+)
 
 export const matches = pgTable("matches", {
   id: uuid("id").defaultRandom().primaryKey(),

@@ -9,6 +9,7 @@ import { GroupJoinPage, GroupsPage } from "./pages/GroupsPage.js"
 import { GuardianApprovalPage } from "./pages/GuardianApprovalPage.js"
 import { GuardianLoginPage } from "./pages/GuardianLoginPage.js"
 import { HomePage } from "./pages/HomePage.js"
+import { MentorApplyPage } from "./pages/MentorApplyPage.js"
 import { SessionDetailPage } from "./pages/SessionDetailPage.js"
 import { SessionsPage } from "./pages/SessionsPage.js"
 import { SettingsPage } from "./pages/SettingsPage.js"
@@ -146,6 +147,12 @@ const settingsRoute = createRoute({
   component: SettingsPage,
 })
 
+const mentorApplyRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mentor/apply",
+  component: MentorApplyPage,
+})
+
 const designRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/design",
@@ -169,6 +176,7 @@ const childRoutes = [
   assessmentDetailRoute,
   billingRoute,
   settingsRoute,
+  mentorApplyRoute,
   ...(import.meta.env.DEV ? [designRoute] : []),
 ]
 

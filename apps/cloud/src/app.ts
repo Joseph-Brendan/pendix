@@ -9,6 +9,7 @@ import type { CloudDatabase } from "./db/index.js"
 import { toErrorResponse } from "./errors.js"
 import { createLogger } from "./logger.js"
 import { createFakeMailer, type Mailer } from "./mailer.js"
+import { createLocalMentorDocumentStore, type MentorDocumentStore } from "./mentor-storage.js"
 import type { AuthVariables } from "./middleware/auth.js"
 import { resolveSessionUser } from "./middleware/auth.js"
 import { rateLimitMiddleware, type RateLimitOptions } from "./middleware/rate-limit.js"
@@ -19,6 +20,7 @@ import { createBillingRoutes } from "./routes/billing.js"
 import { createDeviceRoutes } from "./routes/device.js"
 import { createGroupsRoutes } from "./routes/groups.js"
 import { createGuardianRoutes } from "./routes/guardian.js"
+import { createMentorRoutes } from "./routes/mentors.js"
 import { createMeRoutes } from "./routes/me.js"
 import { createSessionsRoutes } from "./routes/sessions.js"
 import { resolveAuthSecret } from "./secrets.js"
@@ -30,6 +32,7 @@ export interface CreateAppOptions {
   readonly logger?: Logger
   readonly db?: CloudDatabase
   readonly mailer?: Mailer
+  readonly mentorDocumentStore?: MentorDocumentStore
   readonly authSecret?: string
   readonly apiUrl?: string
   readonly webUrl?: string
@@ -109,6 +112,7 @@ export function createApp(options: CreateAppOptions = {}) {
     const apiUrl = options.apiUrl ?? process.env.API_URL ?? "http://127.0.0.1:3001"
     const webUrl = options.webUrl ?? process.env.WEB_URL ?? "http://127.0.0.1:5173"
     const mailer = options.mailer ?? createFakeMailer()
+    const mentorDocumentStore = options.mentorDocumentStore ?? createLocalMentorDocumentStore()
     const auth = createAuth({
       db: options.db,
       mailer,
@@ -138,6 +142,18 @@ export function createApp(options: CreateAppOptions = {}) {
     app.route("/", createGuardianRoutes({ auth, db: options.db, mailer, authSecret, webUrl, now }))
     app.route("/", createMeRoutes({ auth, db: options.db, now, flutterwave }))
     app.route("/", createSessionsRoutes({ auth, db: options.db, now }))
+    app.route(
+      "/",
+      createMentorRoutes({
+        auth,
+        db: options.db,
+        mailer,
+        authSecret,
+        webUrl,
+        mentorDocumentStore,
+        now,
+      }),
+    )
     app.route(
       "/",
       createGroupsRoutes({

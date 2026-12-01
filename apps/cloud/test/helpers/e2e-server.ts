@@ -8,6 +8,7 @@ import { syncFlutterwavePlans } from "../../src/billing/plans-sync.js"
 import { schema } from "../../src/db/schema.js"
 import { createLogger } from "../../src/logger.js"
 import { createFakeMailer } from "../../src/mailer.js"
+import { createFakeMentorDocumentStore } from "../../src/mentor-storage.js"
 import { createTestDatabase } from "./db.js"
 
 const PORT = Number(process.env.E2E_API_PORT ?? 4301)
@@ -16,6 +17,7 @@ const API_URL = `http://127.0.0.1:${PORT}`
 
 const testDb = await createTestDatabase()
 const mailer = createFakeMailer()
+const mentorDocumentStore = createFakeMentorDocumentStore()
 const fakeModel = new FakeModel()
 const baseFlw = createFakeFlutterwaveClient()
 
@@ -44,6 +46,7 @@ const cloudApp = createApp({
   logger: createLogger({ level: "warn" }),
   db: testDb.db,
   mailer,
+  mentorDocumentStore,
   authSecret: "e2e-test-auth-secret-32-bytes-long",
   apiUrl: API_URL,
   webUrl: WEB_URL,

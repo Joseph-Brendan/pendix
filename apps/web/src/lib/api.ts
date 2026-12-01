@@ -347,6 +347,73 @@ export interface ReviewQueueResponse {
   readonly items: readonly ReviewQueueItem[]
 }
 
+export type MentorApplicationStatus =
+  | "applied"
+  | "test_passed"
+  | "test_failed"
+  | "interview_scheduled"
+  | "interview_passed"
+  | "rejected"
+  | "probation"
+  | "active"
+  | "suspended"
+  | "removed"
+
+export interface MentorApplication {
+  readonly id: string
+  readonly user_id: string
+  readonly status: MentorApplicationStatus
+  readonly legal_name: string
+  readonly country: string
+  readonly timezone: string
+  readonly languages: readonly string[]
+  readonly stacks: readonly string[]
+  readonly years_experience: number
+  readonly profile_url: string
+  readonly bio: string
+  readonly weekly_availability: string
+  readonly wants_teens: boolean
+  readonly terms_version: string
+  readonly terms_accepted_at: string | null
+  readonly document_uploaded: boolean
+  readonly created_at: string
+  readonly updated_at: string
+}
+
+export interface MentorTestSummary {
+  readonly attempts_used: number
+  readonly attempts_left: number
+  readonly current_attempt: number | null
+  readonly last_score: number | null
+  readonly last_passed: boolean | null
+  readonly retake_available_at: string | null
+  readonly can_start: boolean
+}
+
+export interface MentorApplicationResponse {
+  readonly application: MentorApplication
+  readonly test: MentorTestSummary
+}
+
+export interface MentorTestPrompt {
+  readonly id: string
+  readonly prompt: string
+  readonly context_note: string
+}
+
+export interface MentorTestStartResponse {
+  readonly attempt: number
+  readonly prompts: readonly MentorTestPrompt[]
+}
+
+export interface MentorTestResult {
+  readonly attempt: number
+  readonly exact_match_rate: number
+  readonly passed: boolean
+  readonly status: "test_passed" | "test_failed"
+  readonly retake_available_at: string | null
+}
+
 export function formatMoney(cents: number, currency = "USD"): string {
   const major = cents / 100
   if (currency.toUpperCase() === "NGN") {
