@@ -33,6 +33,7 @@ import {
   scoreMentorAnswers,
   shuffleMentorTestPrompts,
 } from "../mentor-test.js"
+import { rematchMentorLearners } from "../matching.js"
 import { requireAuth, type AuthenticatedUser, type AuthVariables } from "../middleware/auth.js"
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -754,6 +755,14 @@ export function createMentorRoutes(deps: MentorRoutesDeps) {
       .select({ email: schema.users.email, display_name: schema.users.display_name })
       .from(schema.users)
       .where(eq(schema.users.id, application.user_id))
+    if (body.status === "suspended" || body.status === "removed") {
+      await rematchMentorLearners(
+        deps,
+        application.user_id,
+        body.status === "suspended" ? "mentor_suspended" : "mentor_removed",
+      )
+    }
+
     if (applicant) {
       await deps.mailer.send(
         buildMentorStatusEmail({

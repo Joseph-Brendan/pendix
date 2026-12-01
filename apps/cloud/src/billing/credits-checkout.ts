@@ -5,13 +5,12 @@ import { insertCreditEntry } from "../credits.js"
 import type { CloudDatabase } from "../db/index.js"
 import { schema } from "../db/schema.js"
 import { AppError } from "../errors.js"
-import { enqueueJob } from "../jobs/queue.js"
+import { requestMentorMatch } from "../matching.js"
 import type { Mailer } from "../mailer.js"
 import type { AuthenticatedUser } from "../middleware/auth.js"
 import type { FlutterwaveClient } from "./flutterwave.js"
 import {
   DAY_MS,
-  GROUP_SEAT_MATCHING_JOB_KIND,
   applyGroupRenewal,
   handleSubscriptionRenewalEvent,
   periodDurationDays,
@@ -564,12 +563,6 @@ export async function verifyAndSettlePayment(deps: {
             .update(schema.groupMembers)
             .set({ seat_plan: toPlan })
             .where(eq(schema.groupMembers.id, member.id))
-          await enqueueJob(tx, {
-            kind: GROUP_SEAT_MATCHING_JOB_KIND,
-            payload: { group_id: groupId, member_user_id: memberUserId, action: "assign" },
-            runAt: nowDate,
-            createdAt: nowDate,
-          })
         }
       }
     }
@@ -584,6 +577,30 @@ export async function verifyAndSettlePayment(deps: {
         updated_at: nowDate,
       })
       .where(eq(schema.payments.id, payment.id))
+
+    if (payment.kind === "subscription" && meta.plan === "mentored") {
+      await requestMentorMatch(deps, {
+        learnerUserId: payment.user_id,
+        reason: "plan",
+        source: "personal",
+      })
+    } else if (payment.kind === "group_checkout" && meta.plan === "mentored") {
+      await requestMentorMatch(deps, {
+        learnerUserId: payment.user_id,
+        reason: "plan",
+        source: "group",
+      })
+    } else if (
+      payment.kind === "group_seat_upgrade" &&
+      meta.to_plan === "mentored" &&
+      typeof meta.member_user_id === "string"
+    ) {
+      await requestMentorMatch(deps, {
+        learnerUserId: meta.member_user_id,
+        reason: "plan",
+        source: "group",
+      })
+    }
 
     return {
       status: "paid",

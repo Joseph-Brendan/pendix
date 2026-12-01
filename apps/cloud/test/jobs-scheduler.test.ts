@@ -202,6 +202,7 @@ describe("AUDIT worker scheduler", () => {
       "group_renewal_reminders",
       "weekly_assessments",
       "mentor_probation",
+      "mentor_matching",
     ]
     for (const name of expected) {
       expect(ran.filter((item) => item === name), `${name} must run once`).toHaveLength(1)

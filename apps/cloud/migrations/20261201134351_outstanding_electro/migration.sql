@@ -1,0 +1,2 @@
+ALTER TABLE "mentor_match_requests" ADD COLUMN "exclude_mentor_user_id" uuid;--> statement-breakpoint
+ALTER TABLE "mentor_match_requests" ADD CONSTRAINT "mentor_match_requests_exclude_mentor_user_id_users_id_fkey" FOREIGN KEY ("exclude_mentor_user_id") REFERENCES "users"("id") ON DELETE SET NULL;

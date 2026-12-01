@@ -24,7 +24,6 @@ export const YEARLY_DURATION_DAYS = 365
 export const RENEWAL_REMINDER_DAYS_BEFORE_END = 5
 export const RENEWAL_REMINDER_JOB_KIND = "renewal_reminder"
 export const GROUP_RENEWAL_REMINDER_JOB_KIND = "group_renewal_reminder"
-export const GROUP_SEAT_MATCHING_JOB_KIND = "group_seat_matching"
 
 export function periodDurationDays(period: BillingPeriod): number {
   if (period === "two_month") return TWO_MONTH_DURATION_DAYS

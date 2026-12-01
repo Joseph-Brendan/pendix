@@ -261,6 +261,72 @@ export function buildMentorStatusEmail(input: {
   }
 }
 
+export function buildMentorMatchedLearnerEmail(input: {
+  readonly to: string
+  readonly learnerName: string
+  readonly mentorName: string
+  readonly mentorBio: string
+  readonly stacks: readonly string[]
+  readonly rating: number | null
+}): EmailMessage {
+  const rating = input.rating === null ? "Not rated yet" : `${input.rating.toFixed(1)} out of 5`
+  const text = [
+    `Hi ${input.learnerName},`,
+    "",
+    `You have a Pendix mentor: ${input.mentorName}.`,
+    input.mentorBio,
+    "",
+    `Stacks: ${input.stacks.join(", ")}`,
+    `Rating: ${rating}`,
+    "",
+    "Open your Pendix dashboard to see the match and send your mentor a message.",
+  ].join("\n")
+  const html = `<p>Hi ${escapeHtml(input.learnerName)},</p><p>You have a Pendix mentor: ${escapeHtml(input.mentorName)}.</p><p>${escapeHtml(input.mentorBio)}</p><p>Stacks: ${escapeHtml(input.stacks.join(", "))}</p><p>Rating: ${escapeHtml(rating)}</p><p>Open your Pendix dashboard to see the match and send your mentor a message.</p>`
+  return { to: input.to, subject: `Your Pendix mentor is ${input.mentorName}`, text, html }
+}
+
+export function buildMentorMatchedMentorEmail(input: {
+  readonly to: string
+  readonly mentorName: string
+  readonly learnerDisplayName: string
+}): EmailMessage {
+  const text = [
+    `Hi ${input.mentorName},`,
+    "",
+    `A learner has been matched to you: ${input.learnerDisplayName}.`,
+    "Open your Pendix dashboard to see the match.",
+  ].join("\n")
+  const html = `<p>Hi ${escapeHtml(input.mentorName)},</p><p>A learner has been matched to you: ${escapeHtml(input.learnerDisplayName)}.</p><p>Open your Pendix dashboard to see the match.</p>`
+  return { to: input.to, subject: "A learner was matched to you", text, html }
+}
+
+export function buildMentorQueuedEmail(input: { readonly to: string; readonly learnerName: string }): EmailMessage {
+  const text = [
+    `Hi ${input.learnerName},`,
+    "",
+    "There is no mentor with a free slot right now. You are in the matching queue.",
+    "We will extend your plan for every full day you wait without a mentor.",
+    "We will email you as soon as a suitable mentor is available.",
+  ].join("\n")
+  const html = `<p>Hi ${escapeHtml(input.learnerName)},</p><p>There is no mentor with a free slot right now. You are in the matching queue.</p><p>We will extend your plan for every full day you wait without a mentor.</p><p>We will email you as soon as a suitable mentor is available.</p>`
+  return { to: input.to, subject: "You are in the Pendix mentor queue", text, html }
+}
+
+export function buildMentorWaitExtendedEmail(input: {
+  readonly to: string
+  readonly learnerName: string
+  readonly days: number
+}): EmailMessage {
+  const text = [
+    `Hi ${input.learnerName},`,
+    "",
+    `You waited ${input.days} day${input.days === 1 ? "" : "s"} without a mentor.`,
+    `We extended your plan by ${input.days} day${input.days === 1 ? "" : "s"}.`,
+  ].join("\n")
+  const html = `<p>Hi ${escapeHtml(input.learnerName)},</p><p>You waited ${input.days} day${input.days === 1 ? "" : "s"} without a mentor.</p><p>We extended your plan by ${input.days} day${input.days === 1 ? "" : "s"}.</p>`
+  return { to: input.to, subject: "Your Pendix plan was extended", text, html }
+}
+
 export function buildEighteenthBirthdayUserEmail(input: { readonly to: string; readonly displayName: string }): EmailMessage {
   const text = [
     `Happy 18th birthday, ${input.displayName}.`,

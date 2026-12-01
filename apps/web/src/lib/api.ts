@@ -135,10 +135,20 @@ export interface DashboardResponse {
     readonly week_key: string | null
   } | null
   readonly mentor: {
+    readonly id: string
     readonly display_name: string
     readonly tz: string
+    readonly bio: string
+    readonly stacks: readonly string[]
+    readonly rating: number | null
     readonly matched_at: string
   } | null
+  readonly mentees: readonly {
+    readonly learner_user_id: string
+    readonly display_name: string
+    readonly tz?: string
+    readonly matched_at: string
+  }[]
 }
 
 export interface SessionDetailPrompt {

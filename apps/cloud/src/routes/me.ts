@@ -110,7 +110,7 @@ export function createMeRoutes(deps: MeRoutesDeps) {
     const gradeAccess = await resolveGradeAccess(deps.db, user.id, user.id, new Date(nowMs))
     const gradesVisible = gradeAccess.status !== "denied"
 
-    const [recentSessions, trendSessions, openAssessments, activeMatches] = await Promise.all([
+    const [recentSessions, trendSessions, openAssessments, activeMatches, menteeMatches] = await Promise.all([
       deps.db
         .select()
         .from(schema.sessions)
@@ -135,13 +135,31 @@ export function createMeRoutes(deps: MeRoutesDeps) {
       deps.db
         .select({
           matched_at: schema.matches.matched_at,
+          mentor_user_id: schema.matches.mentor_user_id,
           mentor_name: schema.users.display_name,
           mentor_tz: schema.users.tz,
+          mentor_bio: schema.mentorApplications.bio,
+          mentor_stacks: schema.mentors.stacks,
+          mentor_rating: schema.mentors.rating,
         })
         .from(schema.matches)
         .innerJoin(schema.users, eq(schema.matches.mentor_user_id, schema.users.id))
+        .leftJoin(schema.mentors, eq(schema.mentors.user_id, schema.users.id))
+        .leftJoin(schema.mentorApplications, eq(schema.mentorApplications.user_id, schema.users.id))
         .where(and(eq(schema.matches.learner_user_id, user.id), eq(schema.matches.status, "active")))
         .limit(1),
+      deps.db
+        .select({
+          learner_user_id: schema.matches.learner_user_id,
+          matched_at: schema.matches.matched_at,
+          display_name: schema.users.display_name,
+          account_kind: schema.users.account_kind,
+          tz: schema.users.tz,
+        })
+        .from(schema.matches)
+        .innerJoin(schema.users, eq(schema.matches.learner_user_id, schema.users.id))
+        .where(and(eq(schema.matches.mentor_user_id, user.id), eq(schema.matches.status, "active")))
+        .orderBy(desc(schema.matches.matched_at)),
     ])
 
     const allIds = [...new Set([...recentSessions.map((s) => s.id), ...trendSessions.map((s) => s.id)])]
@@ -235,11 +253,29 @@ export function createMeRoutes(deps: MeRoutesDeps) {
         : null,
       mentor: mentorRow
         ? {
+            id: mentorRow.mentor_user_id,
             display_name: mentorRow.mentor_name,
             tz: mentorRow.mentor_tz,
+            bio: mentorRow.mentor_bio ?? "",
+            stacks: Array.isArray(mentorRow.mentor_stacks) ? mentorRow.mentor_stacks : [],
+            rating: mentorRow.mentor_rating,
             matched_at: mentorRow.matched_at.toISOString(),
           }
         : null,
+      mentees: menteeMatches.map((match) =>
+        match.account_kind === "teen"
+          ? {
+              learner_user_id: match.learner_user_id,
+              display_name: match.display_name,
+              matched_at: match.matched_at.toISOString(),
+            }
+          : {
+              learner_user_id: match.learner_user_id,
+              display_name: match.display_name,
+              tz: match.tz,
+              matched_at: match.matched_at.toISOString(),
+            },
+      ),
     })
   })
 

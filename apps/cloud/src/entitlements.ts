@@ -140,12 +140,18 @@ export async function getEntitlements(
     }
 
     for (const seat of paidGroupSeats) {
-      if (groupsWithAnySub.has(seat.group_id) && !periodByGroup.has(seat.group_id)) continue
+      const activeGroupEnd = periodByGroup.get(seat.group_id) ?? null
+      if (groupsWithAnySub.has(seat.group_id) && !activeGroupEnd && (!seat.ends_at || seat.ends_at.getTime() <= now.getTime())) {
+        continue
+      }
       const candidatePlan = normalizePlan(seat.seat_plan)
       if (PLAN_RANK[candidatePlan] > PLAN_RANK[bestPlan]) {
         bestPlan = candidatePlan
         bestSource = seat.group_id
-        bestPeriodEnd = periodByGroup.get(seat.group_id) ?? seat.ends_at ?? null
+        bestPeriodEnd =
+          activeGroupEnd && seat.ends_at
+            ? new Date(Math.max(activeGroupEnd.getTime(), seat.ends_at.getTime()))
+            : (activeGroupEnd ?? seat.ends_at ?? null)
       }
     }
   }

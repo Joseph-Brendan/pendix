@@ -1,18 +1,29 @@
+import { mentorStackLabel } from "@pendix/shared/mentors"
 import { CREDIT_COSTS, CREDIT_PACKS, FAIR_USE_GRADED_SESSIONS_PER_MONTH, PLANS } from "@pendix/shared/plans"
-import { useQuery } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link, useNavigate } from "@tanstack/react-router"
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
 import { AppShell } from "../components/AppShell.js"
-import { apiFetch, formatMoney, type DashboardResponse, type MeResponse, type ProfileResponse } from "../lib/api.js"
+import {
+  ApiClientError,
+  apiFetch,
+  formatMoney,
+  type DashboardResponse,
+  type MeResponse,
+  type ProfileResponse,
+} from "../lib/api.js"
 import {
   Badge,
+  Button,
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
   EmptyState,
+  Input,
   Skeleton,
+  useToast,
 } from "../ui/index.js"
 
 function formatShortDate(iso: string): string {
@@ -183,7 +194,7 @@ export function HomePage() {
         ) : null}
 
         {/* Assessment due + Mentor card row */}
-        {dash?.assessment_due || profile?.has_mentor || dash?.mentor ? (
+        {dash?.assessment_due || profile?.has_mentor || dash?.mentor || (dash?.mentees.length ?? 0) > 0 ? (
           <div className="grid gap-4 md:grid-cols-2">
             {dash?.assessment_due ? (
               <Card>
@@ -214,13 +225,27 @@ export function HomePage() {
                   <CardDescription>Human mentor</CardDescription>
                   <CardTitle>{dash.mentor.display_name}</CardTitle>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="flex flex-col gap-2">
+                  {dash.mentor.bio ? <p className="text-sm text-ink">{dash.mentor.bio}</p> : null}
+                  {dash.mentor.stacks.length > 0 ? (
+                    <p className="text-sm text-muted">
+                      Stacks: {dash.mentor.stacks.map(mentorStackLabel).join(", ")}
+                    </p>
+                  ) : null}
+                  <p className="text-sm text-muted">
+                    Rating: {dash.mentor.rating === null ? "Not rated yet" : `${dash.mentor.rating.toFixed(1)} out of 5`}
+                  </p>
                   <p className="text-sm text-muted">
                     Time zone: {dash.mentor.tz}. Matched on {formatShortDate(dash.mentor.matched_at)}.
                   </p>
+                  <RematchButton />
                 </CardContent>
               </Card>
             ) : null}
+
+            {(dash?.mentees ?? []).map((mentee) => (
+              <MenteeCard key={mentee.learner_user_id} mentee={mentee} />
+            ))}
           </div>
         ) : null}
 
@@ -325,5 +350,93 @@ export function HomePage() {
         </Card>
       </div>
     </AppShell>
+  )
+}
+
+function RematchButton() {
+  const queryClient = useQueryClient()
+  const { showToast } = useToast()
+  const rematch = useMutation({
+    mutationFn: () => apiFetch("/me/mentor/rematch", { method: "POST" }),
+    onSuccess: async () => {
+      showToast({ title: "New mentor requested", description: "We are matching you again." })
+      await queryClient.invalidateQueries({ queryKey: ["dashboard"] })
+    },
+    onError: (error) => {
+      showToast({
+        title: "Could not request a new mentor",
+        description: error instanceof ApiClientError ? error.message : "Try again later.",
+      })
+    },
+  })
+
+  return (
+    <Button variant="secondary" size="sm" onClick={() => rematch.mutate()} disabled={rematch.isPending}>
+      {rematch.isPending ? "Requesting..." : "Request a new mentor"}
+    </Button>
+  )
+}
+
+function MenteeCard({
+  mentee,
+}: {
+  readonly mentee: {
+    readonly learner_user_id: string
+    readonly display_name: string
+    readonly tz?: string
+    readonly matched_at: string
+  }
+}) {
+  const queryClient = useQueryClient()
+  const { showToast } = useToast()
+  const [reason, setReason] = useState("")
+  const release = useMutation({
+    mutationFn: () =>
+      apiFetch("/me/mentor/release", {
+        method: "POST",
+        body: JSON.stringify({ learner_user_id: mentee.learner_user_id, reason: reason.trim() }),
+      }),
+    onSuccess: async () => {
+      setReason("")
+      showToast({ title: "Learner released", description: "They are back in the matching queue." })
+      await queryClient.invalidateQueries({ queryKey: ["dashboard"] })
+    },
+    onError: () => {
+      showToast({ title: "Could not release learner", description: "Add a short reason and try again." })
+    },
+  })
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardDescription>Your learner</CardDescription>
+        <CardTitle>{mentee.display_name}</CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        <p className="text-sm text-muted">
+          Matched on {formatShortDate(mentee.matched_at)}
+          {mentee.tz ? ` · ${mentee.tz}` : ""}.
+        </p>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault()
+            release.mutate()
+          }}
+          className="flex flex-col gap-2"
+        >
+          <Input
+            label="Release reason"
+            required
+            minLength={3}
+            value={reason}
+            onChange={(event) => setReason(event.target.value)}
+            placeholder="Why are you releasing this learner?"
+          />
+          <Button type="submit" variant="secondary" size="sm" disabled={release.isPending || reason.trim().length < 3}>
+            {release.isPending ? "Releasing..." : "Release learner"}
+          </Button>
+        </form>
+      </CardContent>
+    </Card>
   )
 }

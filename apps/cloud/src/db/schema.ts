@@ -429,8 +429,29 @@ export const mentorTests = pgTable(
   (table) => [uniqueIndex("mentor_tests_user_attempt_idx").on(table.user_id, table.attempt)],
 )
 
+export const mentorMatchRequests = pgTable("mentor_match_requests", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  learner_user_id: uuid("learner_user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  status: text("status").notNull().default("queued"),
+  reason: text("reason").notNull().default("plan"),
+  source: text("source"),
+  subscription_id: uuid("subscription_id").references(() => subscriptions.id, { onDelete: "set null" }),
+  group_member_id: uuid("group_member_id").references(() => groupMembers.id, { onDelete: "set null" }),
+  exclude_mentor_user_id: uuid("exclude_mentor_user_id").references(() => users.id, { onDelete: "set null" }),
+  no_mentor_since: timestamp("no_mentor_since", { withTimezone: true }),
+  no_mentor_notified_at: timestamp("no_mentor_notified_at", { withTimezone: true }),
+  extended_days: integer("extended_days").notNull().default(0),
+  last_extended_at: timestamp("last_extended_at", { withTimezone: true }),
+  matched_at: timestamp("matched_at", { withTimezone: true }),
+  created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updated_at: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+})
+
 export const matches = pgTable("matches", {
   id: uuid("id").defaultRandom().primaryKey(),
+  match_request_id: uuid("match_request_id").references(() => mentorMatchRequests.id, { onDelete: "set null" }),
   learner_user_id: uuid("learner_user_id")
     .notNull()
     .references(() => users.id, { onDelete: "cascade" }),
@@ -440,6 +461,9 @@ export const matches = pgTable("matches", {
   status: text("status").notNull().default("active"),
   matched_at: timestamp("matched_at", { withTimezone: true }).defaultNow().notNull(),
   ended_at: timestamp("ended_at", { withTimezone: true }),
+  ended_reason: text("ended_reason"),
+  release_reason: text("release_reason"),
+  ended_by_user_id: uuid("ended_by_user_id").references(() => users.id, { onDelete: "set null" }),
   refund_flagged_at: timestamp("refund_flagged_at", { withTimezone: true }),
 })
 
@@ -662,6 +686,7 @@ export const schema = {
   mentors,
   mentorApplications,
   mentorTests,
+  mentorMatchRequests,
   matches,
   reviews,
   messages,

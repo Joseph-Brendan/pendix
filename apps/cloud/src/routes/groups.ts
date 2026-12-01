@@ -18,10 +18,7 @@ import {
   type CloudAuth,
   type GroupInviteTokenPayload,
 } from "../auth.js"
-import {
-  GROUP_SEAT_MATCHING_JOB_KIND,
-  createGroupSeatUpgradeCheckout,
-} from "../billing/subscriptions.js"
+import { createGroupSeatUpgradeCheckout } from "../billing/subscriptions.js"
 import type { FlutterwaveClient } from "../billing/flutterwave.js"
 import type { CloudDatabase } from "../db/index.js"
 import { schema } from "../db/schema.js"
@@ -35,8 +32,8 @@ import {
   normalizeGradeVisibility,
   normalizeGroupRole,
 } from "../groups.js"
-import { enqueueJob } from "../jobs/queue.js"
 import { buildGroupInviteEmail, type Mailer } from "../mailer.js"
+import { requestMentorMatch } from "../matching.js"
 import { requireAuth, type AuthVariables } from "../middleware/auth.js"
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -286,6 +283,7 @@ export function createGroupsRoutes(deps: GroupsRoutesDeps) {
           .set({ accepted_at: nowDate })
           .where(eq(schema.groupInvites.id, invite.id))
         return {
+          memberId: existingMember.id,
           role: normalizeGroupRole(existingMember.role),
           seat_plan: existingMember.seat_plan,
           ends_at: existingMember.ends_at,
@@ -338,12 +336,22 @@ export function createGroupsRoutes(deps: GroupsRoutesDeps) {
         .where(eq(schema.groupInvites.id, invite.id))
 
       return {
+        memberId: created!.id,
         role: normalizeGroupRole(created!.role),
         seat_plan: created!.seat_plan,
         ends_at: created!.ends_at,
         already_member: false,
       }
     })
+
+    if (outcome.role === "member" && outcome.seat_plan === "mentored") {
+      await requestMentorMatch(deps, {
+        learnerUserId: user.id,
+        reason: "plan",
+        source: "group",
+        groupMemberId: outcome.memberId,
+      })
+    }
 
     return c.json({
       group_id: group.id,
@@ -664,18 +672,11 @@ export function createGroupsRoutes(deps: GroupsRoutesDeps) {
       .where(eq(schema.groupMembers.id, target.id))
 
     if (nextRole === "member" && nextSeatPlan === "mentored" && oldSeatPlan !== "mentored") {
-      await enqueueJob(deps.db, {
-        kind: GROUP_SEAT_MATCHING_JOB_KIND,
-        payload: { group_id: groupId, member_user_id: targetUserId, action: "assign" },
-        runAt: nowDate,
-        createdAt: nowDate,
-      })
-    } else if (nextRole === "member" && nextSeatPlan === "solo" && oldSeatPlan === "mentored") {
-      await enqueueJob(deps.db, {
-        kind: GROUP_SEAT_MATCHING_JOB_KIND,
-        payload: { group_id: groupId, member_user_id: targetUserId, action: "end" },
-        runAt: nowDate,
-        createdAt: nowDate,
+      await requestMentorMatch(deps, {
+        learnerUserId: targetUserId,
+        reason: "plan",
+        source: "group",
+        groupMemberId: target.id,
       })
     }
 

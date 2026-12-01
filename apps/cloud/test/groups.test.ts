@@ -460,17 +460,11 @@ describe("groups, seats and instructors", () => {
       .where(and(eq(schema.groupMembers.group_id, group.id), eq(schema.groupMembers.user_id, member.userId)))
     expect(membership?.seat_plan).toBe("mentored")
 
-    const matchingJobs = await testDb.db
+    const matchRequests = await testDb.db
       .select()
-      .from(schema.jobs)
-      .where(eq(schema.jobs.kind, "group_seat_matching"))
-    expect(
-      matchingJobs.some(
-        (job) =>
-          (job.payload as { group_id?: string; member_user_id?: string }).group_id === group.id &&
-          (job.payload as { member_user_id?: string }).member_user_id === member.userId,
-      ),
-    ).toBe(true)
+      .from(schema.mentorMatchRequests)
+      .where(eq(schema.mentorMatchRequests.learner_user_id, member.userId))
+    expect(matchRequests.some((request) => request.status === "queued" || request.status === "matched")).toBe(true)
   })
 
   it("stores an instructor correction with who and when and keeps the original grade", async () => {
