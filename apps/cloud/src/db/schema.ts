@@ -253,6 +253,7 @@ export const creditLedger = pgTable("credit_ledger", {
   delta: integer("delta").notNull(),
   reason: text("reason").notNull(),
   reference_id: text("reference_id"),
+  note: text("note"),
   created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 })
 
@@ -368,6 +369,8 @@ export const mentors = pgTable("mentors", {
   rating: doublePrecision("rating"),
   stacks: jsonb("stacks").notNull().default([]),
   tz: text("tz").notNull().default("UTC"),
+  spot_check_agreement: doublePrecision("spot_check_agreement"),
+  probation_started_at: timestamp("probation_started_at", { withTimezone: true }),
   payout_details_encrypted: text("payout_details_encrypted"),
   created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 })
@@ -392,6 +395,14 @@ export const mentorApplications = pgTable(
     wants_teens: boolean("wants_teens").notNull().default(false),
     terms_version: text("terms_version").notNull().default(""),
     terms_accepted_at: timestamp("terms_accepted_at", { withTimezone: true }),
+    interview_scheduled_at: timestamp("interview_scheduled_at", { withTimezone: true }),
+    interview_meeting_link: text("interview_meeting_link"),
+    interview_notes: text("interview_notes"),
+    interview_result: text("interview_result"),
+    reference_check_done: boolean("reference_check_done").notNull().default(false),
+    safeguarding_training_done: boolean("safeguarding_training_done").notNull().default(false),
+    id_verified: boolean("id_verified").notNull().default(false),
+    teen_badge_granted_at: timestamp("teen_badge_granted_at", { withTimezone: true }),
     id_document_key: text("id_document_key"),
     id_document_content_type: text("id_document_content_type"),
     created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
@@ -411,6 +422,7 @@ export const mentorTests = pgTable(
     exact_match_rate: doublePrecision("exact_match_rate").notNull().default(0),
     passed: boolean("passed").notNull().default(false),
     prompt_order: jsonb("prompt_order").notNull().default([]),
+    answers: jsonb("answers").notNull().default([]),
     started_at: timestamp("started_at", { withTimezone: true }).defaultNow().notNull(),
     completed_at: timestamp("completed_at", { withTimezone: true }),
   },
@@ -608,6 +620,21 @@ export const auditLog = pgTable("audit_log", {
   created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 })
 
+export const adminFlags = pgTable(
+  "admin_flags",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    type: text("type").notNull(),
+    target_type: text("target_type").notNull(),
+    target_id: text("target_id").notNull(),
+    reason: text("reason").notNull(),
+    details: jsonb("details").notNull().default({}),
+    resolved_at: timestamp("resolved_at", { withTimezone: true }),
+    created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex("admin_flags_type_target_idx").on(table.type, table.target_type, table.target_id)],
+)
+
 export const schema = {
   users,
   authSessions,
@@ -649,4 +676,5 @@ export const schema = {
   jobs,
   schedulerRuns,
   auditLog,
+  adminFlags,
 }

@@ -57,6 +57,7 @@ export function createMeRoutes(deps: MeRoutesDeps) {
       email: user.email,
       account_kind: user.account_kind,
       status: user.status,
+      role: user.role,
       plan: ent.plan,
       credits: ent.credit_balance,
       entitlements: entitlementsFor(ent.plan),

@@ -20,6 +20,7 @@ export interface CreditLedgerRow {
   readonly amount: number
   readonly reason: CreditLedgerReason
   readonly reference_id: string | null
+  readonly note: string | null
   readonly created_at: Date
 }
 
@@ -28,6 +29,7 @@ export interface InsertCreditEntryInput {
   readonly amount: number
   readonly reason: CreditLedgerReason
   readonly referenceId?: string | null
+  readonly note?: string | null
   readonly createdAt?: Date
 }
 
@@ -57,6 +59,7 @@ export async function insertCreditEntry(
       delta: input.amount,
       reason: input.reason,
       reference_id: input.referenceId ?? null,
+      note: input.note ?? null,
       ...(input.createdAt ? { created_at: input.createdAt } : {}),
     })
     .returning()
@@ -67,6 +70,7 @@ export async function insertCreditEntry(
     amount: created!.delta,
     reason: created!.reason as CreditLedgerReason,
     reference_id: created!.reference_id,
+    note: created!.note,
     created_at: created!.created_at,
   }
 }
@@ -105,6 +109,7 @@ export async function getCreditHistory(
       amount: row.delta,
       reason: row.reason as CreditLedgerReason,
       reference_id: row.reference_id,
+      note: row.note,
       created_at: row.created_at,
     })),
   }

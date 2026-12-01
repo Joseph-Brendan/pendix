@@ -9,12 +9,13 @@ import {
   MENTOR_TEST_PROMPT_COUNT,
   mentorCountryByCode,
 } from "@pendix/shared/mentors"
-import type { PromptScores } from "@pendix/shared/rubric"
+import { RUBRIC_CRITERIA, type PromptScores } from "@pendix/shared/rubric"
 import type { MentorStatus } from "@pendix/shared/types"
 import { and, asc, desc, eq } from "drizzle-orm"
 import { Hono, type Context } from "hono"
 import { z } from "zod"
 import type { CloudAuth } from "../auth.js"
+import { writeAuditLog } from "../audit.js"
 import type { CloudDatabase } from "../db/index.js"
 import { schema } from "../db/schema.js"
 import { AppError } from "../errors.js"
@@ -102,6 +103,23 @@ const statusSchema = z.object({
   status: z.enum(MENTOR_STATUSES),
 })
 
+const interviewSchema = z.object({
+  scheduled_at: z.string().trim().min(1),
+  meeting_link: z.string().trim().url(),
+  notes: z.string().trim().max(2000).optional(),
+})
+
+const interviewResultSchema = z.object({
+  result: z.enum(["passed", "rejected"]),
+  notes: z.string().trim().min(1).max(2000),
+})
+
+const teenBadgeSchema = z.object({
+  reference_check_done: z.boolean(),
+  safeguarding_training_done: z.boolean(),
+  id_verified: z.boolean(),
+})
+
 export interface MentorRoutesDeps {
   readonly auth: CloudAuth
   readonly db: CloudDatabase
@@ -129,9 +147,24 @@ function serializeApplication(row: typeof schema.mentorApplications.$inferSelect
     wants_teens: row.wants_teens,
     terms_version: row.terms_version,
     terms_accepted_at: row.terms_accepted_at ? row.terms_accepted_at.toISOString() : null,
+    interview_scheduled_at: row.interview_scheduled_at ? row.interview_scheduled_at.toISOString() : null,
+    interview_meeting_link: row.interview_meeting_link,
+    interview_result: row.interview_result,
+    teen_badge_granted_at: row.teen_badge_granted_at ? row.teen_badge_granted_at.toISOString() : null,
     document_uploaded: Boolean(row.id_document_key),
     created_at: row.created_at.toISOString(),
     updated_at: row.updated_at.toISOString(),
+  }
+}
+
+function serializeApplicationAdmin(row: typeof schema.mentorApplications.$inferSelect) {
+  return {
+    ...serializeApplication(row),
+    interview_notes: row.interview_notes,
+    reference_check_done: row.reference_check_done,
+    safeguarding_training_done: row.safeguarding_training_done,
+    id_verified: row.id_verified,
+    id_document_content_type: row.id_document_content_type,
   }
 }
 
@@ -173,6 +206,32 @@ function testSummary(
     retake_available_at: retakeAvailableAt ? retakeAvailableAt.toISOString() : null,
     can_start: canStart,
   }
+}
+
+function testComparison(test: typeof schema.mentorTests.$inferSelect) {
+  const answers = Array.isArray(test.answers)
+    ? (test.answers as Array<{ prompt_id?: unknown; scores?: unknown }>)
+    : []
+  const answerById = new Map(
+    answers
+      .filter((answer) => typeof answer.prompt_id === "string" && answer.scores && typeof answer.scores === "object")
+      .map((answer) => [answer.prompt_id as string, answer.scores as PromptScores]),
+  )
+  return loadMentorTestPrompts().map((prompt) => {
+    const applicantScores = answerById.get(prompt.id) ?? null
+    const matches = applicantScores
+      ? RUBRIC_CRITERIA.filter((criterion) => applicantScores[criterion] === prompt.scores[criterion]).length
+      : 0
+    return {
+      prompt_id: prompt.id,
+      prompt: prompt.prompt,
+      context_note: prompt.context_note,
+      applicant_scores: applicantScores,
+      human_scores: prompt.scores,
+      matches,
+      criteria: RUBRIC_CRITERIA.length,
+    }
+  })
 }
 
 function requireAdult(user: AuthenticatedUser) {
@@ -354,7 +413,7 @@ export function createMentorRoutes(deps: MentorRoutesDeps) {
           .set({
             status: "applied",
             capacity: 0,
-            teen_badge: body.wants_teens,
+            teen_badge: false,
             stacks: body.stacks,
             tz: body.timezone,
           })
@@ -364,7 +423,7 @@ export function createMentorRoutes(deps: MentorRoutesDeps) {
           user_id: user.id,
           status: "applied",
           capacity: 0,
-          teen_badge: body.wants_teens,
+          teen_badge: false,
           stacks: body.stacks,
           tz: body.timezone,
         })
@@ -494,6 +553,7 @@ export function createMentorRoutes(deps: MentorRoutesDeps) {
         .set({
           exact_match_rate: score.exactMatchRate,
           passed: score.passed,
+          answers: body.answers,
           completed_at: nowDate,
         })
         .where(eq(schema.mentorTests.id, active.id))
@@ -529,6 +589,13 @@ export function createMentorRoutes(deps: MentorRoutesDeps) {
   router.get("/admin/mentor-applications", authMiddleware, async (c) => {
     const user = c.get("user")!
     requireAdmin(user)
+    const requestedStatus = c.req.query("status")?.trim()
+    const parsedStatus = requestedStatus
+      ? z.enum(MENTOR_STATUSES).safeParse(requestedStatus)
+      : undefined
+    if (parsedStatus && !parsedStatus.success) {
+      throw new AppError(400, "INVALID_MENTOR_STATUS", "Choose a valid mentor status.")
+    }
     const rows = await deps.db
       .select({
         application: schema.mentorApplications,
@@ -537,6 +604,7 @@ export function createMentorRoutes(deps: MentorRoutesDeps) {
       })
       .from(schema.mentorApplications)
       .innerJoin(schema.users, eq(schema.mentorApplications.user_id, schema.users.id))
+      .where(parsedStatus ? eq(schema.mentorApplications.status, parsedStatus.data) : undefined)
       .orderBy(desc(schema.mentorApplications.created_at))
     return c.json({
       applications: rows.map((row) => ({
@@ -565,17 +633,29 @@ export function createMentorRoutes(deps: MentorRoutesDeps) {
       throw new AppError(404, "MENTOR_APPLICATION_NOT_FOUND", "Mentor application not found.")
     }
     const tests = await loadTests(row.application.user_id)
+    const latestTest = tests
+      .filter((test) => test.completed_at !== null)
+      .sort((a, b) => b.attempt - a.attempt)[0]
     return c.json({
-      application: serializeApplication(row.application),
+      application: serializeApplicationAdmin(row.application),
       applicant: {
         email: row.email,
         display_name: row.display_name,
         account_kind: row.account_kind,
       },
       tests: testSummary(tests, row.application.status, new Date(deps.now())),
+      test_comparison: latestTest
+        ? {
+            attempt: latestTest.attempt,
+            exact_match_rate: latestTest.exact_match_rate,
+            passed: latestTest.passed,
+            prompts: testComparison(latestTest),
+          }
+        : null,
       id_document_url: row.application.id_document_key
         ? `/admin/mentor-applications/${row.application.id}/id-document`
         : null,
+      id_document_content_type: row.application.id_document_content_type,
     })
   })
 
@@ -594,6 +674,16 @@ export function createMentorRoutes(deps: MentorRoutesDeps) {
     if (!document) {
       throw new AppError(404, "ID_DOCUMENT_NOT_FOUND", "ID document not found.")
     }
+    const nowDate = new Date(deps.now())
+    await writeAuditLog(deps.db, {
+      actorUserId: user.id,
+      action: "mentor.id_document_view",
+      targetType: "mentor_application",
+      targetId: id,
+      before: { document_uploaded: true },
+      after: { viewed_at: nowDate.toISOString(), content_type: document.contentType },
+      createdAt: nowDate,
+    })
     return c.body(new Uint8Array(document.bytes), 200, {
       "content-type": document.contentType,
       "content-disposition": `attachment; filename="${application.id_document_key}"`,
@@ -627,9 +717,12 @@ export function createMentorRoutes(deps: MentorRoutesDeps) {
         .set({
           status: body.status,
           capacity,
-          teen_badge: application.wants_teens,
+          ...(body.status === "rejected" || body.status === "suspended" || body.status === "removed"
+            ? { teen_badge: false }
+            : {}),
           stacks: Array.isArray(application.stacks) ? application.stacks : [],
           tz: application.timezone,
+          ...(body.status === "probation" ? { probation_started_at: nowDate } : {}),
         })
         .where(eq(schema.mentors.user_id, application.user_id))
 
@@ -644,6 +737,16 @@ export function createMentorRoutes(deps: MentorRoutesDeps) {
           .set({ role: "learner", updated_at: nowDate })
           .where(and(eq(schema.users.id, application.user_id), eq(schema.users.role, "mentor")))
       }
+
+      await writeAuditLog(tx, {
+        actorUserId: user.id,
+        action: "mentor.status",
+        targetType: "mentor_application",
+        targetId: id,
+        before: { status: application.status },
+        after: { status: body.status, capacity },
+        createdAt: nowDate,
+      })
       return [app!]
     })
 
@@ -661,7 +764,209 @@ export function createMentorRoutes(deps: MentorRoutesDeps) {
       )
     }
 
-    return c.json({ application: serializeApplication(updated) })
+    return c.json({ application: serializeApplicationAdmin(updated) })
+  })
+
+  router.post("/admin/mentor-applications/:id/interview", authMiddleware, async (c) => {
+    const user = c.get("user")!
+    requireAdmin(user)
+    const id = z.string().uuid().parse(c.req.param("id"))
+    const body = interviewSchema.parse(await c.req.json())
+    const scheduledAt = new Date(body.scheduled_at)
+    if (Number.isNaN(scheduledAt.getTime())) {
+      throw new AppError(400, "INVALID_INTERVIEW_DATE", "Enter a valid interview date.")
+    }
+    const [application] = await deps.db
+      .select()
+      .from(schema.mentorApplications)
+      .where(eq(schema.mentorApplications.id, id))
+    if (!application) {
+      throw new AppError(404, "MENTOR_APPLICATION_NOT_FOUND", "Mentor application not found.")
+    }
+    const nowDate = new Date(deps.now())
+    const [updated] = await deps.db.transaction(async (tx) => {
+      const [app] = await tx
+        .update(schema.mentorApplications)
+        .set({
+          status: "interview_scheduled",
+          interview_scheduled_at: scheduledAt,
+          interview_meeting_link: body.meeting_link,
+          interview_notes: body.notes ?? application.interview_notes,
+          updated_at: nowDate,
+        })
+        .where(eq(schema.mentorApplications.id, id))
+        .returning()
+      await tx
+        .update(schema.mentors)
+        .set({ status: "interview_scheduled", capacity: 0 })
+        .where(eq(schema.mentors.user_id, application.user_id))
+      await writeAuditLog(tx, {
+        actorUserId: user.id,
+        action: "mentor.interview_schedule",
+        targetType: "mentor_application",
+        targetId: id,
+        before: {
+          status: application.status,
+          interview_scheduled_at: application.interview_scheduled_at?.toISOString() ?? null,
+        },
+        after: {
+          status: "interview_scheduled",
+          interview_scheduled_at: scheduledAt.toISOString(),
+          meeting_link: body.meeting_link,
+        },
+        createdAt: nowDate,
+      })
+      return [app!]
+    })
+
+    const [applicant] = await deps.db
+      .select({ email: schema.users.email, display_name: schema.users.display_name })
+      .from(schema.users)
+      .where(eq(schema.users.id, application.user_id))
+    if (applicant) {
+      await deps.mailer.send(
+        buildMentorStatusEmail({
+          to: applicant.email,
+          displayName: applicant.display_name,
+          status: "interview_scheduled",
+        }),
+      )
+    }
+    return c.json({ application: serializeApplicationAdmin(updated) })
+  })
+
+  router.post("/admin/mentor-applications/:id/interview-result", authMiddleware, async (c) => {
+    const user = c.get("user")!
+    requireAdmin(user)
+    const id = z.string().uuid().parse(c.req.param("id"))
+    const body = interviewResultSchema.parse(await c.req.json())
+    const [application] = await deps.db
+      .select()
+      .from(schema.mentorApplications)
+      .where(eq(schema.mentorApplications.id, id))
+    if (!application) {
+      throw new AppError(404, "MENTOR_APPLICATION_NOT_FOUND", "Mentor application not found.")
+    }
+    const nowDate = new Date(deps.now())
+    const nextStatus: MentorStatus = body.result === "passed" ? "probation" : "rejected"
+    const notes = application.interview_notes
+      ? `${application.interview_notes}\n\n${body.notes}`
+      : body.notes
+
+    const [updated] = await deps.db.transaction(async (tx) => {
+      const [app] = await tx
+        .update(schema.mentorApplications)
+        .set({
+          status: nextStatus,
+          interview_result: body.result,
+          interview_notes: notes,
+          updated_at: nowDate,
+        })
+        .where(eq(schema.mentorApplications.id, id))
+        .returning()
+      await tx
+        .update(schema.mentors)
+        .set({
+          status: nextStatus,
+          capacity: body.result === "passed" ? 5 : 0,
+          ...(body.result === "rejected" ? { teen_badge: false } : {}),
+          ...(body.result === "passed" ? { probation_started_at: nowDate } : {}),
+        })
+        .where(eq(schema.mentors.user_id, application.user_id))
+
+      if (body.result === "rejected") {
+        await tx
+          .update(schema.users)
+          .set({ role: "learner", updated_at: nowDate })
+          .where(and(eq(schema.users.id, application.user_id), eq(schema.users.role, "mentor")))
+      }
+
+      await writeAuditLog(tx, {
+        actorUserId: user.id,
+        action: "mentor.interview_result",
+        targetType: "mentor_application",
+        targetId: id,
+        before: { status: application.status, interview_result: application.interview_result },
+        after: { status: nextStatus, result: body.result, capacity: body.result === "passed" ? 5 : 0, notes },
+        createdAt: nowDate,
+      })
+      return [app!]
+    })
+
+    const [applicant] = await deps.db
+      .select({ email: schema.users.email, display_name: schema.users.display_name })
+      .from(schema.users)
+      .where(eq(schema.users.id, application.user_id))
+    if (applicant) {
+      await deps.mailer.send(
+        buildMentorStatusEmail({
+          to: applicant.email,
+          displayName: applicant.display_name,
+          status: nextStatus,
+        }),
+      )
+    }
+    return c.json({ application: serializeApplicationAdmin(updated) })
+  })
+
+  router.post("/admin/mentor-applications/:id/teen-badge", authMiddleware, async (c) => {
+    const user = c.get("user")!
+    requireAdmin(user)
+    const id = z.string().uuid().parse(c.req.param("id"))
+    const body = teenBadgeSchema.parse(await c.req.json())
+    if (!body.reference_check_done || !body.safeguarding_training_done || !body.id_verified) {
+      throw new AppError(
+        400,
+        "TEEN_BADGE_CHECKLIST_INCOMPLETE",
+        "Reference check, safeguarding training and ID verification must all be complete.",
+      )
+    }
+    const [application] = await deps.db
+      .select()
+      .from(schema.mentorApplications)
+      .where(eq(schema.mentorApplications.id, id))
+    if (!application) {
+      throw new AppError(404, "MENTOR_APPLICATION_NOT_FOUND", "Mentor application not found.")
+    }
+    const nowDate = new Date(deps.now())
+    const [updated] = await deps.db.transaction(async (tx) => {
+      const [app] = await tx
+        .update(schema.mentorApplications)
+        .set({
+          reference_check_done: true,
+          safeguarding_training_done: true,
+          id_verified: true,
+          teen_badge_granted_at: nowDate,
+          updated_at: nowDate,
+        })
+        .where(eq(schema.mentorApplications.id, id))
+        .returning()
+      await tx
+        .update(schema.mentors)
+        .set({ teen_badge: true })
+        .where(eq(schema.mentors.user_id, application.user_id))
+      await writeAuditLog(tx, {
+        actorUserId: user.id,
+        action: "mentor.teen_badge_grant",
+        targetType: "mentor_application",
+        targetId: id,
+        before: {
+          reference_check_done: application.reference_check_done,
+          safeguarding_training_done: application.safeguarding_training_done,
+          id_verified: application.id_verified,
+          teen_badge_granted_at: application.teen_badge_granted_at?.toISOString() ?? null,
+        },
+        after: {
+          reference_check_done: true,
+          safeguarding_training_done: true,
+          id_verified: true,
+          teen_badge_granted_at: nowDate.toISOString(),
+        },
+        createdAt: nowDate,
+      })
+      return [app!]
+    })
+    return c.json({ application: serializeApplicationAdmin(updated) })
   })
 
   return router

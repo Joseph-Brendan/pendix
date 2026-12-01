@@ -11,6 +11,7 @@ const NAV_ITEMS = [
   { to: "/assessments", label: "Assessments" },
   { to: "/billing", label: "Billing" },
   { to: "/settings", label: "Settings" },
+  { to: "/admin", label: "Admin" },
 ] as const
 
 export interface AppShellProps {
@@ -48,7 +49,11 @@ export function AppShell({ user, children }: AppShellProps) {
           </Link>
 
           <nav aria-label="Main navigation" className="flex flex-col gap-1">
-            {NAV_ITEMS.filter((item) => !(user.account_kind === "teen" && item.to === "/billing")).map((item) => {
+            {NAV_ITEMS.filter(
+              (item) =>
+                !(user.account_kind === "teen" && item.to === "/billing") &&
+                (item.to !== "/admin" || user.role === "admin"),
+            ).map((item) => {
               const active = item.to === "/" ? pathname === "/" : pathname.startsWith(item.to)
               return (
                 <Link
@@ -111,7 +116,11 @@ export function AppShell({ user, children }: AppShellProps) {
         aria-label="Mobile navigation"
         className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-line bg-white px-2 py-2 md:hidden"
       >
-        {NAV_ITEMS.filter((item) => !(user.account_kind === "teen" && item.to === "/billing")).map((item) => {
+        {NAV_ITEMS.filter(
+          (item) =>
+            !(user.account_kind === "teen" && item.to === "/billing") &&
+            (item.to !== "/admin" || user.role === "admin"),
+        ).map((item) => {
           const active = item.to === "/" ? pathname === "/" : pathname.startsWith(item.to)
           return (
             <Link

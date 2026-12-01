@@ -60,6 +60,7 @@ export interface MeResponse {
   readonly email: string
   readonly account_kind: "adult" | "teen" | "pending"
   readonly status: string
+  readonly role: "learner" | "mentor" | "guardian" | "admin"
   readonly plan: "free" | "solo" | "mentored"
   readonly credits: number
   readonly teach_lock: "none" | "self" | "class"
@@ -375,6 +376,10 @@ export interface MentorApplication {
   readonly wants_teens: boolean
   readonly terms_version: string
   readonly terms_accepted_at: string | null
+  readonly interview_scheduled_at: string | null
+  readonly interview_meeting_link: string | null
+  readonly interview_result: string | null
+  readonly teen_badge_granted_at: string | null
   readonly document_uploaded: boolean
   readonly created_at: string
   readonly updated_at: string
@@ -412,6 +417,118 @@ export interface MentorTestResult {
   readonly passed: boolean
   readonly status: "test_passed" | "test_failed"
   readonly retake_available_at: string | null
+}
+
+export interface AdminMentorListItem extends MentorApplication {
+  readonly email: string
+  readonly display_name: string
+}
+
+export interface AdminTestComparisonPrompt {
+  readonly prompt_id: string
+  readonly prompt: string
+  readonly context_note: string
+  readonly applicant_scores: PromptScores | null
+  readonly human_scores: PromptScores
+  readonly matches: number
+  readonly criteria: number
+}
+
+export interface AdminMentorDetail {
+  readonly application: MentorApplication & {
+    readonly interview_notes: string | null
+    readonly reference_check_done: boolean
+    readonly safeguarding_training_done: boolean
+    readonly id_verified: boolean
+    readonly id_document_content_type: string | null
+  }
+  readonly applicant: {
+    readonly email: string
+    readonly display_name: string
+    readonly account_kind: string
+  }
+  readonly tests: MentorTestSummary
+  readonly test_comparison: {
+    readonly attempt: number
+    readonly exact_match_rate: number
+    readonly passed: boolean
+    readonly prompts: readonly AdminTestComparisonPrompt[]
+  } | null
+  readonly id_document_url: string | null
+  readonly id_document_content_type: string | null
+}
+
+export interface AdminFlagsResponse {
+  readonly mentor_probation: readonly {
+    readonly id: string
+    readonly mentor_id: string
+    readonly reason: string
+    readonly details: Record<string, unknown>
+    readonly created_at: string
+    readonly email: string | null
+    readonly display_name: string | null
+    readonly rating: number | null
+    readonly spot_check_agreement: number | null
+  }[]
+  readonly messages: readonly {
+    readonly id: string
+    readonly sender_user_id: string
+    readonly recipient_user_id: string
+    readonly reason: string
+    readonly created_at: string
+  }[]
+  readonly refunds: readonly {
+    readonly id: string
+    readonly email: string
+    readonly display_name: string
+    readonly tx_ref: string
+    readonly amount_cents: number
+    readonly currency: string
+    readonly status: string
+    readonly created_at: string
+  }[]
+  readonly failed_jobs: readonly {
+    readonly id: string
+    readonly kind: string
+    readonly attempts: number
+    readonly last_error: string | null
+    readonly updated_at: string
+  }[]
+  readonly payout_runs: readonly {
+    readonly id: string
+    readonly email: string
+    readonly display_name: string
+    readonly amount_cents: number
+    readonly currency: string
+    readonly status: string
+    readonly reference: string
+    readonly created_at: string
+  }[]
+}
+
+export interface AdminUserSummary {
+  readonly id: string
+  readonly email: string
+  readonly display_name: string
+  readonly role: string
+  readonly account_kind: string
+  readonly status: string
+  readonly plan: string
+  readonly credits: number
+  readonly groups: readonly {
+    readonly group_id: string
+    readonly name: string
+    readonly role: string
+    readonly seat_plan: string | null
+    readonly ends_at: string | null
+  }[]
+  readonly guardian_links: readonly {
+    readonly id: string
+    readonly guardian_user_id: string | null
+    readonly email: string
+    readonly teen_user_id: string
+    readonly approved_at: string | null
+  }[]
 }
 
 export function formatMoney(cents: number, currency = "USD"): string {

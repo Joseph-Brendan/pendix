@@ -74,6 +74,18 @@ wrapper.post("/__test/emails/clear", (c) => {
   return c.json({ ok: true })
 })
 
+wrapper.post("/__test/make-admin", async (c) => {
+  const body = (await c.req.json()) as { email?: string }
+  const email = body.email?.trim().toLowerCase() ?? ""
+  const [user] = await testDb.db
+    .select({ id: schema.users.id })
+    .from(schema.users)
+    .where(eq(schema.users.email, email))
+  if (!user) return c.json({ ok: false, error: "user_not_found" }, 404)
+  await testDb.db.update(schema.users).set({ role: "admin" }).where(eq(schema.users.id, user.id))
+  return c.json({ ok: true })
+})
+
 wrapper.get("/__test/user-exists", async (c) => {
   const email = c.req.query("email")?.trim().toLowerCase() ?? ""
   const rows = await testDb.db

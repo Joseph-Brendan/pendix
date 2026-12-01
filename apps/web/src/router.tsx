@@ -1,4 +1,5 @@
 import { createRootRoute, createRoute, createRouter, Outlet } from "@tanstack/react-router"
+import { AdminPage } from "./pages/AdminPage.js"
 import { AssessmentDetailPage } from "./pages/AssessmentDetailPage.js"
 import { AssessmentsPage } from "./pages/AssessmentsPage.js"
 import { BillingPage } from "./pages/BillingPage.js"
@@ -153,6 +154,12 @@ const mentorApplyRoute = createRoute({
   component: MentorApplyPage,
 })
 
+const adminRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/admin",
+  component: AdminPage,
+})
+
 const designRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/design",
@@ -177,6 +184,7 @@ const childRoutes = [
   billingRoute,
   settingsRoute,
   mentorApplyRoute,
+  adminRoute,
   ...(import.meta.env.DEV ? [designRoute] : []),
 ]
 
