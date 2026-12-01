@@ -327,6 +327,85 @@ export function buildMentorWaitExtendedEmail(input: {
   return { to: input.to, subject: "Your Pendix plan was extended", text, html }
 }
 
+export function buildMentorReviewReadyEmail(input: {
+  readonly to: string
+  readonly mentorName: string
+  readonly learnerName: string
+  readonly promptCount: number
+  readonly dueAt: Date
+}): EmailMessage {
+  const text = [
+    `Hi ${input.mentorName},`,
+    "",
+    `Your weekly review for ${input.learnerName} is ready.`,
+    `${input.promptCount} prompts need a score and one feedback paragraph of at least 40 words.`,
+    `Due by ${input.dueAt.toISOString().slice(0, 10)}.`,
+    "Open your Pendix dashboard to start the review.",
+  ].join("\n")
+  const html = `<p>Hi ${escapeHtml(input.mentorName)},</p><p>Your weekly review for ${escapeHtml(input.learnerName)} is ready.</p><p>${input.promptCount} prompts need a score and one feedback paragraph of at least 40 words.</p><p>Due by ${escapeHtml(input.dueAt.toISOString().slice(0, 10))}.</p><p>Open your Pendix dashboard to start the review.</p>`
+  return { to: input.to, subject: "Your Pendix weekly review is ready", text, html }
+}
+
+export function buildMentorReviewReminderEmail(input: {
+  readonly to: string
+  readonly mentorName: string
+  readonly learnerName: string
+  readonly dueAt: Date
+}): EmailMessage {
+  const text = [
+    `Hi ${input.mentorName},`,
+    "",
+    `Your weekly review for ${input.learnerName} is due tomorrow, ${input.dueAt.toISOString().slice(0, 10)}.`,
+    "Open your Pendix dashboard to finish it.",
+  ].join("\n")
+  const html = `<p>Hi ${escapeHtml(input.mentorName)},</p><p>Your weekly review for ${escapeHtml(input.learnerName)} is due tomorrow, ${escapeHtml(input.dueAt.toISOString().slice(0, 10))}.</p><p>Open your Pendix dashboard to finish it.</p>`
+  return { to: input.to, subject: "Pendix weekly review reminder", text, html }
+}
+
+export function buildMentorReviewMissedEmail(input: {
+  readonly to: string
+  readonly mentorName: string
+  readonly learnerName: string
+}): EmailMessage {
+  const text = [
+    `Hi ${input.mentorName},`,
+    "",
+    `The weekly review for ${input.learnerName} was not submitted by the deadline and is marked missed.`,
+  ].join("\n")
+  const html = `<p>Hi ${escapeHtml(input.mentorName)},</p><p>The weekly review for ${escapeHtml(input.learnerName)} was not submitted by the deadline and is marked missed.</p>`
+  return { to: input.to, subject: "Pendix weekly review missed", text, html }
+}
+
+export function buildMentorReviewCompletedLearnerEmail(input: {
+  readonly to: string
+  readonly learnerName: string
+  readonly mentorName: string
+}): EmailMessage {
+  const text = [
+    `Hi ${input.learnerName},`,
+    "",
+    `Your mentor ${input.mentorName} finished your weekly review.`,
+    "Open your Pendix session page to see the reviewed grades and feedback.",
+  ].join("\n")
+  const html = `<p>Hi ${escapeHtml(input.learnerName)},</p><p>Your mentor ${escapeHtml(input.mentorName)} finished your weekly review.</p><p>Open your Pendix session page to see the reviewed grades and feedback.</p>`
+  return { to: input.to, subject: "Your mentor reviewed your week", text, html }
+}
+
+export function buildSpotCheckAssignedEmail(input: {
+  readonly to: string
+  readonly mentorName: string
+  readonly learnerName: string
+}): EmailMessage {
+  const text = [
+    `Hi ${input.mentorName},`,
+    "",
+    `A blind spot check for ${input.learnerName} is ready.`,
+    "The original mentor scores are hidden. Review the prompt and submit your own scores.",
+  ].join("\n")
+  const html = `<p>Hi ${escapeHtml(input.mentorName)},</p><p>A blind spot check for ${escapeHtml(input.learnerName)} is ready.</p><p>The original mentor scores are hidden. Review the prompt and submit your own scores.</p>`
+  return { to: input.to, subject: "Pendix blind spot check", text, html }
+}
+
 export function buildEighteenthBirthdayUserEmail(input: { readonly to: string; readonly displayName: string }): EmailMessage {
   const text = [
     `Happy 18th birthday, ${input.displayName}.`,

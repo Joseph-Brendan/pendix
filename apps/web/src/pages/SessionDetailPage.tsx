@@ -192,7 +192,9 @@ export function SessionDetailPage() {
                       <div className="rounded-pendix border border-line bg-orange-tint p-4">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="text-sm font-semibold text-ink">
-                            Reviewed by {prompt.correction.reviewer_name}
+                            {prompt.correction.source === "mentor"
+                              ? "Reviewed by your mentor"
+                              : `Reviewed by ${prompt.correction.reviewer_name}`}
                           </span>
                           <Badge variant="score">
                             {prompt.original_total}/10 to {prompt.correction.total}/10

@@ -172,9 +172,11 @@ export const corrections = pgTable("corrections", {
   grade_id: uuid("grade_id")
     .notNull()
     .references(() => grades.id, { onDelete: "cascade" }),
+  review_id: uuid("review_id").references(() => reviews.id, { onDelete: "set null" }),
   reviewer_user_id: uuid("reviewer_user_id")
     .notNull()
     .references(() => users.id, { onDelete: "cascade" }),
+  original_scores: jsonb("original_scores"),
   scores: jsonb("scores").notNull(),
   feedback: text("feedback").notNull(),
   created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
@@ -467,22 +469,57 @@ export const matches = pgTable("matches", {
   refund_flagged_at: timestamp("refund_flagged_at", { withTimezone: true }),
 })
 
-export const reviews = pgTable("reviews", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  match_id: uuid("match_id")
-    .notNull()
-    .references(() => matches.id, { onDelete: "cascade" }),
-  reviewer_user_id: uuid("reviewer_user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  learner_user_id: uuid("learner_user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  feedback: text("feedback").notNull().default(""),
-  due_at: timestamp("due_at", { withTimezone: true }).notNull(),
-  submitted_at: timestamp("submitted_at", { withTimezone: true }),
-  created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-})
+export const reviews = pgTable(
+  "reviews",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    match_id: uuid("match_id")
+      .notNull()
+      .references(() => matches.id, { onDelete: "cascade" }),
+    reviewer_user_id: uuid("reviewer_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    learner_user_id: uuid("learner_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    week_key: text("week_key").notNull().default(""),
+    status: text("status").notNull().default("pending"),
+    grade_ids: jsonb("grade_ids").notNull().default([]),
+    feedback: text("feedback").notNull().default(""),
+    due_at: timestamp("due_at", { withTimezone: true }).notNull(),
+    reminder_sent_at: timestamp("reminder_sent_at", { withTimezone: true }),
+    submitted_at: timestamp("submitted_at", { withTimezone: true }),
+    created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex("reviews_match_week_idx").on(table.match_id, table.week_key)],
+)
+
+export const spotChecks = pgTable(
+  "spot_checks",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    correction_id: uuid("correction_id")
+      .notNull()
+      .unique()
+      .references(() => corrections.id, { onDelete: "cascade" }),
+    original_mentor_user_id: uuid("original_mentor_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    reviewer_user_id: uuid("reviewer_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    learner_user_id: uuid("learner_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    status: text("status").notNull().default("assigned"),
+    scores: jsonb("scores"),
+    feedback: text("feedback"),
+    agreement: doublePrecision("agreement"),
+    submitted_at: timestamp("submitted_at", { withTimezone: true }),
+    created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex("spot_checks_correction_idx").on(table.correction_id)],
+)
 
 export const messages = pgTable("messages", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -689,6 +726,7 @@ export const schema = {
   mentorMatchRequests,
   matches,
   reviews,
+  spotChecks,
   messages,
   messageFlags,
   feedbackFiles,

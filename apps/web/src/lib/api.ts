@@ -163,6 +163,7 @@ export interface SessionDetailPrompt {
   readonly correction: {
     readonly feedback: string
     readonly reviewer_name: string
+    readonly source: "mentor" | "group"
     readonly created_at: string
     readonly total: number
   } | null
@@ -514,6 +515,60 @@ export interface AdminFlagsResponse {
     readonly reference: string
     readonly created_at: string
   }[]
+}
+
+export interface MentorReviewSummary {
+  readonly id: string
+  readonly match_id: string
+  readonly learner_user_id: string
+  readonly learner_name: string
+  readonly week_key: string
+  readonly status: "pending" | "submitted" | "missed"
+  readonly prompt_count: number
+  readonly due_at: string
+  readonly submitted_at: string | null
+  readonly feedback: string
+}
+
+export interface MentorReviewAssessment {
+  readonly id: string
+  readonly week_key: string | null
+  readonly status: string
+  readonly total_score: number | null
+  readonly due_at: string
+  readonly submitted_at: string | null
+  readonly answers: readonly {
+    readonly question_index: number
+    readonly question_kind: string
+    readonly prompt: string
+    readonly choices: unknown
+    readonly answer: string | null
+    readonly score: number | null
+    readonly feedback: string | null
+  }[]
+}
+
+export interface MentorReviewDetail {
+  readonly review: MentorReviewSummary
+  readonly items: readonly ReviewQueueItem[]
+  readonly assessments: readonly MentorReviewAssessment[]
+  readonly feedback_min_words: number
+}
+
+export interface MentorSpotCheck {
+  readonly id: string
+  readonly learner_name: string
+  readonly project_title: string
+  readonly prompt_index: number
+  readonly prompt_text: string
+  readonly scores: PromptScores
+  readonly reasons: PromptReasons
+  readonly total: number
+  readonly confidence: number
+  readonly status: "assigned" | "submitted"
+  readonly my_scores: PromptScores | null
+  readonly agreement: number | null
+  readonly submitted_at: string | null
 }
 
 export interface AdminUserSummary {

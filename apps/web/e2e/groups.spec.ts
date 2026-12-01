@@ -182,7 +182,7 @@ test.describe("group dashboard", () => {
     expect(seed.status).toBe(201)
 
     await page.goto("/groups")
-    await expect(page.getByRole("heading", { name: "Group" })).toBeVisible()
+    await expect(page.getByRole("heading", { name: "Group", exact: true })).toBeVisible()
     await expect(page.getByText("E2E Bootcamp").first()).toBeVisible()
     await expect(page.getByText("group-member User", { exact: true })).toBeVisible()
     await expect(page.getByText("group-instructor User", { exact: true })).toBeVisible()

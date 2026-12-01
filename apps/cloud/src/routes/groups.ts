@@ -804,6 +804,7 @@ export function createGroupsRoutes(deps: GroupsRoutesDeps) {
               ? {
                   feedback: correction.feedback,
                   reviewer_name: correction.reviewer_name,
+                  source: correction.source,
                   created_at: correction.created_at.toISOString(),
                   total: correction.total,
                 }

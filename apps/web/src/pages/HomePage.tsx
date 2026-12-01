@@ -10,6 +10,8 @@ import {
   formatMoney,
   type DashboardResponse,
   type MeResponse,
+  type MentorReviewSummary,
+  type MentorSpotCheck,
   type ProfileResponse,
 } from "../lib/api.js"
 import {
@@ -48,6 +50,18 @@ export function HomePage() {
     queryKey: ["profile"],
     queryFn: () => apiFetch<ProfileResponse>("/me/profile"),
     enabled: Boolean(meQuery.data),
+  })
+
+  const mentorReviewsQuery = useQuery({
+    queryKey: ["mentor-reviews"],
+    queryFn: () => apiFetch<{ reviews: readonly MentorReviewSummary[] }>("/me/mentor/reviews"),
+    enabled: meQuery.data?.role === "mentor",
+  })
+
+  const mentorSpotChecksQuery = useQuery({
+    queryKey: ["mentor-spot-checks"],
+    queryFn: () => apiFetch<{ spot_checks: readonly MentorSpotCheck[] }>("/me/mentor/spot-checks"),
+    enabled: meQuery.data?.role === "mentor",
   })
 
   useEffect(() => {
@@ -247,6 +261,57 @@ export function HomePage() {
               <MenteeCard key={mentee.learner_user_id} mentee={mentee} />
             ))}
           </div>
+        ) : null}
+
+        {(mentorSpotChecksQuery.data?.spot_checks.filter((spotCheck) => spotCheck.status === "assigned").length ?? 0) >
+        0 ? (
+          <Card>
+            <CardHeader>
+              <CardTitle>Blind spot checks</CardTitle>
+              <CardDescription>
+                A sample of another mentor's corrections is ready for your independent scores.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Link to="/mentor/spot-checks" className="text-sm font-medium text-ink underline underline-offset-4">
+                Review assigned spot checks
+              </Link>
+            </CardContent>
+          </Card>
+        ) : null}
+
+        {(mentorReviewsQuery.data?.reviews.length ?? 0) > 0 ? (
+          <Card>
+            <CardHeader>
+              <CardTitle>Weekly learner reviews</CardTitle>
+              <CardDescription>Review the learner's week by Sunday. Missed reviews are recorded.</CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-3">
+              {mentorReviewsQuery.data!.reviews.map((review) => (
+                <div
+                  key={review.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-pendix border border-line bg-off-white p-3"
+                >
+                  <div>
+                    <p className="text-sm font-medium text-ink">{review.learner_name}</p>
+                    <p className="text-xs text-muted">
+                      Week of {review.week_key} · {review.prompt_count} prompts · due {formatShortDate(review.due_at)}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Badge variant={review.status === "submitted" ? "score" : "neutral"}>{review.status}</Badge>
+                    <Link
+                      to="/mentor/reviews/$reviewId"
+                      params={{ reviewId: review.id }}
+                      className="text-sm font-medium text-ink underline underline-offset-4"
+                    >
+                      {review.status === "pending" ? "Start review" : "View review"}
+                    </Link>
+                  </div>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
         ) : null}
 
         {/* 8-week trend */}

@@ -24,6 +24,7 @@ import { createGuardianRoutes } from "./routes/guardian.js"
 import { createMentorRoutes } from "./routes/mentors.js"
 import { createMatchingRoutes } from "./routes/matching.js"
 import { createMeRoutes } from "./routes/me.js"
+import { createMentorReviewRoutes } from "./routes/mentor-reviews.js"
 import { createSessionsRoutes } from "./routes/sessions.js"
 import { resolveAuthSecret } from "./secrets.js"
 import { captureException } from "./sentry.js"
@@ -144,6 +145,7 @@ export function createApp(options: CreateAppOptions = {}) {
     app.route("/", createGuardianRoutes({ auth, db: options.db, mailer, authSecret, webUrl, now }))
     app.route("/", createMeRoutes({ auth, db: options.db, now, flutterwave }))
     app.route("/", createMatchingRoutes({ auth, db: options.db, now }))
+    app.route("/", createMentorReviewRoutes({ auth, db: options.db, mailer, now }))
     app.route("/", createAdminRoutes({ auth, db: options.db, now }))
     app.route("/", createSessionsRoutes({ auth, db: options.db, now }))
     app.route(

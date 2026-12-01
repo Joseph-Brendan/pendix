@@ -11,6 +11,11 @@ import type { CloudDatabase } from "../db/index.js"
 import { schema } from "../db/schema.js"
 import type { Mailer } from "../mailer.js"
 import { extendMentorWaitPeriods, retryQueuedMentorMatches } from "../matching.js"
+import {
+  createWeeklyMentorReviews,
+  markMissedMentorReviews,
+  sendMentorReviewReminders,
+} from "../mentor-reviews.js"
 import { runBirthdayPromotionJob } from "./birthday.js"
 import { runMentorProbationJob } from "./mentor-probation.js"
 import { isUniqueViolation } from "./queue.js"
@@ -25,6 +30,7 @@ export const SCHEDULER_NAMES = {
   weeklyAssessments: "weekly_assessments",
   mentorProbation: "mentor_probation",
   mentorMatching: "mentor_matching",
+  mentorWeeklyReview: "mentor_weekly_review",
 } as const
 
 function dateKey(date: Date): string {
@@ -234,6 +240,30 @@ export async function runWorkerScheduler(deps: WorkerSchedulerDeps): Promise<Wor
           logger: deps.logger,
         })
         await extendMentorWaitPeriods({
+          db: deps.db,
+          mailer: deps.mailer,
+          now: () => nowDate.getTime(),
+          logger: deps.logger,
+        })
+      },
+    },
+    {
+      name: SCHEDULER_NAMES.mentorWeeklyReview,
+      runKey: dateKey(nowDate),
+      run: async () => {
+        await createWeeklyMentorReviews({
+          db: deps.db,
+          mailer: deps.mailer,
+          now: () => nowDate.getTime(),
+          logger: deps.logger,
+        })
+        await sendMentorReviewReminders({
+          db: deps.db,
+          mailer: deps.mailer,
+          now: () => nowDate.getTime(),
+          logger: deps.logger,
+        })
+        await markMissedMentorReviews({
           db: deps.db,
           mailer: deps.mailer,
           now: () => nowDate.getTime(),

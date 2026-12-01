@@ -10,6 +10,7 @@ export interface EffectiveCorrection {
   readonly total: number
   readonly feedback: string
   readonly reviewer_name: string
+  readonly source: "mentor" | "group"
   readonly created_at: Date
 }
 
@@ -30,6 +31,7 @@ export async function getLatestCorrections(
     .select({
       id: schema.corrections.id,
       grade_id: schema.corrections.grade_id,
+      review_id: schema.corrections.review_id,
       scores: schema.corrections.scores,
       feedback: schema.corrections.feedback,
       created_at: schema.corrections.created_at,
@@ -50,6 +52,7 @@ export async function getLatestCorrections(
       total: totalForScores(scores),
       feedback: row.feedback,
       reviewer_name: row.reviewer_name,
+      source: row.review_id ? "mentor" : "group",
       created_at: row.created_at,
     })
   }

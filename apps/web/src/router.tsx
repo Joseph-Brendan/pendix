@@ -11,6 +11,8 @@ import { GuardianApprovalPage } from "./pages/GuardianApprovalPage.js"
 import { GuardianLoginPage } from "./pages/GuardianLoginPage.js"
 import { HomePage } from "./pages/HomePage.js"
 import { MentorApplyPage } from "./pages/MentorApplyPage.js"
+import { MentorReviewPage } from "./pages/MentorReviewPage.js"
+import { MentorSpotChecksPage } from "./pages/MentorSpotChecksPage.js"
 import { SessionDetailPage } from "./pages/SessionDetailPage.js"
 import { SessionsPage } from "./pages/SessionsPage.js"
 import { SettingsPage } from "./pages/SettingsPage.js"
@@ -160,6 +162,18 @@ const adminRoute = createRoute({
   component: AdminPage,
 })
 
+const mentorReviewRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mentor/reviews/$reviewId",
+  component: MentorReviewPage,
+})
+
+const mentorSpotChecksRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mentor/spot-checks",
+  component: MentorSpotChecksPage,
+})
+
 const designRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/design",
@@ -184,6 +198,8 @@ const childRoutes = [
   billingRoute,
   settingsRoute,
   mentorApplyRoute,
+  mentorReviewRoute,
+  mentorSpotChecksRoute,
   adminRoute,
   ...(import.meta.env.DEV ? [designRoute] : []),
 ]
