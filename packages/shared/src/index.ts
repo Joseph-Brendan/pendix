@@ -56,6 +56,14 @@ export {
 } from "./plans.js"
 
 export {
+  SKILL_RECORD_DEFAULT_SECTIONS,
+  SKILL_RECORD_FOOTER,
+  SKILL_RECORD_SECTION_LABELS,
+  SKILL_RECORD_SECTIONS,
+  type SkillRecordSection,
+} from "./skill-record.js"
+
+export {
   MENTOR_COUNTRIES,
   MENTOR_ID_CONTENT_TYPES,
   MENTOR_LANGUAGES,

@@ -152,6 +152,30 @@ export function buildGuardianLoginEmail(input: { readonly to: string; readonly l
   }
 }
 
+export function buildSkillRecordApprovalEmail(input: {
+  readonly to: string
+  readonly teenName: string
+  readonly approvalUrl: string
+}): EmailMessage {
+  const text = [
+    "Hello,",
+    "",
+    `${input.teenName} wants to share a public Pendix skill record.`,
+    "It shows weekly prompt scores, understanding scores and approved mentor feedback.",
+    "Review and approve the link here:",
+    input.approvalUrl,
+    "",
+    "This link expires in 7 days.",
+  ].join("\n")
+  const html = `<p>Hello,</p><p>${escapeHtml(input.teenName)} wants to share a public Pendix skill record.</p><p>It shows weekly prompt scores, understanding scores and approved mentor feedback.</p><p><a href="${escapeHtml(input.approvalUrl)}">Review and approve the link</a></p><p>This link expires in 7 days.</p>`
+  return {
+    to: input.to,
+    subject: `${input.teenName} wants to share a Pendix skill record`,
+    text,
+    html,
+  }
+}
+
 export function buildGroupInviteEmail(input: {
   readonly to: string
   readonly groupName: string

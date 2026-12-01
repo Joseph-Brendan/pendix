@@ -1,0 +1,1 @@
+ALTER TABLE "skill_records" ADD COLUMN "project_overrides" jsonb DEFAULT '{}' NOT NULL;

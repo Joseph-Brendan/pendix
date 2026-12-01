@@ -11,6 +11,7 @@ import { ForgotPasswordPage } from "./pages/ForgotPasswordPage.js"
 import { GroupJoinPage, GroupsPage } from "./pages/GroupsPage.js"
 import { GuardianApprovalPage } from "./pages/GuardianApprovalPage.js"
 import { GuardianLoginPage } from "./pages/GuardianLoginPage.js"
+import { GuardianSkillRecordPage } from "./pages/GuardianSkillRecordPage.js"
 import { HomePage } from "./pages/HomePage.js"
 import { MentorApplyPage } from "./pages/MentorApplyPage.js"
 import { MentorReviewPage } from "./pages/MentorReviewPage.js"
@@ -21,6 +22,7 @@ import { SessionsPage } from "./pages/SessionsPage.js"
 import { SettingsPage } from "./pages/SettingsPage.js"
 import { SignInPage } from "./pages/SignInPage.js"
 import { SignUpPage } from "./pages/SignUpPage.js"
+import { SkillRecordPage } from "./pages/SkillRecordPage.js"
 import { VerifyEmailPage } from "./pages/VerifyEmailPage.js"
 import { ToastProvider } from "./ui/index.js"
 
@@ -82,6 +84,15 @@ const guardianLoginRoute = createRoute({
     token: typeof search.token === "string" ? search.token : undefined,
   }),
   component: GuardianLoginPage,
+})
+
+const guardianSkillRecordRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/guardian/skill-record",
+  validateSearch: (search: Record<string, unknown>) => ({
+    token: typeof search.token === "string" ? search.token : undefined,
+  }),
+  component: GuardianSkillRecordPage,
 })
 
 const deviceVerifyRoute = createRoute({
@@ -195,6 +206,12 @@ const earningsRoute = createRoute({
   component: EarningsPage,
 })
 
+const skillRecordRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/skill-record",
+  component: SkillRecordPage,
+})
+
 const designRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/design",
@@ -209,6 +226,7 @@ const childRoutes = [
   forgotPasswordRoute,
   guardianApprovalRoute,
   guardianLoginRoute,
+  guardianSkillRecordRoute,
   deviceVerifyRoute,
   groupsRoute,
   groupJoinRoute,
@@ -224,6 +242,7 @@ const childRoutes = [
   messagesRoute,
   callsRoute,
   earningsRoute,
+  skillRecordRoute,
   adminRoute,
   ...(import.meta.env.DEV ? [designRoute] : []),
 ]

@@ -30,7 +30,7 @@ export default defineConfig({
       timeout: 30_000,
     },
     {
-      command: `VITE_API_URL=http://127.0.0.1:${API_PORT} bunx vite --host 127.0.0.1 --port ${WEB_PORT} --strictPort`,
+      command: `VITE_API_URL=http://127.0.0.1:${API_PORT} VITE_PROXY_TARGET=http://127.0.0.1:${API_PORT} bunx vite --host 127.0.0.1 --port ${WEB_PORT} --strictPort`,
       url: `http://127.0.0.1:${WEB_PORT}`,
       reuseExistingServer: false,
       timeout: 30_000,

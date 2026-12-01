@@ -238,11 +238,21 @@ export interface FeedbackFileTokenPayload {
   readonly exp: number
 }
 
+export interface SkillRecordApprovalTokenPayload {
+  readonly kind: "skill_record_approval"
+  readonly skillRecordId: string
+  readonly teenUserId: string
+  readonly guardianUserId: string | null
+  readonly publicSlug: string
+  readonly exp: number
+}
+
 type SignedPayload =
   | GuardianApprovalTokenPayload
   | GuardianLoginTokenPayload
   | GroupInviteTokenPayload
   | FeedbackFileTokenPayload
+  | SkillRecordApprovalTokenPayload
 
 export function hashToken(token: string): string {
   return crypto.createHash("sha256").update(token).digest("hex")

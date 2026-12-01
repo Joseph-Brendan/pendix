@@ -14,6 +14,7 @@
     "./groups": "./src/groups.ts",
     "./mentors": "./src/mentors.ts",
     "./communication": "./src/communication.ts",
+    "./skill-record": "./src/skill-record.ts",
     "./age": "./src/age.ts",
     "./urls": "./src/urls.ts",
     "./teach": "./src/teach.ts",

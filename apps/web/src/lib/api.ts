@@ -1,4 +1,5 @@
 import type { PromptReasons, PromptScores } from "@pendix/shared/rubric"
+import type { SkillRecordSection } from "@pendix/shared/skill-record"
 
 export const API_URL =
   (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, "") ||
@@ -607,6 +608,77 @@ export interface AdminPayoutRun {
   readonly approved_at: string | null
   readonly sent_at: string | null
   readonly payouts: readonly AdminPayoutEntry[]
+}
+
+export interface SkillRecordWeek {
+  readonly week_start: string
+  readonly prompt_score: number | null
+  readonly understanding_score: number | null
+  readonly sessions: number
+}
+
+export interface SkillRecordPrompt {
+  readonly prompt_index: number
+  readonly text: string
+  readonly scores: PromptScores
+  readonly reasons: PromptReasons
+  readonly total: number
+  readonly improved_prompt: string
+}
+
+export interface SkillRecordSession {
+  readonly session_id: string
+  readonly project_title: string
+  readonly public_title: string
+  readonly hidden: boolean
+  readonly graded_at: string
+  readonly week_start: string
+  readonly average_score: number | null
+  readonly understanding_score: number | null
+  readonly understanding_reason: string | null
+  readonly prompts: readonly SkillRecordPrompt[]
+}
+
+export interface SkillRecordResponse {
+  readonly user: {
+    readonly id: string
+    readonly display_name: string
+    readonly account_kind: string
+  }
+  readonly record: {
+    readonly id: string
+    readonly user_id: string
+    readonly is_public: boolean
+    readonly public_slug: string | null
+    readonly guardian_approved_at: string | null
+    readonly visible_sections: readonly SkillRecordSection[]
+    readonly project_overrides: Readonly<
+      Record<string, { readonly title?: string; readonly hidden?: boolean }>
+    >
+    readonly public_url: string | null
+    readonly public_visible: boolean
+    readonly guardian_required: boolean
+    readonly pending_guardian_approval: boolean
+  }
+  readonly weeks: readonly SkillRecordWeek[]
+  readonly sessions: readonly SkillRecordSession[]
+  readonly assessments: readonly {
+    readonly id: string
+    readonly week_key: string | null
+    readonly status: string
+    readonly total_score: number | null
+    readonly submitted_at: string | null
+  }[]
+  readonly endorsements: readonly {
+    readonly id: string
+    readonly mentor_user_id: string
+    readonly mentor_name: string
+    readonly body: string
+    readonly approved_at: string | null
+    readonly created_at: string
+  }[]
+  readonly total_graded_sessions: number
+  readonly public_graded_sessions: number
 }
 
 export interface MentorReviewSummary {

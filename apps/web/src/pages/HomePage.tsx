@@ -523,6 +523,28 @@ function MenteeCard({
   const queryClient = useQueryClient()
   const { showToast } = useToast()
   const [reason, setReason] = useState("")
+  const [endorsement, setEndorsement] = useState("")
+  const endorse = useMutation({
+    mutationFn: () =>
+      apiFetch("/me/mentor/endorsements", {
+        method: "POST",
+        body: JSON.stringify({
+          learner_user_id: mentee.learner_user_id,
+          body: endorsement.trim(),
+        }),
+      }),
+    onSuccess: () => {
+      setEndorsement("")
+      showToast({
+        title: "Endorsement sent",
+        description: "The learner must approve it before it appears on their public record.",
+      })
+    },
+    onError: (error) => {
+      const message = error instanceof ApiClientError ? error.message : "Try again in a moment."
+      showToast({ title: "Could not send endorsement", description: message })
+    },
+  })
   const release = useMutation({
     mutationFn: () =>
       apiFetch("/me/mentor/release", {
@@ -550,6 +572,33 @@ function MenteeCard({
           Matched on {formatShortDate(mentee.matched_at)}
           {mentee.tz ? ` · ${mentee.tz}` : ""}.
         </p>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault()
+            endorse.mutate()
+          }}
+          className="flex flex-col gap-2"
+        >
+          <label className="flex flex-col gap-1.5 text-sm font-medium text-ink">
+            Endorsement
+            <textarea
+              value={endorsement}
+              onChange={(event) => setEndorsement(event.target.value)}
+              rows={3}
+              maxLength={1000}
+              className="w-full rounded-pendix border border-line bg-white px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-hot-orange"
+              placeholder="What did this learner do well? They must approve it before it appears publicly."
+            />
+          </label>
+          <Button
+            type="submit"
+            variant="secondary"
+            size="sm"
+            disabled={endorse.isPending || endorsement.trim().length < 10}
+          >
+            {endorse.isPending ? "Sending..." : "Send endorsement"}
+          </Button>
+        </form>
         <form
           onSubmit={(event) => {
             event.preventDefault()

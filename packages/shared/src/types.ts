@@ -2,6 +2,7 @@ import type { AccountKind } from "./age.js"
 import type { GraderTier } from "./models.js"
 import type { BillingPeriod, PlanId } from "./plans.js"
 import type { PromptReasons, PromptScores } from "./rubric.js"
+import type { SkillRecordSection } from "./skill-record.js"
 
 export type StoredAccountKind = Exclude<AccountKind, "blocked">
 export type UserStatus = "pending_verification" | "pending_guardian" | "active" | "paused" | "closed"
@@ -374,7 +375,8 @@ export interface SkillRecord {
   readonly is_public: boolean
   readonly public_slug: string | null
   readonly guardian_approved_at: string | null
-  readonly visible_sections: readonly string[]
+  readonly visible_sections: readonly SkillRecordSection[]
+  readonly project_overrides: Readonly<Record<string, { readonly title?: string; readonly hidden?: boolean }>>
 }
 
 export interface Endorsement {

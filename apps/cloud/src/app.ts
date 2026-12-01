@@ -31,6 +31,7 @@ import { createMentorReviewRoutes } from "./routes/mentor-reviews.js"
 import { createMentorEarningsRoutes } from "./routes/mentor-earnings.js"
 import { createMessageRoutes } from "./routes/messages.js"
 import { createSessionsRoutes } from "./routes/sessions.js"
+import { createSkillRecordRoutes } from "./routes/skill-record.js"
 import { resolveAuthSecret } from "./secrets.js"
 import { captureException } from "./sentry.js"
 
@@ -154,6 +155,17 @@ export function createApp(options: CreateAppOptions = {}) {
     app.route("/", createMeRoutes({ auth, db: options.db, now, flutterwave }))
     app.route("/", createMatchingRoutes({ auth, db: options.db, now }))
     app.route("/", createMentorReviewRoutes({ auth, db: options.db, mailer, now }))
+    app.route(
+      "/",
+      createSkillRecordRoutes({
+        auth,
+        db: options.db,
+        mailer,
+        authSecret,
+        webUrl,
+        now,
+      }),
+    )
     app.route(
       "/",
       createMentorEarningsRoutes({

@@ -11,6 +11,7 @@ const NAV_ITEMS = [
   { to: "/earnings", label: "Earnings" },
   { to: "/groups", label: "Group" },
   { to: "/sessions", label: "Sessions" },
+  { to: "/skill-record", label: "Skill record" },
   { to: "/assessments", label: "Assessments" },
   { to: "/billing", label: "Billing" },
   { to: "/settings", label: "Settings" },
@@ -71,6 +72,7 @@ export function AppShell({ user, children }: AppShellProps) {
                   (item.to === "/billing" || item.to === "/calls")
                 ) &&
                 (item.to !== "/earnings" || isMentor) &&
+                (item.to !== "/skill-record" || user.role === "learner") &&
                 (item.to !== "/admin" || user.role === "admin"),
             ).map((item) => {
               const active = item.to === "/" ? pathname === "/" : pathname.startsWith(item.to)
@@ -149,6 +151,7 @@ export function AppShell({ user, children }: AppShellProps) {
               (item.to === "/billing" || item.to === "/calls")
             ) &&
             (item.to !== "/earnings" || isMentor) &&
+            (item.to !== "/skill-record" || user.role === "learner") &&
             (item.to !== "/admin" || user.role === "admin"),
         ).map((item) => {
           const active = item.to === "/" ? pathname === "/" : pathname.startsWith(item.to)

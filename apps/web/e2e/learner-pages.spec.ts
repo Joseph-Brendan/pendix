@@ -273,4 +273,33 @@ test.describe("learner dashboard pages", () => {
     })
     expect(afterMe.status).toBe(401)
   })
+
+  test("a learner publishes a skill record and the prerendered public page shows evidence", async ({
+    page,
+  }) => {
+    const { userId } = await createAndSignInAdult(page, "skill")
+    const seedRes = await fetch(`${API_URL}/__test/seed-sessions`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ user_id: userId, count: 2 }),
+    })
+    expect(seedRes.status).toBe(201)
+
+    await page.goto("/skill-record")
+    await expect(page.getByRole("heading", { name: "Skill record" })).toBeVisible()
+    await expect(page.getByText(/Private by default/)).toBeVisible()
+    await expect(page.getByText("Prompt score by week").first()).toBeVisible()
+    await expect(page.getByText("Update src/feature-1.ts").first()).toBeVisible()
+
+    await page.getByRole("button", { name: "Create public link" }).click()
+    const publicLink = page.locator("code").first()
+    await expect(publicLink).toContainText("/public/skill/")
+    const publicUrl = (await publicLink.textContent())!.trim()
+
+    await page.goto(publicUrl)
+    await expect(page.getByRole("heading", { name: "skill Learner" })).toBeVisible()
+    await expect(page.getByText("Project Alpha 1").first()).toBeVisible()
+    await expect(page.getByText("Update src/feature-1.ts").first()).toBeVisible()
+    await expect(page.getByRole("link", { name: "Scores graded by Pendix" })).toBeVisible()
+  })
 })

@@ -737,6 +737,7 @@ export const skillRecords = pgTable("skill_records", {
   public_slug: text("public_slug").unique(),
   guardian_approved_at: timestamp("guardian_approved_at", { withTimezone: true }),
   visible_sections: jsonb("visible_sections").notNull().default([]),
+  project_overrides: jsonb("project_overrides").notNull().default({}),
   created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 })
 
