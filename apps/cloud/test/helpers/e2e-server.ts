@@ -1,15 +1,19 @@
 import { FakeModel } from "@pendix/grader"
 import type { RecorderRecord } from "@pendix/recorder"
-import { eq } from "drizzle-orm"
+import { desc, eq } from "drizzle-orm"
 import { Hono } from "hono"
 import { createApp } from "../../src/app.js"
 import { createFakeFlutterwaveClient, type FlutterwaveClient } from "../../src/billing/flutterwave.js"
 import { syncFlutterwavePlans } from "../../src/billing/plans-sync.js"
+import { buildCorrectionsExport, correctionsToJsonLines } from "../../src/corrections-export.js"
 import { schema } from "../../src/db/schema.js"
 import { createLogger } from "../../src/logger.js"
 import { createFakeMailer } from "../../src/mailer.js"
+import { createGuardedMailer } from "../../src/mailer-guard.js"
+import { matchMentor } from "../../src/matching.js"
 import { createFakeMentorDocumentStore } from "../../src/mentor-storage.js"
 import { createTestDatabase } from "./db.js"
+import { seedTeenScenario, seedTrainingExportScenario } from "./teen-scenario.js"
 
 const PORT = Number(process.env.E2E_API_PORT ?? 4301)
 const WEB_URL = process.env.E2E_WEB_URL ?? "http://127.0.0.1:4173"
@@ -23,6 +27,8 @@ const baseFlw = createFakeFlutterwaveClient()
 
 const pendingCheckouts = new Map<string, { amount_cents: number; currency: string }>()
 let fakeTxSeq = 1
+let clockOffsetMs = 0
+const now = () => Date.now() + clockOffsetMs
 
 const flutterwave: FlutterwaveClient = {
   ...baseFlw,
@@ -54,6 +60,7 @@ const cloudApp = createApp({
   flwWebhookHash: "e2e-test-webhook-hash",
   payoutEncryptionKey: "e2e-payout-encryption-key-32-bytes",
   modelFactory: (spec) => fakeModel.asLanguageModel(spec),
+  now,
   rateLimit: {
     ipMax: 1000,
     ipWindowMs: 60_000,
@@ -62,7 +69,87 @@ const cloudApp = createApp({
   },
 })
 
+const marketingMailer = createGuardedMailer({
+  db: testDb.db,
+  mailer,
+  logger: createLogger({ level: "silent" }),
+  now,
+})
+
 const wrapper = new Hono()
+
+wrapper.post("/__test/clock", async (c) => {
+  const body = (await c.req.json()) as { offset_ms?: number }
+  clockOffsetMs = Number(body.offset_ms ?? 0)
+  return c.json({ offset_ms: clockOffsetMs })
+})
+
+wrapper.post("/__test/seed-teen-safety", async (c) => {
+  const body = await c.req.json()
+  const scenario = await seedTeenScenario({
+    db: testDb.db,
+    store: mentorDocumentStore,
+    nowMs: now(),
+    input: body,
+  })
+  return c.json(scenario, 201)
+})
+
+wrapper.post("/__test/match-teen", async (c) => {
+  const body = (await c.req.json()) as { teen_id: string }
+  const result = await matchMentor({ db: testDb.db, mailer, now }, body.teen_id)
+  return c.json(result)
+})
+
+wrapper.get("/__test/message-flags", async (c) => {
+  const threadId = c.req.query("thread_id")
+  const flags = await testDb.db
+    .select()
+    .from(schema.messageFlags)
+    .where(threadId ? eq(schema.messageFlags.thread_id, threadId) : undefined)
+    .orderBy(desc(schema.messageFlags.created_at))
+  return c.json({ flags })
+})
+
+wrapper.get("/__test/admin-flags", async (c) => {
+  const type = c.req.query("type")
+  const flags = await testDb.db
+    .select()
+    .from(schema.adminFlags)
+    .where(type ? eq(schema.adminFlags.type, type) : undefined)
+    .orderBy(desc(schema.adminFlags.created_at))
+  return c.json({ flags })
+})
+
+wrapper.post("/__test/send-marketing", async (c) => {
+  const body = (await c.req.json()) as { to: string; subject: string }
+  const before = mailer.sent.length
+  await marketingMailer.send({
+    to: body.to,
+    subject: body.subject,
+    text: "Test marketing message.",
+    html: "<p>Test marketing message.</p>",
+    marketing: true,
+  })
+  return c.json({ sent: mailer.sent.length > before })
+})
+
+wrapper.post("/__test/seed-training-export", async (c) => {
+  const body = (await c.req.json()) as { teen_email: string; teen_display_name: string }
+  const seeded = await seedTrainingExportScenario({
+    db: testDb.db,
+    nowMs: now(),
+    teenEmail: body.teen_email,
+    teenDisplayName: body.teen_display_name,
+  })
+  const rows = await buildCorrectionsExport(testDb.db)
+  return c.json({
+    adult_session_id: seeded.adultSessionId,
+    teen_session_id: seeded.teenSessionId,
+    rows,
+    jsonl: correctionsToJsonLines(rows),
+  })
+})
 
 wrapper.get("/__test/emails", (c) => {
   const to = c.req.query("to")?.trim().toLowerCase()
