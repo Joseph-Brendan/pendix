@@ -1,0 +1,133 @@
+{
+  "name": "pendix",
+  "displayName": "Pendix",
+  "description": "Pendix for VS Code, Cursor and Antigravity",
+  "version": "0.1.0",
+  "publisher": "pendix",
+  "license": "MIT",
+  "icon": "images/icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Joseph-Brendan/pendix"
+  },
+  "engines": {
+    "vscode": "^1.94.0"
+  },
+  "categories": [
+    "AI",
+    "Education"
+  ],
+  "keywords": [
+    "pendix",
+    "ai",
+    "education",
+    "mentor"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "pendix.open",
+        "title": "Pendix: Open",
+        "icon": "images/open.svg"
+      },
+      {
+        "command": "pendix.addFileToPrompt",
+        "title": "Pendix: Add file to prompt"
+      },
+      {
+        "command": "pendix.openDashboard",
+        "title": "Pendix: Open dashboard",
+        "icon": "images/dashboard.svg"
+      },
+      {
+        "command": "pendix.install",
+        "title": "Pendix: Install with npm"
+      },
+      {
+        "command": "pendix.installOtherWays",
+        "title": "Pendix: Other ways to install"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "pendix.open",
+        "key": "cmd+escape",
+        "mac": "cmd+escape",
+        "win": "ctrl+escape",
+        "linux": "ctrl+escape",
+        "title": "Pendix: Open"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "pendix",
+          "title": "Pendix",
+          "icon": "images/activity.svg"
+        }
+      ]
+    },
+    "views": {
+      "pendix": [
+        {
+          "id": "pendix.sidebar",
+          "name": "Pendix",
+          "type": "webview"
+        }
+      ]
+    },
+    "menus": {
+      "view/title": [
+        {
+          "command": "pendix.open",
+          "when": "view == pendix.sidebar",
+          "group": "navigation@1"
+        },
+        {
+          "command": "pendix.openDashboard",
+          "when": "view == pendix.sidebar",
+          "group": "navigation@2"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Pendix",
+      "properties": {
+        "pendix.cliPath": {
+          "type": "string",
+          "default": "pendix",
+          "description": "Path to the Pendix CLI. The default uses pendix from PATH."
+        },
+        "pendix.scoreDisplaySeconds": {
+          "type": "number",
+          "default": 10,
+          "minimum": 1,
+          "maximum": 60,
+          "description": "How long a new score stays in the status bar."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "bun run package",
+    "compile": "node esbuild.js",
+    "compile-tests": "tsc -p tsconfig.test.json",
+    "check-types": "tsc --noEmit",
+    "package": "bun run check-types && node esbuild.js --production",
+    "test": "bun run compile && bun run compile-tests && node out/test/runTests.js"
+  },
+  "devDependencies": {
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^22.15.0",
+    "@types/vscode": "1.94.0",
+    "@vscode/test-electron": "^2.5.2",
+    "@vscode/vsce": "^3.6.0",
+    "esbuild": "^0.25.3",
+    "mocha": "^11.1.0",
+    "typescript": "^5.8.3"
+  }
+}

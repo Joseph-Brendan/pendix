@@ -39,6 +39,7 @@
   "workspaces": {
     "packages": [
       "apps/*",
+      "!apps/vscode",
       "packages/*",
       "packages/plugins/*",
       "services/*",
