@@ -9,6 +9,7 @@ import {
   MAX_RECORD_BYTES,
   type QueuedSessionUpload,
   type RecorderStateStore,
+  type SessionUploadSource,
 } from "./preferences.js"
 import { loadProjectEnvValues, redactSession } from "./redact.js"
 import { sanitizeSessionId } from "./sanitize.js"
@@ -54,6 +55,7 @@ export interface HandleSessionEndOptions {
   readonly maxRetries?: number
   readonly baseBackoffMs?: number
   readonly skipClientRedaction?: boolean
+  readonly source?: SessionUploadSource
 }
 
 export type HandleSessionEndResult =
@@ -240,7 +242,7 @@ async function uploadSingleItem(
   const model = startRecord?.type === "start" ? startRecord.model : ""
 
   const payload = JSON.stringify({
-    source: "terminal",
+    source: item.source ?? "terminal",
     local_session_id: item.local_session_id,
     project_title: projectTitle,
     model,
@@ -384,6 +386,7 @@ export async function handleSessionEnd(options: HandleSessionEndOptions): Promis
     queued_at: new Date(now()).toISOString(),
     attempts: 0,
     skip_client_redaction: options.skipClientRedaction ? true : undefined,
+    source: options.source ?? "terminal",
   }
   const alreadyQueued = state.upload_queue.some((item) => item.local_session_id === options.sessionId)
   if (!alreadyQueued) {

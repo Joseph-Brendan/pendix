@@ -74,6 +74,7 @@ const Handlers = Runtime.handlers(Commands, {
     redact: () => import("./commands/handlers/debug/redact-session"),
   },
   mcp: {
+    $: () => import("./commands/handlers/mcp/serve"),
     list: () => import("./commands/handlers/mcp/list"),
     add: () => import("./commands/handlers/mcp/add"),
     auth: () => import("./commands/handlers/mcp/auth"),

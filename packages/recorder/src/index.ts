@@ -43,6 +43,7 @@ export {
   type QueuedSessionUpload,
   type RecorderState,
   type RecorderStateStore,
+  type SessionUploadSource,
   type UploadedSessionMeta,
 } from "./preferences.js"
 

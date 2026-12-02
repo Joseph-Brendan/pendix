@@ -277,7 +277,7 @@ const Root = Spec.make(typeof OPENCODE_CLI_NAME === "string" ? OPENCODE_CLI_NAME
       },
     }),
     Spec.make("mcp", {
-      description: "Manage MCP (Model Context Protocol) servers",
+      description: "Run the Pendix MCP server, or manage MCP servers",
       commands: [
         Spec.make("list", {
           description: "List configured MCP servers and their status",

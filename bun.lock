@@ -180,6 +180,7 @@
         "@opentunnel/client": "0.6.1",
         "@parcel/watcher": "2.5.1",
         "@pendix/client": "workspace:*",
+        "@pendix/mcp": "workspace:*",
         "@pendix/plugin": "workspace:*",
         "@pendix/recorder": "workspace:*",
         "@pendix/schema": "workspace:*",
@@ -586,6 +587,24 @@
         "@tsconfig/bun": "catalog:",
         "@types/bun": "catalog:",
         "@typescript/native": "catalog:",
+      },
+    },
+    "packages/mcp": {
+      "name": "@pendix/mcp",
+      "version": "0.1.0",
+      "dependencies": {
+        "@modelcontextprotocol/server": "2.4.0",
+        "@pendix/recorder": "workspace:*",
+        "@pendix/shared": "workspace:*",
+        "zod": "catalog:",
+      },
+      "devDependencies": {
+        "@modelcontextprotocol/client": "2.4.0",
+        "@tsconfig/bun": "catalog:",
+        "@types/bun": "catalog:",
+        "@typescript/native": "catalog:",
+        "typescript": "catalog:",
+        "vitest": "^3.2.4",
       },
     },
     "packages/merman": {
@@ -2273,6 +2292,8 @@
     "@pendix/latex": ["@pendix/latex@workspace:packages/latex"],
 
     "@pendix/legacy": ["@pendix/legacy@workspace:services/legacy"],
+
+    "@pendix/mcp": ["@pendix/mcp@workspace:packages/mcp"],
 
     "@pendix/merman": ["@pendix/merman@workspace:packages/merman"],
 

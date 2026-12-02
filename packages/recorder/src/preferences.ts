@@ -25,6 +25,8 @@ export interface GradingConsentState {
   readonly synced?: boolean
 }
 
+export type SessionUploadSource = "terminal" | "claude-code" | "codex" | "other"
+
 export interface QueuedSessionUpload {
   readonly local_session_id: string
   readonly project_key: string
@@ -32,6 +34,7 @@ export interface QueuedSessionUpload {
   readonly queued_at: string
   readonly attempts: number
   readonly skip_client_redaction?: boolean
+  readonly source?: SessionUploadSource
 }
 
 export interface UploadedSessionMeta {
@@ -109,6 +112,12 @@ function parseState(raw: string): RecorderState {  try {
             queued_at: item.queued_at,
             attempts: typeof item.attempts === "number" ? item.attempts : 0,
             skip_client_redaction: item.skip_client_redaction === true ? true : undefined,
+            source:
+              item.source === "claude-code" || item.source === "codex" || item.source === "other"
+                ? item.source
+                : item.source === "terminal"
+                  ? "terminal"
+                  : undefined,
           })
         }
       }
