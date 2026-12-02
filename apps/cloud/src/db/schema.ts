@@ -27,6 +27,7 @@ export const users = pgTable("users", {
   teach_lock: text("teach_lock").notNull().default("none"),
   session_report_emails: boolean("session_report_emails").notNull().default(true),
   message_digest_sent_at: timestamp("message_digest_sent_at", { withTimezone: true }),
+  mentoring_paused_at: timestamp("mentoring_paused_at", { withTimezone: true }),
   created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updated_at: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 })

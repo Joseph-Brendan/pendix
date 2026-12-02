@@ -248,7 +248,7 @@ export function createGuardianRoutes(deps: GuardianRoutesDeps) {
     }) as Parameters<typeof setSignedCookie>[4]
     await setSignedCookie(c, cookieName, sessionToken, deps.authSecret, attributes)
 
-    return c.json({ ok: true, redirect: "/" })
+    return c.json({ ok: true, redirect: "/guardian" })
   })
 
   return router

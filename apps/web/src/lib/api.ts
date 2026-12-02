@@ -63,6 +63,7 @@ export interface MeResponse {
   readonly status: string
   readonly role: "learner" | "mentor" | "guardian" | "admin"
   readonly mentor_status?: string | null
+  readonly is_guardian?: boolean
   readonly plan: "free" | "solo" | "mentored"
   readonly credits: number
   readonly teach_lock: "none" | "self" | "class"
@@ -501,6 +502,20 @@ export interface AdminFlagsResponse {
     readonly details: Record<string, unknown>
     readonly created_at: string
   }[]
+  readonly marketing_blocked: readonly {
+    readonly id: string
+    readonly target_id: string
+    readonly reason: string
+    readonly details: Record<string, unknown>
+    readonly created_at: string
+  }[]
+  readonly refund_requests: readonly {
+    readonly id: string
+    readonly payment_id: string
+    readonly reason: string
+    readonly details: Record<string, unknown>
+    readonly created_at: string
+  }[]
   readonly refunds: readonly {
     readonly id: string
     readonly email: string
@@ -679,6 +694,94 @@ export interface SkillRecordResponse {
   }[]
   readonly total_graded_sessions: number
   readonly public_graded_sessions: number
+}
+
+export interface GuardianDashboardTeen {
+  readonly id: string
+  readonly display_name: string
+  readonly email: string
+  readonly tz: string
+  readonly status: string
+  readonly paused: boolean
+  readonly paused_at: string | null
+  readonly guardian_since: string | null
+  readonly plan: string
+  readonly activity: {
+    readonly total_graded: number
+    readonly recent_sessions: readonly {
+      readonly id: string
+      readonly project_title: string
+      readonly status: string
+      readonly created_at: string
+      readonly graded_at: string | null
+      readonly score: number | null
+      readonly understanding_score: number | null
+    }[]
+  }
+  readonly messages: {
+    readonly thread_count: number
+    readonly unread_count: number
+    readonly recent_threads: readonly {
+      readonly id: string
+      readonly mentor_name: string
+      readonly unread_count: number
+      readonly last_message: {
+        readonly body: string
+        readonly created_at: string
+      } | null
+    }[]
+  }
+  readonly recorded_feedback: readonly {
+    readonly review_id: string
+    readonly week_key: string
+    readonly mentor_name: string
+    readonly feedback: string
+    readonly submitted_at: string | null
+    readonly files: readonly {
+      readonly id: string
+      readonly content_type: string
+      readonly duration_seconds: number
+      readonly playback_url: string
+      readonly playback_expires_at: string
+    }[]
+  }[]
+  readonly pending_approvals: {
+    readonly skill_record: {
+      readonly skill_record_id: string
+      readonly public_slug: string | null
+      readonly public_url: string | null
+    } | null
+    readonly call_requests: readonly {
+      readonly id: string
+      readonly scheduled_for: string | null
+      readonly status: string
+      readonly mentor_name: string
+      readonly guardian_attending: boolean
+    }[]
+  }
+  readonly billing: {
+    readonly plan: string
+    readonly credits: number
+    readonly subscription: {
+      readonly id: string
+      readonly plan: string
+      readonly period: string
+      readonly status: string
+      readonly current_period_end: string
+    } | null
+    readonly recent_payments: readonly {
+      readonly id: string
+      readonly kind: string
+      readonly amount_cents: number
+      readonly currency: string
+      readonly status: string
+      readonly created_at: string
+    }[]
+  }
+}
+
+export interface GuardianDashboardResponse {
+  readonly teens: readonly GuardianDashboardTeen[]
 }
 
 export interface MentorReviewSummary {

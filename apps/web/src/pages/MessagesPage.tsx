@@ -46,7 +46,7 @@ export function MessagesPage() {
     retry: false,
   })
   const role = meQuery.data?.role
-  const isGuardian = role === "guardian"
+  const isGuardian = role === "guardian" || meQuery.data?.is_guardian === true
   const isMentor =
     role === "mentor" ||
     meQuery.data?.mentor_status === "probation" ||

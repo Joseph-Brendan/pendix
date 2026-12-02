@@ -143,7 +143,7 @@ export function createAdminRoutes(deps: AdminRoutesDeps) {
     const admin = c.get("user")!
     requireAdmin(admin)
 
-    const [probationFlags, messageFlags, lateReplyFlags, refunds, failedJobs, payoutRuns] = await Promise.all([
+    const [probationFlags, messageFlags, lateReplyFlags, marketingBlocked, refundRequests, refunds, failedJobs, payoutRuns] = await Promise.all([
       deps.db
         .select()
         .from(schema.adminFlags)
@@ -160,6 +160,18 @@ export function createAdminRoutes(deps: AdminRoutesDeps) {
         .select()
         .from(schema.adminFlags)
         .where(and(eq(schema.adminFlags.type, "mentor_late_replies"), isNull(schema.adminFlags.resolved_at)))
+        .orderBy(desc(schema.adminFlags.created_at))
+        .limit(50),
+      deps.db
+        .select()
+        .from(schema.adminFlags)
+        .where(and(eq(schema.adminFlags.type, "marketing_email_blocked"), isNull(schema.adminFlags.resolved_at)))
+        .orderBy(desc(schema.adminFlags.created_at))
+        .limit(50),
+      deps.db
+        .select()
+        .from(schema.adminFlags)
+        .where(and(eq(schema.adminFlags.type, "guardian_refund_request"), isNull(schema.adminFlags.resolved_at)))
         .orderBy(desc(schema.adminFlags.created_at))
         .limit(50),
       deps.db
@@ -237,6 +249,20 @@ export function createAdminRoutes(deps: AdminRoutesDeps) {
       late_replies: lateReplyFlags.map((flag) => ({
         id: flag.id,
         target_id: flag.target_id,
+        reason: flag.reason,
+        details: flag.details,
+        created_at: flag.created_at.toISOString(),
+      })),
+      marketing_blocked: marketingBlocked.map((flag) => ({
+        id: flag.id,
+        target_id: flag.target_id,
+        reason: flag.reason,
+        details: flag.details,
+        created_at: flag.created_at.toISOString(),
+      })),
+      refund_requests: refundRequests.map((flag) => ({
+        id: flag.id,
+        payment_id: flag.target_id,
         reason: flag.reason,
         details: flag.details,
         created_at: flag.created_at.toISOString(),

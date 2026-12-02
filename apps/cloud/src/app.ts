@@ -9,6 +9,7 @@ import type { CloudDatabase } from "./db/index.js"
 import { toErrorResponse } from "./errors.js"
 import { createLogger } from "./logger.js"
 import { createFakeMailer, type Mailer } from "./mailer.js"
+import { createGuardedMailer } from "./mailer-guard.js"
 import { createLocalMentorDocumentStore, type MentorDocumentStore } from "./mentor-storage.js"
 import type { AuthVariables } from "./middleware/auth.js"
 import { resolveSessionUser } from "./middleware/auth.js"
@@ -23,6 +24,7 @@ import { createDeviceRoutes } from "./routes/device.js"
 import { createFeedbackRoutes } from "./routes/feedback.js"
 import { createGroupsRoutes } from "./routes/groups.js"
 import { createGuardianRoutes } from "./routes/guardian.js"
+import { createGuardianDashboardRoutes } from "./routes/guardian-dashboard.js"
 import { createLearnerReviewRoutes } from "./routes/learner-reviews.js"
 import { createMentorRoutes } from "./routes/mentors.js"
 import { createMatchingRoutes } from "./routes/matching.js"
@@ -121,7 +123,12 @@ export function createApp(options: CreateAppOptions = {}) {
     })
     const apiUrl = options.apiUrl ?? process.env.API_URL ?? "http://127.0.0.1:3001"
     const webUrl = options.webUrl ?? process.env.WEB_URL ?? "http://127.0.0.1:5173"
-    const mailer = options.mailer ?? createFakeMailer()
+    const mailer = createGuardedMailer({
+      db: options.db,
+      mailer: options.mailer ?? createFakeMailer(),
+      logger,
+      now,
+    })
     const mentorDocumentStore = options.mentorDocumentStore ?? createLocalMentorDocumentStore()
     const auth = createAuth({
       db: options.db,
@@ -152,6 +159,18 @@ export function createApp(options: CreateAppOptions = {}) {
     app.route("/", createAuthRoutes({ auth, db: options.db, mailer, authSecret, webUrl, now }))
     app.route("/", createDeviceRoutes({ auth, db: options.db, mailer, authSecret, apiUrl, webUrl, now }))
     app.route("/", createGuardianRoutes({ auth, db: options.db, mailer, authSecret, webUrl, now }))
+    app.route(
+      "/",
+      createGuardianDashboardRoutes({
+        auth,
+        db: options.db,
+        flutterwave,
+        authSecret,
+        apiUrl,
+        webUrl,
+        now,
+      }),
+    )
     app.route("/", createMeRoutes({ auth, db: options.db, now, flutterwave }))
     app.route("/", createMatchingRoutes({ auth, db: options.db, now }))
     app.route("/", createMentorReviewRoutes({ auth, db: options.db, mailer, now }))

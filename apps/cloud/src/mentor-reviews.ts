@@ -148,10 +148,13 @@ export async function createWeeklyMentorReviews(
     const gradeIds = await selectReviewGradeIds(deps.db, row.match.learner_user_id, window)
     if (gradeIds.length === 0) continue
     const [learner] = await deps.db
-      .select({ display_name: schema.users.display_name })
+      .select({
+        display_name: schema.users.display_name,
+        mentoring_paused_at: schema.users.mentoring_paused_at,
+      })
       .from(schema.users)
       .where(eq(schema.users.id, row.match.learner_user_id))
-    if (!learner) continue
+    if (!learner || learner.mentoring_paused_at) continue
     await deps.db.insert(schema.reviews).values({
       match_id: row.match.id,
       reviewer_user_id: row.match.mentor_user_id,
@@ -206,10 +209,13 @@ export async function sendMentorReviewReminders(
   let sent = 0
   for (const row of pending) {
     const [learner] = await deps.db
-      .select({ display_name: schema.users.display_name })
+      .select({
+        display_name: schema.users.display_name,
+        mentoring_paused_at: schema.users.mentoring_paused_at,
+      })
       .from(schema.users)
       .where(eq(schema.users.id, row.review.learner_user_id))
-    if (!learner) continue
+    if (!learner || learner.mentoring_paused_at) continue
     await deps.db
       .update(schema.reviews)
       .set({ reminder_sent_at: nowDate })
@@ -242,28 +248,32 @@ export async function markMissedMentorReviews(
     .from(schema.reviews)
     .innerJoin(schema.users, eq(schema.reviews.reviewer_user_id, schema.users.id))
     .where(and(eq(schema.reviews.status, "pending"), lt(schema.reviews.due_at, nowDate)))
+  let missed = 0
   for (const row of overdue) {
+    const [learner] = await deps.db
+      .select({
+        display_name: schema.users.display_name,
+        mentoring_paused_at: schema.users.mentoring_paused_at,
+      })
+      .from(schema.users)
+      .where(eq(schema.users.id, row.review.learner_user_id))
+    if (!learner || learner.mentoring_paused_at) continue
     await deps.db
       .update(schema.reviews)
       .set({ status: "missed" })
       .where(eq(schema.reviews.id, row.review.id))
+    missed += 1
     if (deps.mailer) {
-      const [learner] = await deps.db
-        .select({ display_name: schema.users.display_name })
-        .from(schema.users)
-        .where(eq(schema.users.id, row.review.learner_user_id))
-      if (learner) {
-        await deps.mailer.send(
-          buildMentorReviewMissedEmail({
-            to: row.mentor_email,
-            mentorName: row.mentor_name,
-            learnerName: learner.display_name,
-          }),
-        )
-      }
+      await deps.mailer.send(
+        buildMentorReviewMissedEmail({
+          to: row.mentor_email,
+          mentorName: row.mentor_name,
+          learnerName: learner.display_name,
+        }),
+      )
     }
   }
-  return { missed: overdue.length }
+  return { missed }
 }
 
 export function shouldSpotCheck(correctionId: string, rate = MENTOR_REVIEW_SPOT_CHECK_RATE): boolean {

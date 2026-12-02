@@ -10,6 +10,7 @@ import { EarningsPage } from "./pages/EarningsPage.js"
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage.js"
 import { GroupJoinPage, GroupsPage } from "./pages/GroupsPage.js"
 import { GuardianApprovalPage } from "./pages/GuardianApprovalPage.js"
+import { GuardianDashboardPage } from "./pages/GuardianDashboardPage.js"
 import { GuardianLoginPage } from "./pages/GuardianLoginPage.js"
 import { GuardianSkillRecordPage } from "./pages/GuardianSkillRecordPage.js"
 import { HomePage } from "./pages/HomePage.js"
@@ -84,6 +85,12 @@ const guardianLoginRoute = createRoute({
     token: typeof search.token === "string" ? search.token : undefined,
   }),
   component: GuardianLoginPage,
+})
+
+const guardianDashboardRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/guardian",
+  component: GuardianDashboardPage,
 })
 
 const guardianSkillRecordRoute = createRoute({
@@ -226,6 +233,7 @@ const childRoutes = [
   forgotPasswordRoute,
   guardianApprovalRoute,
   guardianLoginRoute,
+  guardianDashboardRoute,
   guardianSkillRecordRoute,
   deviceVerifyRoute,
   groupsRoute,

@@ -6,6 +6,7 @@ import { Badge, Button, Logo } from "../ui/index.js"
 
 const NAV_ITEMS = [
   { to: "/", label: "Home" },
+  { to: "/guardian", label: "Guardian" },
   { to: "/messages", label: "Messages" },
   { to: "/calls", label: "Calls" },
   { to: "/earnings", label: "Earnings" },
@@ -73,6 +74,7 @@ export function AppShell({ user, children }: AppShellProps) {
                 ) &&
                 (item.to !== "/earnings" || isMentor) &&
                 (item.to !== "/skill-record" || user.role === "learner") &&
+                (item.to !== "/guardian" || user.is_guardian || user.role === "guardian") &&
                 (item.to !== "/admin" || user.role === "admin"),
             ).map((item) => {
               const active = item.to === "/" ? pathname === "/" : pathname.startsWith(item.to)
@@ -152,6 +154,7 @@ export function AppShell({ user, children }: AppShellProps) {
             ) &&
             (item.to !== "/earnings" || isMentor) &&
             (item.to !== "/skill-record" || user.role === "learner") &&
+            (item.to !== "/guardian" || user.is_guardian || user.role === "guardian") &&
             (item.to !== "/admin" || user.role === "admin"),
         ).map((item) => {
           const active = item.to === "/" ? pathname === "/" : pathname.startsWith(item.to)

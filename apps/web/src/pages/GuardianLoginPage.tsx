@@ -55,7 +55,7 @@ export function GuardianLoginPage() {
           ) : null}
 
           {verifyQuery.isSuccess ? (
-            <Link to="/" className="inline-flex">
+            <Link to="/guardian" className="inline-flex">
               <Button variant="accent">Go to your dashboard</Button>
             </Link>
           ) : null}

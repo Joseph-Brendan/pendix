@@ -178,8 +178,9 @@ test.describe("Pendix web dashboard auth, guardian, device approval, and accessi
     await page.goto(`${loginUrl.pathname}${loginUrl.search}`)
     await expect(page.getByRole("heading", { name: /you are signed in/i })).toBeVisible()
     await page.getByRole("link", { name: /go to your dashboard/i }).click()
-    await page.waitForURL("**/")
-    await expect(page.getByRole("heading", { name: /welcome back/i })).toBeVisible()
+    await page.waitForURL("**/guardian")
+    await expect(page.getByRole("heading", { name: "Guardian", exact: true })).toBeVisible()
+    await expect(page.getByText("Guardian Login Teen").first()).toBeVisible()
   })
 
   test("under-15 sign-up shows a kind message and the API stores no record", async ({ page }) => {

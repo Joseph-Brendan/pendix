@@ -271,6 +271,13 @@ export async function sendThreadMessage(
   if (!learner) {
     throw new AppError(404, "THREAD_NOT_FOUND", "Message thread not found.")
   }
+  if (learner.mentoring_paused_at) {
+    throw new AppError(
+      403,
+      "MENTORING_PAUSED",
+      "Mentoring and messages are paused for this learner.",
+    )
+  }
   const detection = detectContactDetails(body)
   if (learner.account_kind === "teen" && detection.blocked) {
     const [flag] = await deps.db
@@ -456,9 +463,11 @@ export async function flagLateMentorReplies(deps: MessageDeps): Promise<LateRepl
     .select({ message: schema.messages, thread: schema.messageThreads })
     .from(schema.messages)
     .innerJoin(schema.messageThreads, eq(schema.messages.thread_id, schema.messageThreads.id))
+    .innerJoin(schema.users, eq(schema.messageThreads.learner_user_id, schema.users.id))
     .where(
       and(
         eq(schema.messages.sender_user_id, schema.messageThreads.learner_user_id),
+        isNull(schema.users.mentoring_paused_at),
         gte(schema.messages.created_at, monthStart),
         lt(schema.messages.created_at, monthEnd),
       ),

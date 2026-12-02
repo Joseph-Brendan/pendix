@@ -13,6 +13,7 @@ const EXPECTED_S10_TABLES: Record<string, readonly string[]> = {
     "tz",
     "role",
     "message_digest_sent_at",
+    "mentoring_paused_at",
     "created_at",
   ],
   consents: ["id", "user_id", "kind", "version", "granted_at", "revoked_at"],

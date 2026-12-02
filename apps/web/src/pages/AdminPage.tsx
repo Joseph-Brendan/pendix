@@ -724,6 +724,28 @@ function FlagsPanel() {
           ))
         )}
       </FlagCard>
+      <FlagCard title="Blocked teen marketing">
+        {flagsQuery.data.marketing_blocked.length === 0 ? (
+          <p className="text-sm text-muted">No marketing emails blocked.</p>
+        ) : (
+          flagsQuery.data.marketing_blocked.map((flag) => (
+            <p key={flag.id} className="text-sm text-ink">
+              User {flag.target_id} · {flag.reason} · {shortDate(flag.created_at)}
+            </p>
+          ))
+        )}
+      </FlagCard>
+      <FlagCard title="Guardian refund requests">
+        {flagsQuery.data.refund_requests.length === 0 ? (
+          <p className="text-sm text-muted">No guardian refund requests.</p>
+        ) : (
+          flagsQuery.data.refund_requests.map((flag) => (
+            <p key={flag.id} className="text-sm text-ink">
+              Payment {flag.payment_id} · {flag.reason} · {shortDate(flag.created_at)}
+            </p>
+          ))
+        )}
+      </FlagCard>
       <FlagCard title="Refunds">
         {flagsQuery.data.refunds.length === 0 ? (
           <p className="text-sm text-muted">No refund flags.</p>

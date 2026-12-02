@@ -6,6 +6,7 @@ export interface EmailMessage {
   readonly subject: string
   readonly text: string
   readonly html: string
+  readonly marketing?: boolean
 }
 
 export interface Mailer {

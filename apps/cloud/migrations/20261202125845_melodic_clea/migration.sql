@@ -1,0 +1,1 @@
+ALTER TABLE "users" ADD COLUMN "mentoring_paused_at" timestamp with time zone;

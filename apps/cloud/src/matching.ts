@@ -363,6 +363,9 @@ async function attemptMatch(deps: MatchingDeps, request: MatchRequestRow): Promi
   if (!learner) {
     throw new AppError(404, "LEARNER_NOT_FOUND", "Learner not found.")
   }
+  if (learner.mentoring_paused_at) {
+    return { requestId: request.id, queued: true, matchId: null, mentorUserId: null }
+  }
   const stacks = await learnerStacksFromRecentSessions(deps.db, learner.id)
   const chosen = await chooseMentor(deps.db, {
     learnerUserId: learner.id,

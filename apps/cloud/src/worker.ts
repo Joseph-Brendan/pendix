@@ -5,6 +5,7 @@ import { processNextGradeJob } from "./jobs/grade-worker.js"
 import { runWorkerScheduler } from "./jobs/scheduler.js"
 import { createLogger } from "./logger.js"
 import { createResendMailer } from "./mailer.js"
+import { createGuardedMailer } from "./mailer-guard.js"
 
 const POLL_INTERVAL_MS = 2_000
 const SCHEDULER_INTERVAL_MS = 60_000
@@ -13,10 +14,15 @@ async function main() {
   const env = loadEnv()
   const logger = createLogger({ level: env.LOG_LEVEL })
   const database = createDatabase(env.DATABASE_URL)
-  const mailer = createResendMailer({
-    apiKey: env.RESEND_API_KEY,
-    from: env.EMAIL_FROM,
+  const mailer = createGuardedMailer({
+    db: database.db,
+    mailer: createResendMailer({
+      apiKey: env.RESEND_API_KEY,
+      from: env.EMAIL_FROM,
+      logger,
+    }),
     logger,
+    now: () => Date.now(),
   })
   const flutterwave = createFlutterwaveClient({ secretKey: env.FLW_SECRET_KEY })
 

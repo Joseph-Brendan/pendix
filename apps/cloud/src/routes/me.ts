@@ -2,6 +2,7 @@ import { CONSENT_VERSION, entitlementsFor } from "@pendix/shared/plans"
 import { and, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm"
 import { Hono } from "hono"
 import { z } from "zod"
+import { deleteUserAccount } from "../account-deletion.js"
 import type { CloudAuth } from "../auth.js"
 import type { FlutterwaveClient } from "../billing/flutterwave.js"
 import { getCreditHistory } from "../credits.js"
@@ -49,12 +50,22 @@ export function createMeRoutes(deps: MeRoutesDeps) {
 
   router.get("/me", authMiddleware, async (c) => {
     const user = c.get("user")!
-    const [ent, [mentor]] = await Promise.all([
+    const [ent, [mentor], [guardian]] = await Promise.all([
       getEntitlements(deps.db, user.id, new Date(deps.now())),
       deps.db
         .select({ status: schema.mentors.status })
         .from(schema.mentors)
         .where(eq(schema.mentors.user_id, user.id)),
+      deps.db
+        .select({ id: schema.guardians.id })
+        .from(schema.guardians)
+        .where(
+          and(
+            eq(schema.guardians.guardian_user_id, user.id),
+            isNotNull(schema.guardians.approved_at),
+          ),
+        )
+        .limit(1),
     ])
 
     return c.json({
@@ -65,6 +76,7 @@ export function createMeRoutes(deps: MeRoutesDeps) {
       status: user.status,
       role: user.role,
       mentor_status: mentor?.status ?? null,
+      is_guardian: Boolean(guardian) || user.role === "guardian",
       plan: ent.plan,
       credits: ent.credit_balance,
       entitlements: entitlementsFor(ent.plan),
@@ -395,38 +407,14 @@ export function createMeRoutes(deps: MeRoutesDeps) {
   router.delete("/me", authMiddleware, async (c) => {
     const user = c.get("user")!
     DeleteMeSchema.parse(await c.req.json())
-    const nowDate = new Date(deps.now())
-
-    const subscriptions = await deps.db
-      .select()
-      .from(schema.subscriptions)
-      .where(
-        and(
-          eq(schema.subscriptions.user_id, user.id),
-          isNotNull(schema.subscriptions.flutterwave_subscription_id),
-        ),
-      )
-
-    const cancelled: string[] = []
-    for (const subscription of subscriptions) {
-      if (!subscription.flutterwave_subscription_id) continue
-      await deps.flutterwave.cancelSubscription(subscription.flutterwave_subscription_id)
-      cancelled.push(subscription.flutterwave_subscription_id)
-    }
-
-    await deps.db.insert(schema.auditLog).values({
-      actor_user_id: user.id,
+    await deleteUserAccount({
+      db: deps.db,
+      flutterwave: deps.flutterwave,
+      user,
+      actorUserId: user.id,
       action: "account.delete",
-      target_type: "user",
-      target_id: user.id,
-      before: { subscription_ids: subscriptions.map((subscription) => subscription.id) },
-      after: { cancelled_flutterwave_subscription_ids: cancelled },
-      created_at: nowDate,
+      nowDate: new Date(deps.now()),
     })
-
-    await deps.db.delete(schema.authVerifications).where(eq(schema.authVerifications.identifier, user.email))
-    await deps.db.delete(schema.users).where(eq(schema.users.id, user.id))
-
     return c.json({ ok: true, deleted: true })
   })
 

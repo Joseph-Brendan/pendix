@@ -386,7 +386,11 @@ export async function callsForGuardianTeen(
   readonly availability: readonly (typeof schema.mentorAvailability.$inferSelect)[]
 }> {
   await assertGuardianOf(db, guardianUserId, teenUserId)
-  const match = await activeMatchForLearner(db, teenUserId)
+  const [match] = await db
+    .select()
+    .from(schema.matches)
+    .where(and(eq(schema.matches.learner_user_id, teenUserId), eq(schema.matches.status, "active")))
+  if (!match) return { calls: [], availability: [] }
   const calls = await db
     .select({ call: schema.calls, other_display_name: schema.users.display_name })
     .from(schema.calls)

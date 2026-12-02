@@ -89,7 +89,7 @@ describe("AUDIT guardian login link", () => {
 
     const verify = await app.request(`/guardian/login-link/verify?token=${encodeURIComponent(token)}`)
     expect(verify.status).toBe(200)
-    expect(((await verify.json()) as { redirect: string }).redirect).toBe("/")
+    expect(((await verify.json()) as { redirect: string }).redirect).toBe("/guardian")
     const cookie = extractCookie(verify)
     expect(cookie, "the verify response sets the Better Auth session cookie").toContain("session_token")
 
