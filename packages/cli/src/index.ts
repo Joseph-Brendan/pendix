@@ -66,6 +66,18 @@ const Handlers = Runtime.handlers(Commands, {
   logout: () => import("./commands/handlers/logout"),
   whoami: () => import("./commands/handlers/whoami"),
   sessions: () => import("./commands/handlers/sessions"),
+  hook: {
+    "claude-code": () => import("./commands/handlers/hook/claude-code"),
+    codex: () => import("./commands/handlers/hook/codex"),
+  },
+  connect: {
+    "claude-code": () => import("./commands/handlers/connect/claude-code"),
+    codex: () => import("./commands/handlers/connect/codex"),
+  },
+  disconnect: {
+    "claude-code": () => import("./commands/handlers/disconnect/claude-code"),
+    codex: () => import("./commands/handlers/disconnect/codex"),
+  },
   debug: {
     agents: () => import("./commands/handlers/debug/agents"),
     config: () => import("./commands/handlers/debug/config"),

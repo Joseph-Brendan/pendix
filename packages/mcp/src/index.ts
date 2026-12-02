@@ -4,22 +4,12 @@ import path from "node:path"
 import { McpServer, type CallToolResult } from "@modelcontextprotocol/server"
 import { serveStdio } from "@modelcontextprotocol/server/stdio"
 import { handleSessionEnd, redactRecord, sessionFilePath, type FetchFn, type RecorderRecord, type RecorderStateStore } from "@pendix/recorder"
-import type { PlanEntitlements, PlanId } from "@pendix/shared/plans"
 import { RUBRIC } from "@pendix/shared/rubric"
 import { DEFAULT_PENDIX_WEB_URL } from "@pendix/shared/urls"
 import * as z from "zod"
+import type { PendixMcpAccount, PendixMcpAuth } from "./auth.js"
 
-export interface PendixMcpAccount {
-  readonly display_name: string
-  readonly plan: PlanId
-  readonly credits: number
-  readonly entitlements: PlanEntitlements
-  readonly offline?: boolean
-}
-
-export type PendixMcpAuth =
-  | { readonly signedIn: true; readonly token: string; readonly account: PendixMcpAccount }
-  | { readonly signedIn: false; readonly message: string }
+export type { PendixMcpAccount, PendixMcpAuth } from "./auth.js"
 
 export interface PendixMcpOptions {
   readonly dataDir: string
@@ -425,3 +415,17 @@ export async function servePendixMcp(options: PendixMcpOptions): Promise<void> {
   }
   await handle.close()
 }
+
+export {
+  connectClaudeCode,
+  connectCodex,
+  disconnectClaudeCode,
+  disconnectCodex,
+  handleClaudeCodeHook,
+  processClaudeCodeHook,
+  processCodexHook,
+  type ConnectOptions,
+  type HookDeps,
+  type HookForegroundOptions,
+  type HookPayload,
+} from "./integrations.js"

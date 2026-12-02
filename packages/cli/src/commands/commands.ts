@@ -276,6 +276,53 @@ const Root = Spec.make(typeof OPENCODE_CLI_NAME === "string" ? OPENCODE_CLI_NAME
         json: Flag.Boolean("json").pipe(Flag.withDescription("Output sessions as JSON"), Flag.withDefault(false)),
       },
     }),
+    Spec.make("hook", {
+      description: "Handle editor lifecycle hooks",
+      commands: [
+        Spec.make("claude-code", {
+          description: "Record a Claude Code hook event from stdin",
+          params: {
+            process: Flag.String("process").pipe(
+              Flag.withDescription("Internal spool file"),
+              Flag.withHidden,
+              Flag.optional,
+            ),
+          },
+        }),
+        Spec.make("codex", {
+          description: "Record a Codex hook event from stdin",
+          params: {
+            process: Flag.String("process").pipe(
+              Flag.withDescription("Internal spool file"),
+              Flag.withHidden,
+              Flag.optional,
+            ),
+          },
+        }),
+      ],
+    }),
+    Spec.make("connect", {
+      description: "Connect Pendix to Claude Code or Codex",
+      commands: [
+        Spec.make("claude-code", {
+          description: "Add Pendix hooks and MCP server to Claude Code",
+        }),
+        Spec.make("codex", {
+          description: "Add Pendix MCP server and hooks or fallback instructions to Codex",
+        }),
+      ],
+    }),
+    Spec.make("disconnect", {
+      description: "Remove the Pendix Claude Code or Codex integration",
+      commands: [
+        Spec.make("claude-code", {
+          description: "Restore Claude Code settings from the Pendix backup",
+        }),
+        Spec.make("codex", {
+          description: "Restore Codex config from the Pendix backup",
+        }),
+      ],
+    }),
     Spec.make("mcp", {
       description: "Run the Pendix MCP server, or manage MCP servers",
       commands: [

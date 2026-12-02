@@ -3,6 +3,7 @@ import { Link, useNavigate } from "@tanstack/react-router"
 import { useEffect, useMemo, useState } from "react"
 import { AppShell } from "../components/AppShell.js"
 import { apiFetch, type MeResponse, type SessionSummary } from "../lib/api.js"
+import { sessionSourceLabel } from "../lib/session-source.js"
 import {
   Badge,
   Card,
@@ -151,13 +152,18 @@ export function SessionsPage() {
                     {session.created_at.slice(0, 10)}
                   </TableCell>
                   <TableCell>
-                    <Link
-                      to="/sessions/$sessionId"
-                      params={{ sessionId: session.id }}
-                      className="font-medium text-ink underline underline-offset-4"
-                    >
-                      {session.project_title || "Untitled session"}
-                    </Link>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Link
+                        to="/sessions/$sessionId"
+                        params={{ sessionId: session.id }}
+                        className="font-medium text-ink underline underline-offset-4"
+                      >
+                        {session.project_title || "Untitled session"}
+                      </Link>
+                      {sessionSourceLabel(session.source) ? (
+                        <Badge variant="neutral">{sessionSourceLabel(session.source)}</Badge>
+                      ) : null}
+                    </div>
                   </TableCell>
                   <TableCell>
                     <code className="text-xs text-muted">{session.model || "n/a"}</code>

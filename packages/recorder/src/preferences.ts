@@ -48,6 +48,8 @@ export interface UploadedSessionMeta {
 export interface RecorderState {
   readonly grading_consent?: GradingConsentState
   readonly always_grade_projects: Readonly<Record<string, boolean>>
+  readonly always_grade_claude_code: boolean
+  readonly always_grade_codex: boolean
   readonly last_free_nudge_date?: string
   readonly upload_queue: readonly QueuedSessionUpload[]
   readonly uploaded_sessions: Readonly<Record<string, UploadedSessionMeta>>
@@ -62,6 +64,8 @@ export interface RecorderStateStore {
 function defaultState(): RecorderState {
   return {
     always_grade_projects: {},
+    always_grade_claude_code: false,
+    always_grade_codex: false,
     upload_queue: [],
     uploaded_sessions: {},
   }
@@ -145,6 +149,8 @@ function parseState(raw: string): RecorderState {  try {
     return {
       grading_consent,
       always_grade_projects,
+      always_grade_claude_code: parsed.always_grade_claude_code === true,
+      always_grade_codex: parsed.always_grade_codex === true,
       last_free_nudge_date: typeof parsed.last_free_nudge_date === "string" ? parsed.last_free_nudge_date : undefined,
       upload_queue,
       uploaded_sessions,
@@ -186,6 +192,8 @@ export function createRecorderStateStore(dataDir: string): RecorderStateStore {
     return {
       grading_consent: incoming.grading_consent ?? latest.grading_consent,
       always_grade_projects: { ...latest.always_grade_projects, ...incoming.always_grade_projects },
+      always_grade_claude_code: incoming.always_grade_claude_code ?? latest.always_grade_claude_code,
+      always_grade_codex: incoming.always_grade_codex ?? latest.always_grade_codex,
       last_free_nudge_date: incoming.last_free_nudge_date ?? latest.last_free_nudge_date,
       upload_queue: [...queue.values()],
       uploaded_sessions: { ...latest.uploaded_sessions, ...incoming.uploaded_sessions },

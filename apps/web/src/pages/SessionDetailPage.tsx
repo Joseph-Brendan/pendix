@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
 import { AppShell } from "../components/AppShell.js"
 import { apiFetch, type MeResponse, type SessionDetailResponse } from "../lib/api.js"
+import { sessionSourceLabel } from "../lib/session-source.js"
 import {
   Badge,
   Button,
@@ -114,6 +115,9 @@ export function SessionDetailPage() {
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
+                {sessionSourceLabel(detail.session.source) ? (
+                  <Badge variant="neutral">{sessionSourceLabel(detail.session.source)}</Badge>
+                ) : null}
                 {detail.session.score !== null ? (
                   <Badge variant="score">Prompt score {detail.session.score}/10</Badge>
                 ) : null}

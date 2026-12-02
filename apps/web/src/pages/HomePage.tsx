@@ -17,6 +17,7 @@ import {
   type MentorSpotCheck,
   type ProfileResponse,
 } from "../lib/api.js"
+import { sessionSourceLabel } from "../lib/session-source.js"
 import {
   Badge,
   Button,
@@ -469,6 +470,9 @@ export function HomePage() {
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
+                      {sessionSourceLabel(session.source) ? (
+                        <Badge variant="neutral">{sessionSourceLabel(session.source)}</Badge>
+                      ) : null}
                       {session.score !== null ? <Badge variant="score">Prompt {session.score}/10</Badge> : null}
                       {session.understanding_score !== null ? (
                         <Badge variant="neutral">Understanding {session.understanding_score}/10</Badge>

@@ -256,6 +256,7 @@ export function createMeRoutes(deps: MeRoutesDeps) {
         id: row.id,
         project_title: row.project_title,
         model: row.model,
+        source: row.source,
         status: row.status,
         created_at: row.created_at.toISOString(),
         graded_at: row.graded_at ? row.graded_at.toISOString() : null,
