@@ -48,10 +48,52 @@ describe("release workflows", () => {
       expect(targets).toContain(target)
     }
     expect(jobText(jobs.package)).toContain("sha256sum")
+    expect(jobText(jobs.package)).toContain("cli-*")
+    expect(jobText(jobs.package)).toContain("merge-multiple")
     expect(jobText(jobs["publish-npm"])).toContain("NPM_TOKEN")
     expect(jobs["publish-vscode"].permissions?.["id-token"]).toBe("write")
+    expect(jobs["publish-vscode"].permissions?.contents).toBe("read")
+    expect(jobs["publish-vscode"].environment).toBeUndefined()
     expect(jobText(jobs["publish-vscode"])).toContain("--oidc")
     expect(jobText(jobs["publish-openvsx"])).toContain("OVSX_PAT")
     expect(jobText(jobs["publish-vscode"])).not.toContain("VSCE_PAT")
+  })
+
+  test("release.yml separates test releases from real releases", () => {
+    const release = workflow("release.yml")
+    const jobs = release.jobs as Record<string, any>
+    expect(jobText(jobs.version)).toContain("scripts/release-channel.ts")
+    expect(jobs.version.outputs.dist_tag).toBeDefined()
+    expect(jobs.version.outputs.prerelease).toBeDefined()
+    expect(jobs.version.outputs.extensions).toBeDefined()
+
+    expect(jobText(jobs["github-release"])).toContain("--prerelease")
+    expect(jobText(jobs["github-release"])).toContain("--latest=false")
+    expect(jobText(jobs["publish-npm"])).toContain("DIST_TAG")
+    expect(jobText(jobs["publish-npm"])).toContain("--tag")
+    for (const name of ["extension", "publish-vscode", "publish-openvsx"]) {
+      expect(jobText(jobs[name])).toContain("needs.version.outputs.extensions == 'true'")
+    }
+  })
+
+  test("release.yml uses valid downloadable artifact action pins", () => {
+    const release = workflow("release.yml")
+    const jobs = release.jobs as Record<string, any>
+    const pins = new Set<string>()
+    for (const job of Object.values(jobs)) {
+      for (const step of job.steps ?? []) {
+        if (typeof step.uses === "string" && step.uses.startsWith("actions/download-artifact@")) {
+          pins.add(step.uses)
+        }
+      }
+    }
+    expect([...pins]).toEqual(["actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093"])
+  })
+
+  test("Open VSX publishes the Pendix namespace", () => {
+    const extension = JSON.parse(readFileSync(path.join(root, "apps/vscode/package.json"), "utf8")) as {
+      publisher?: string
+    }
+    expect(extension.publisher).toBe("pendix")
   })
 })

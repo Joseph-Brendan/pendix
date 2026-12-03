@@ -19,18 +19,19 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
       tag: ${{ steps.version.outputs.tag }}
+      dist_tag: ${{ steps.version.outputs.dist_tag }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+      extensions: ${{ steps.version.outputs.extensions }}
     steps:
+      - name: Check out
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
       - name: Read tag
         id: version
-        run: |
-          tag="$GITHUB_REF_NAME"
-          version="${tag#v}"
-          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.-]+)?$ ]]; then
-            echo "Release tags must look like v1.2.3" >&2
-            exit 1
-          fi
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
+        run: bun run scripts/release-channel.ts "$GITHUB_REF_NAME" --github-output
 
   build:
     name: build ${{ matrix.target }}
@@ -78,7 +79,7 @@ jobs:
       - name: Set up Bun
         uses: ./.github/actions/setup-bun
       - name: Download binaries
-        uses: actions/download-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: cli-*
           path: packages/cli/dist
@@ -157,12 +158,12 @@ jobs:
       - name: Check out
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
       - name: Download packages
-        uses: actions/download-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: packages
           path: ${{ runner.temp }}/release
       - name: Download release notes
-        uses: actions/download-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: release-notes
           path: ${{ runner.temp }}/release
@@ -170,11 +171,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.version.outputs.tag }}
+          PRERELEASE: ${{ needs.version.outputs.prerelease }}
         run: |
-          gh release create "$TAG" \
-            --verify-tag \
-            --title "$TAG" \
-            --notes-file "$RUNNER_TEMP/release/release-notes.md"
+          args=(--verify-tag --title "$TAG" --notes-file "$RUNNER_TEMP/release/release-notes.md")
+          if [ "$PRERELEASE" = "true" ]; then
+            args+=(--prerelease --latest=false)
+          fi
+          gh release create "$TAG" "${args[@]}"
           gh release upload "$TAG" \
             "$RUNNER_TEMP"/release/npm/*.tgz \
             "$RUNNER_TEMP"/release/archives/* \
@@ -195,7 +198,7 @@ jobs:
           node-version: "24"
           registry-url: "https://registry.npmjs.org"
       - name: Download packages
-        uses: actions/download-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: packages
           path: ${{ runner.temp }}/release
@@ -203,6 +206,7 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           VERSION: ${{ needs.version.outputs.version }}
+          DIST_TAG: ${{ needs.version.outputs.dist_tag }}
         run: |
           top=""
           for file in "$RUNNER_TEMP"/release/npm/*.tgz; do
@@ -215,14 +219,14 @@ jobs:
             if npm view "$name@$VERSION" version >/dev/null 2>&1; then
               echo "$name@$VERSION is already published"
             else
-              npm publish "$file" --access public --tag latest
+              npm publish "$file" --access public --tag "$DIST_TAG"
             fi
           done
           test -n "$top"
           if npm view "pendix@$VERSION" version >/dev/null 2>&1; then
             echo "pendix@$VERSION is already published"
           else
-            npm publish "$top" --access public --tag latest
+            npm publish "$top" --access public --tag "$DIST_TAG"
           fi
           for attempt in $(seq 1 12); do
             if npx --yes pendix@"$VERSION" --version; then
@@ -238,6 +242,7 @@ jobs:
   extension:
     name: package extension
     needs: version
+    if: ${{ needs.version.outputs.extensions == 'true' }}
     runs-on: ubuntu-24.04
     steps:
       - name: Check out
@@ -269,6 +274,7 @@ jobs:
   publish-vscode:
     name: publish VS Code Marketplace
     needs: [version, extension]
+    if: ${{ needs.version.outputs.extensions == 'true' }}
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -281,7 +287,7 @@ jobs:
         with:
           node-version: "24"
       - name: Download extension
-        uses: actions/download-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: extension
           path: apps/vscode
@@ -294,6 +300,7 @@ jobs:
   publish-openvsx:
     name: publish Open VSX
     needs: [version, extension]
+    if: ${{ needs.version.outputs.extensions == 'true' }}
     runs-on: ubuntu-24.04
     steps:
       - name: Check out
@@ -303,7 +310,7 @@ jobs:
         with:
           node-version: "24"
       - name: Download extension
-        uses: actions/download-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: extension
           path: apps/vscode
@@ -312,4 +319,4 @@ jobs:
         env:
           VERSION: ${{ needs.version.outputs.version }}
           OVSX_PAT: ${{ secrets.OVSX_PAT }}
-        run: npx --yes ovsx publish "pendix-$VERSION.vsix" -p "$OVSX_PAT"
+        run: npx --yes ovsx@1.4.0 publish "pendix-$VERSION.vsix" -p "$OVSX_PAT" --skip-duplicate
