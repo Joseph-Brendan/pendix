@@ -2,6 +2,11 @@
 
 Release notes for OpenCode V2, newest first.
 
+## v0.9.0-rc.4 - 2026-12-03
+
+### Changes
+
+- ci: shrink binaries, size budget, reliable npm publish
 ## v0.9.0-rc.3 - 2026-12-03
 
 ### Changes
@@ -2173,6 +2178,7 @@ The transitional `session.compacted` event is removed from the public event surf
 - Fixed transcript links not opening when clicked, including URLs wrapped across multiple rows. ([#53903](https://github.com/anomalyco/opencode/pull/53903))
 - Kept activity summaries in place when expanding or collapsing details with `session.verbosity: "low"`. ([#52357](https://github.com/anomalyco/opencode/pull/52357))
 - Prevented the home-screen version footer from overlapping keyboard hints in short terminals. Thanks [@fihaaade](https://github.com/fihaaade). ([#53891](https://github.com/anomalyco/opencode/pull/53891))
+
 
 
 
