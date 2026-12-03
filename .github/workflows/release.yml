@@ -197,6 +197,10 @@ jobs:
         with:
           node-version: "24"
           registry-url: "https://registry.npmjs.org"
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
       - name: Download packages
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
@@ -208,26 +212,7 @@ jobs:
           VERSION: ${{ needs.version.outputs.version }}
           DIST_TAG: ${{ needs.version.outputs.dist_tag }}
         run: |
-          top=""
-          for file in "$RUNNER_TEMP"/release/npm/*.tgz; do
-            tar -xOf "$file" package/package.json > "$RUNNER_TEMP/package.json"
-            name=$(node -p "require('$RUNNER_TEMP/package.json').name")
-            if [ "$name" = "pendix" ]; then
-              top="$file"
-              continue
-            fi
-            if npm view "$name@$VERSION" version >/dev/null 2>&1; then
-              echo "$name@$VERSION is already published"
-            else
-              npm publish "$file" --access public --tag "$DIST_TAG"
-            fi
-          done
-          test -n "$top"
-          if npm view "pendix@$VERSION" version >/dev/null 2>&1; then
-            echo "pendix@$VERSION is already published"
-          else
-            npm publish "$top" --access public --tag "$DIST_TAG"
-          fi
+          bun run scripts/publish-npm.ts "$RUNNER_TEMP/release/npm" "$VERSION" "$DIST_TAG"
           for attempt in $(seq 1 12); do
             if npx --yes pendix@"$VERSION" --version; then
               break

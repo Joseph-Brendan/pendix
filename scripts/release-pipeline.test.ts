@@ -50,6 +50,8 @@ describe("release workflows", () => {
     expect(jobText(jobs.package)).toContain("sha256sum")
     expect(jobText(jobs.package)).toContain("cli-*")
     expect(jobText(jobs.package)).toContain("merge-multiple")
+    expect(jobText(jobs["publish-npm"])).toContain("NODE_AUTH_TOKEN")
+    expect(jobText(jobs["publish-npm"])).toContain("registry-url")
     expect(jobText(jobs["publish-npm"])).toContain("NPM_TOKEN")
     expect(jobs["publish-vscode"].permissions?.["id-token"]).toBe("write")
     expect(jobs["publish-vscode"].permissions?.contents).toBe("read")
@@ -70,7 +72,8 @@ describe("release workflows", () => {
     expect(jobText(jobs["github-release"])).toContain("--prerelease")
     expect(jobText(jobs["github-release"])).toContain("--latest=false")
     expect(jobText(jobs["publish-npm"])).toContain("DIST_TAG")
-    expect(jobText(jobs["publish-npm"])).toContain("--tag")
+    expect(jobText(jobs["publish-npm"])).toContain("scripts/publish-npm.ts")
+    expect(jobText(jobs["publish-npm"])).not.toContain("npm publish")
     for (const name of ["extension", "publish-vscode", "publish-openvsx"]) {
       expect(jobText(jobs[name])).toContain("needs.version.outputs.extensions == 'true'")
     }
