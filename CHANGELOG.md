@@ -2,6 +2,210 @@
 
 Release notes for OpenCode V2, newest first.
 
+## v0.9.0-rc.1 - 2026-12-03
+
+### Changes
+
+- ci: release pipeline and installers
+- feat: Claude Code and Codex integration
+- feat(mcp): Pendix MCP server
+- feat(vscode): Pendix extension
+- test: teen safety audit
+- feat: guardian dashboard
+- feat: skill record
+- feat: mentor earnings and Flutterwave payouts
+- feat: messages, feedback, calls and ratings
+- feat: mentor weekly review
+- feat: mentor matching
+- feat: admin console and mentor pipeline
+- feat: mentor applications and test
+- fix(groups): show instructor corrections to members
+- feat: groups and instructors
+- docs: note Bun as package manager
+- fix(grader): reliable timeouts, fast fallback, median golden check
+- fix(grader): golden grade corrections and final golden check
+- fix: audit complete through Step 30
+- fix: close audit gaps
+- fix: remaining audit findings
+- fix(engine): pass engine suites, document upstream failures
+- fix(grader): golden agreement and subscriber timeouts
+- fix(grader): validation fallback and injection defence
+- fix(jobs): leases, scheduler, crash-safe session files
+- fix(billing): idempotent uploads, correct refunds, safe renewals and upgrades
+- fix(P0): age by time zone, locked date of birth, required secrets
+- fix: finish uncommitted step 19 to 24 work
+- audit: full audit through Step 30
+- feat(web): learner pages
+- fix(web): dev API proxy and email verification redirect
+- feat(web): dashboard foundation and auth pages
+- feat: weekly assessments
+- feat(billing): subscriptions and groups
+- feat(billing): Flutterwave credit packs
+- feat: grading worker and email reports
+- feat(cloud): credits and entitlements
+- feat(grader): golden agreement check
+- feat(grader): core grading
+- feat: teach mode
+- feat: session upload with consent
+- feat(recorder): redaction
+- feat(recorder): local session records
+- feat: terminal app requires sign-in
+- feat(cloud): device sign-in
+- feat(cloud): accounts, age rules, guardian consent
+- feat(cloud): API skeleton and schema
+- feat(shared): brand, rubric, plans, models, age
+- feat: Pendix terminal theme
+- feat: rebrand fork to Pendix
+- docs: add ENGINE-NOTES.md
+- docs: add Pendix AGENTS.md, SPEC.md and golden prompts
+- fix(release): format Discord announcement subheadings (#63495)
+- chore: update team members (#65702)
+- fix(latex): support the LaTeX control space in math (#64156)
+- fix(app): keep the model list in place when unfavoriting with the mouse (#65649)
+- fix(plugin): lower the @opentui peer floor to 0.8.0 and stop raising it on upgrades (#65819)
+- fix(cli-rs): bound the transcript window so scrolling stops growing memory (#65826)
+- feat(cli-rs): bring the Rust client up to v2.4.0, and fix finished subagents (#65825)
+- fix(nix): update node_modules hashes (#65824)
+- fix(app): mark /btw tabs answered in the background as unread (#65821)
+- fix(app): match the layout cards to the navigation cards' style (#65800)
+- fix(app): drop the ring around focused file viewers, tool output, error details, What's New and the terminal (#65785)
+- fix(tui): count config-only providers as connected (#65793)
+- fix(core): keep the goal reminder out of the cache tail (#65788)
+- fix(app): drop the ring around a clicked Settings page and round the split button's ring (#65783)
+- fix(app): tolerate subpixel rounding in folder picker middle truncation (#65225)
+- fix(core): save assistant messages on the SQLite that macOS 12 ships (#65771)
+- fix(core): keep compaction's retained tail within keep.tokens (#65768)
+- fix(client): honor event cancellation after source completion (#65441)
+- fix(app): keep the timeline and Home list out of the Tab order (#65758)
+- fix(app): show the selected layout card's check in the accent blue (#65757)
+- release: v2.4.0 (#65753)
+- feat(plugin): let plugins create, list and delete automations (#65747)
+- feat: offer a model's service tiers as a speed in the TUI and desktop (#65749)
+- data: treat hungerg as a stealth model (#65750)
+- test(app): save a Go key before connecting OpenCode Go from Settings (#65743)
+- fix(app): hide OpenCode Go from Settings popular providers (#65740)
+- feat(core): call the OpenCode API from Code Mode with opencode:// fetch in local builds (#65725)
+- fix(ai): flatten xAI compaction requests like every step (#65726)
+- fix(browser): open the browser in a project its server has only just started (#65720)
+- feat(core): add a Code Mode tool that interrupts a session and everything under it (#65718)
+- fix(ai): flatten tool namespaces once, before provider adapters (#65621)
+- fix(core): name the shell in the shell tool's Code Mode description (#65712)
+- fix(core): delete blobs a week after they were written (#65671)
+- feat(app): support key chords in shortcuts (#64395)
+- fix: update Feishu community link (#65711)
+- feat(core): add Claude Agent as a web search provider (#65704)
+- fix(desktop): put the comment button back in the browser bar (#65707)
+- fix(app): show a file's whole diff when its accordion opens (#65703)
+- fix(core): hold event watches like timers while automations are off (#65699)
+- docs: add the v2.3.1 and v2.3.2 changelog entries to dev (#65701)
+- fix(app): remove the focus rings around the timeline and composer (#65690)
+- fix(session-ui): open a group of long Code Mode scripts without freezing the timeline (#65696)
+- fix(app): eliminate model picker layout thrash on open, scroll, and select (#65635)
+- refactor(core): rename mcp/event-errors.ts to event-stream.ts (#65695)
+- perf(ui): bake the activity spinner into a 90 fps APNG (#65693)
+- fix(app): open ~ file links in the server's home folder (#65689)
+- chore(perf): bench with strobe 0.44.1 (#65691)
+- refactor(core): rename the media tools to generate_image and generate_video (#65682)
+- fix(core): pin websearch in the Code Mode catalog (#65687)
+- fix(core): skip an oversized MCP event instead of pausing its watch (#65673)
+- feat(core): turn on video generation by default (#65664)
+- fix(desktop): keep sites in the browser off the taskbar badge (#65646)
+- fix(session-ui): light the whole Compacted label on hover (#65644)
+- perf(app): keep the background activity menu smooth with many subagents (#65634)
+- fix(session-ui): show Windows tool paths relative to the project (#65639)
+- fix(app): list drafts in the inbox sidebar (#65525)
+- fix(desktop): isolate local Windows AppUserModelID from installed channels (#65624)
+- perf(core): ramp chunk size when seeking large files in read (#65611)
+- refactor(core): read environment facts in file access, shell and search (#65613)
+- docs(console): drop free models from the deprecated models table (#65617)
+- refactor(cli-rs): apply streamed deltas borrowed from their JSON (#65609)
+- refactor(cli-rs): own the store on the UI thread (#65608)
+- refactor(cli-rs): begin and complete store requests over plain data (#65607)
+- refactor(core): handle misplaced tool calls in one place, with notes first (#65494)
+- chore: update nix node_modules hashes (#60957)
+- fix(nix): update node_modules hashes (#65598)
+- refactor(cli-rs): match tools and events by type, not by string (#65595)
+- docs(console): add Jev 1.14 to Zen models (#65597)
+- refactor(cli-rs): stop per-frame and per-keystroke rebuilds in the TUI (#65594)
+- refactor(cli-rs): keep store state in typed per-session records (#65593)
+- test(cli-rs): add hot-path perf baselines and fix flaky tests (#65592)
+- feat(core): read the ChatGPT plan model lists from models.dev (#65579)
+- fix(data): open bar charts on the daily view (#65581)
+- fix(core): tell the agent when watch updates stop waking it (#65562)
+- feat(data): open bar charts on daily (#65577)
+- docs: end GLM 5.3 Go promo note (#65570)
+- docs(go): add LongCat 2.5, deprecate LongCat 2.0 and LongCat 2.5 Free (#65196)
+- feat(data): weekly view for bar charts (#65307)
+- feat(data): add new models section and yesterday leaderboard (#65541)
+- fix(core): ask to reconnect ChatGPT when its refresh token is rejected (#65289)
+- feat(mcp): follow the MCP Events beta for push delivery (#65271)
+- fix(core): put small fields before large output in tool results (#65513)
+- refactor(core): the command seam names its own types (#65508)
+- test(app): follow the OpenCode rename and Go-through-OpenCode connect flow in e2e (#65509)
+- refactor(core): a seam for commands that outlive the server (#65449)
+- feat(app): start voice with the newest GPT-Live model the server lists (#65506)
+- feat(core): list voice models from models.dev (#65491)
+- refactor(core): ask an environment what it can do (#65452)
+- fix(codemode): show pinned tools' full descriptions in the catalog (#65493)
+- fix(session-ui): show the folder a search or listing ran in, not its parent (#65460)
+- feat(cli-rs): add the native CLI and TUI (#63477)
+- test(core): remove a duplicate Agent import (#65487)
+- fix(core): ask permission for shell commands the scanner can't analyze (#65269)
+- docs: add enterprise page with policy examples
+- docs(console): show 60% discount for GLM 5.3 and DeepSeek V4.1 Flash (#65470)
+- feat: connect OpenCode Go through the OpenCode connection (#65466)
+- fix(desktop): remember the first window as focused when it opens focused (#65458)
+- refactor(core): machine path syntax lives in one module (#65446)
+- docs(site): document the Go usage endpoint (#65455)
+- refactor(core): one function for the working directory (#65445)
+- fix(desktop): close the oldest Windows toast when the cap evicts it (#65421)
+- perf(core): faster byte conversion when sending to a machine over Iroh (#65432)
+- feat(core): processes on a machine take input and keep errors separate (#65427)
+- feat(app): archive the open session with ⌘⇧S (#65428)
+- fix(core): record top-level Code Mode tool calls as execute programs (#65193)
+- feat(desktop): say what Windows toasts ask and take them back once handled (#65325)
+- feat(desktop): drag files from the file tree into other Windows apps (#65330)
+- feat(desktop): add New Session and New Window to the Windows jump list (#65327)
+- feat(app): fold tall file diffs in the timeline (#65329)
+- docs(console): document embedding models (#65402)
+- fix(desktop): draw the Windows caption buttons in the contrast theme's text colour (#65324)
+- fix(desktop): resync server event streams after Windows resumes from sleep (#65321)
+- fix(desktop): reopen snapped, moved and minimized windows where they were on Windows (#65323)
+- fix(desktop): open projects and new sessions from opencode:// links again (#65332)
+- fix(core): shell tool's structured result says why a command has no exit code (#65365)
+- feat(desktop): show a count badge for sessions that need you on the Windows taskbar (#65318)
+- feat(desktop): flash the Windows taskbar button for requests that wait on you (#65319)
+- feat(desktop): open in Windows Terminal and list only installed apps on Windows (#65320)
+- feat(core): a paired machine needs no approval (#65356)
+- feat(core): machine.list tool in Code Mode (#65349)
+- feat(cli): show how machines connect (#65347)
+- fix(core): clearer errors for machine paths (#65346)
+- feat(core): accept machine links over iroh (#65341)
+- fix(cli): machine commands accept --server (#65340)
+- fix(browser): copy sign-ins to a remote server's pages without stalling the app (#65339)
+- feat(desktop): show session status on Windows taskbar progress bar (#65317)
+- test(browser): wait for the menu's first row before End (#65336)
+- test(browser): wait for the menu to return focus before submitting the page note (#65333)
+- fix(app): keep an open session's side tabs when old sessions are forgotten (#65328)
+- fix(browser): keep every open tab in the strip (#65322)
+- fix(browser): keep the pane's tabs unless the person or the agent closes them (#65313)
+- fix: fix Windows MCP pool and review toggle CI failures (#65308)
+- fix(app): keep the background pill's rows in place (#65312)
+- feat(core): enable session full-text search in dev builds (#65300)
+- feat(core): replace the automations flag with an automations config key (#65296)
+- fix(core): machine review fixes (#65295)
+- fix(app): keep foreground Code Mode scripts out of the background pill (#65303)
+- fix: restore dev CI (#65302)
+- feat(core): auto-update @latest, range and Git branch plugins (#65052)
+- fix(ai): replay undeclared tool call names in provider-safe form (#65292)
+- test: fix Windows automation and Electron unit failures (#65286)
+- feat(mcp): negotiate the newest protocol by default (#65282)
+- fix(core): watch PRs and pushes again after the shell exitCode rename (#65283)
+- fix(core): prefer standard model offerings by default (#65280)
+- feat(cli): add hidden login shortcut for auth login (#65263)
+- feat(cli): add, list and remove machines (#65268)
+- fix(app): keep tab groups stable when closing a tab (#65165)
+- fix(ui): keep focus on a focused tabindex=-1 panel when the page changes around it (#65274)
 ## v2.4.0 — 2026-11-23
 
 ### Highlights
@@ -1959,3 +2163,4 @@ The transitional `session.compacted` event is removed from the public event surf
 - Fixed transcript links not opening when clicked, including URLs wrapped across multiple rows. ([#53903](https://github.com/anomalyco/opencode/pull/53903))
 - Kept activity summaries in place when expanding or collapsing details with `session.verbosity: "low"`. ([#52357](https://github.com/anomalyco/opencode/pull/52357))
 - Prevented the home-screen version footer from overlapping keyboard hints in short terminals. Thanks [@fihaaade](https://github.com/fihaaade). ([#53891](https://github.com/anomalyco/opencode/pull/53891))
+
