@@ -2,6 +2,7 @@
 
 import { $ } from "bun"
 import { createHash } from "node:crypto"
+import { brotliCompressSync, constants as zlibConstants } from "node:zlib"
 import { mkdir, rm } from "fs/promises"
 import path from "path"
 import { Script } from "@pendix/script"
@@ -14,7 +15,7 @@ import { buildAppArchive } from "./app-assets"
 import { verifyArtifact, verifySimulationGraph } from "./verify-artifact"
 import { resolveOpencodePty } from "./opencode-pty"
 import { NativeArch } from "../../../script/native-arch"
-import { bundledModelsSnapshot, modelsSnapshotPlugin } from "../../core/script/models-snapshot"
+import { bundledModelsSnapshot } from "../../core/script/models-snapshot"
 
 const dir = path.resolve(import.meta.dirname, "..")
 const binary = "pendix"
@@ -31,11 +32,32 @@ const singleFlag = process.argv.includes("--single")
 const baselineFlag = process.argv.includes("--baseline")
 const requestedTarget = process.env.OPENCODE_TARGET
 const skipInstall = process.argv.includes("--skip-install")
-const skipWebUi = process.argv.includes("--skip-web-ui")
+// Pendix ships its own web dashboard (apps/web) and never embeds OpenCode's SolidJS web UI (packages/app).
+const includeWebUi = process.argv.includes("--include-web-ui")
+const skipWebUi = !includeWebUi
 const solidPlugin = createSolidTransformPlugin()
 const highlights = Script.preview ? undefined : embed(process.env.OPENCODE_RELEASE_NOTES)
 const releaseAssets = new Map<string, Promise<Map<string, string>>>()
-const modelsSnapshot = modelsSnapshotPlugin(await bundledModelsSnapshot())
+const modelsSnapshotArchive = path.join(dir, ".cache", "models-snapshot.br")
+await Bun.write(
+  modelsSnapshotArchive,
+  brotliCompressSync(Buffer.from(await bundledModelsSnapshot()), {
+    params: { [zlibConstants.BROTLI_PARAM_QUALITY]: 11 },
+  }),
+)
+const modelsSnapshot: BunPlugin = {
+  name: "opencode-models-snapshot-compressed",
+  setup(build) {
+    build.onLoad({ filter: /models-dev[/\\]snapshot\.txt$/ }, () => ({
+      loader: "js",
+      // Store the models.dev catalog brotli-compressed (~258 KB instead of 9.87 MB) and decompress lazily on server boot.
+      contents: `import { readFileSync } from "node:fs"
+import { brotliDecompressSync } from "node:zlib"
+import archive from ${JSON.stringify(modelsSnapshotArchive.replaceAll("\\", "/"))} with { type: "file" }
+export default brotliDecompressSync(readFileSync(archive)).toString("utf8")`,
+    }))
+  },
+}
 
 const allTargets: {
   os: string
@@ -201,7 +223,8 @@ export default { path: file, version: ${JSON.stringify(opencodePty.version)}, sh
     external: ["node-gyp"],
     format: "esm",
     minify: true,
-    bytecode: true,
+    // Keep precompiled JSC bytecode off (matching upstream OpenCode v1.19.6) to save ~58 MB per binary and ~28 MB per tarball.
+    bytecode: false,
     sourcemap: Script.channel === "dev" || Script.channel === "local" ? "inline" : "none",
     splitting: true,
     compile: {
@@ -251,6 +274,7 @@ export default { path: file, version: ${JSON.stringify(opencodePty.version)}, sh
         repository: { type: "git", url: "git+https://github.com/Joseph-Brendan/pendix.git" },
         os: [item.os],
         cpu: [item.arch],
+        files: [item.os === "win32" ? `bin/${binary}.exe` : `bin/${binary}`],
       },
       null,
       2,

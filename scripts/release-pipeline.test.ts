@@ -19,7 +19,7 @@ describe("release workflows", () => {
     expect(ci.on.pull_request).toBeDefined()
 
     const jobs = ci.jobs as Record<string, any>
-    for (const name of ["lint", "typecheck", "unit", "api", "playwright", "extension", "branding"]) {
+    for (const name of ["lint", "typecheck", "unit", "api", "playwright", "extension", "branding", "cli-size"]) {
       expect(jobs[name], `missing ci job ${name}`).toBeDefined()
     }
 
@@ -32,14 +32,24 @@ describe("release workflows", () => {
     expect(jobText(jobs.playwright)).toContain("--cwd apps/web test:e2e")
     expect(jobText(jobs.extension)).toContain("--cwd apps/vscode test")
     expect(jobText(jobs.branding)).toContain("scripts/check-branding.ts")
+    expect(jobText(jobs["cli-size"])).toContain("scripts/check-size-budget.ts")
+    expect(jobText(jobs["cli-size"])).toContain("scripts/check-tarballs.ts")
   })
 
-  test("release.yml builds the five binaries, npm packages, a GitHub Release and both marketplaces on v tags", () => {
+  test("release.yml builds the five binaries, checks size budgets, publishes with provenance, and verifies npm install on ubuntu and macos", () => {
     const release = workflow("release.yml")
     expect(release.on.push.tags).toEqual(["v*"])
 
     const jobs = release.jobs as Record<string, any>
-    for (const name of ["build", "package", "github-release", "publish-npm", "publish-vscode", "publish-openvsx"]) {
+    for (const name of [
+      "build",
+      "package",
+      "github-release",
+      "publish-npm",
+      "verify-npm-install",
+      "publish-vscode",
+      "publish-openvsx",
+    ]) {
       expect(jobs[name], `missing release job ${name}`).toBeDefined()
     }
 
@@ -47,12 +57,29 @@ describe("release workflows", () => {
     for (const target of ["darwin-arm64", "darwin-x64", "windows-x64", "linux-x64", "linux-arm64"]) {
       expect(targets).toContain(target)
     }
+    expect(jobText(jobs.build)).toContain("scripts/check-size-budget.ts")
+    expect(jobText(jobs.package)).toContain("scripts/check-size-budget.ts")
+    expect(jobText(jobs.package)).toContain("scripts/check-tarballs.ts")
     expect(jobText(jobs.package)).toContain("sha256sum")
     expect(jobText(jobs.package)).toContain("cli-*")
     expect(jobText(jobs.package)).toContain("merge-multiple")
+
+    expect(jobs["publish-npm"]["timeout-minutes"]).toBeGreaterThanOrEqual(20)
+    expect(jobs["publish-npm"].permissions?.["id-token"]).toBe("write")
+    expect(jobs["publish-npm"].permissions?.contents).toBe("read")
     expect(jobText(jobs["publish-npm"])).toContain("NODE_AUTH_TOKEN")
     expect(jobText(jobs["publish-npm"])).toContain("registry-url")
     expect(jobText(jobs["publish-npm"])).toContain("NPM_TOKEN")
+    expect(jobText(jobs["publish-npm"])).toContain("--provenance")
+
+    const verify = jobs["verify-npm-install"]
+    expect(verify.name).toBe("verify npm install")
+    expect(verify.needs).toContain("publish-npm")
+    expect(verify.strategy.matrix.os).toEqual(["ubuntu-latest", "macos-latest"])
+    expect(jobText(verify)).toContain("npm install -g")
+    expect(jobText(verify)).toContain("pendix --version")
+    expect(jobText(verify)).toContain("npx --yes")
+
     expect(jobs["publish-vscode"].permissions?.["id-token"]).toBe("write")
     expect(jobs["publish-vscode"].permissions?.contents).toBe("read")
     expect(jobs["publish-vscode"].environment).toBeUndefined()

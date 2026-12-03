@@ -18,6 +18,14 @@ const forbidden = [
   "skia.darwin-",
   "skia.linux-",
   "skia.win32-",
+  "@pendix/grader",
+  "apps/cloud/src",
+  "apps/web/src",
+  "apps/vscode/src",
+  "ghostty-web",
+  "KaTeX_Main-Regular",
+  "playwright-core",
+  "vitest/dist",
 ]
 const overlap = Math.max(...forbidden.map((value) => value.length)) - 1
 

@@ -56,8 +56,11 @@ async function packDistribution(input: {
   if (!version) throw new Error(`No binary packages found for ${input.name}`)
   if (version !== Script.version) throw new Error(`Expected ${Script.version}, got ${version} for ${input.name}`)
 
+  const repoRoot = path.resolve(dir, "../..")
   await $`mkdir -p ${input.root}/${input.name}/bin`
   await $`cp ./script/postinstall.mjs ${input.root}/${input.name}/postinstall.mjs`
+  await $`cp ${path.join(repoRoot, "README.md")} ${input.root}/${input.name}/README.md`
+  await $`cp ${path.join(repoRoot, "LICENSE")} ${input.root}/${input.name}/LICENSE`
   await Bun.file(`${input.root}/${input.name}/bin/${input.command}.exe`).write(
     [
       `echo "Error: ${input.name}'s postinstall script was not run." >&2`,
@@ -83,6 +86,7 @@ async function packDistribution(input: {
         repository: { type: "git", url: "git+https://github.com/Joseph-Brendan/pendix.git" },
         os: ["darwin", "linux", "win32"],
         cpu: ["arm64", "x64"],
+        files: [`bin/${input.command}.exe`, "postinstall.mjs", "README.md", "LICENSE"],
         optionalDependencies: binaries,
       },
       null,
@@ -122,7 +126,11 @@ async function archive(bin: string, target: string, binary: string) {
   const output = path.join(archiveDir, `${binary}-${target}.${extension}`)
   await rm(output, { force: true })
   if (extension === "tar.gz") {
-    await $`tar --mtime=@0 --owner=0 --group=0 --numeric-owner -czf ${output} -C ${bin} ${executable}`
+    if (process.platform === "linux") {
+      await $`tar --mtime=@0 --owner=0 --group=0 --numeric-owner -czf ${output} -C ${bin} ${executable}`
+    } else {
+      await $`tar -czf ${output} -C ${bin} ${executable}`
+    }
   }
   if (extension === "zip") await $`zip -X -q ${output} ${executable}`.cwd(bin)
   return output

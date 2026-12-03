@@ -1,0 +1,31 @@
+{
+  "baseline": "anomalyco/opencode v1.19.6 (GitHub Latest) + 10% headroom; v2.4.4 reference also recorded",
+  "mainPackageMaxPackedBytes": 51200,
+  "targets": {
+    "darwin-arm64": {
+      "upstreamBytes": 182133568,
+      "upstreamV2Bytes": 231611392,
+      "budgetBytes": 200346924
+    },
+    "darwin-x64": {
+      "upstreamBytes": 195440480,
+      "upstreamV2Bytes": 234326240,
+      "budgetBytes": 214984528
+    },
+    "linux-arm64": {
+      "upstreamBytes": 212651000,
+      "upstreamV2Bytes": 261082104,
+      "budgetBytes": 233916100
+    },
+    "linux-x64": {
+      "upstreamBytes": 215845040,
+      "upstreamV2Bytes": 266795184,
+      "budgetBytes": 237429544
+    },
+    "windows-x64": {
+      "upstreamBytes": 213026184,
+      "upstreamV2Bytes": 270011272,
+      "budgetBytes": 234328802
+    }
+  }
+}

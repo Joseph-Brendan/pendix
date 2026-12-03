@@ -61,6 +61,8 @@ jobs:
         run: |
           bun run --cwd packages/cli build
           rm -rf packages/cli/dist/.bun
+      - name: Check binary size budget
+        run: bun run scripts/check-size-budget.ts --target "${{ matrix.target }}" --dir packages/cli/dist
       - name: Upload binary package
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -86,10 +88,14 @@ jobs:
           merge-multiple: true
       - name: Install zip
         run: sudo apt-get update && sudo apt-get install -y zip
+      - name: Check all binary size budgets
+        run: bun run scripts/check-size-budget.ts --all --dir packages/cli/dist
       - name: Pack npm packages and archives
         env:
           OPENCODE_VERSION: ${{ needs.version.outputs.version }}
         run: bun run --cwd packages/cli pack
+      - name: Check npm tarball contents and size
+        run: bun run scripts/check-tarballs.ts dist/npm
       - name: Write checksums
         run: |
           cd dist/archives
@@ -189,6 +195,10 @@ jobs:
     name: publish npm
     needs: [version, package]
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - name: Check out
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
@@ -211,18 +221,63 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           VERSION: ${{ needs.version.outputs.version }}
           DIST_TAG: ${{ needs.version.outputs.dist_tag }}
+        run: bun run scripts/publish-npm.ts "$RUNNER_TEMP/release/npm" "$VERSION" "$DIST_TAG" --provenance
+
+  verify-npm-install:
+    name: verify npm install
+    needs: [version, publish-npm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+          - macos-latest
+    steps:
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "24"
+      - name: Wait for npm registry propagation
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+          DIST_TAG: ${{ needs.version.outputs.dist_tag }}
         run: |
-          bun run scripts/publish-npm.ts "$RUNNER_TEMP/release/npm" "$VERSION" "$DIST_TAG"
-          for attempt in $(seq 1 12); do
-            if npx --yes pendix@"$VERSION" --version; then
-              break
+          platform=$(node -p 'process.platform === "darwin" ? "darwin" : "linux"')
+          arch=$(node -p 'process.arch === "arm64" ? "arm64" : "x64"')
+          platform_pkg="@pendix/cli-${platform}-${arch}"
+          for attempt in $(seq 1 24); do
+            resolved_tag=$(npm view "pendix@${DIST_TAG}" version --prefer-online 2>/dev/null || true)
+            resolved_exact=$(npm view "pendix@${VERSION}" version --prefer-online 2>/dev/null || true)
+            resolved_plat=$(npm view "${platform_pkg}@${VERSION}" version --prefer-online 2>/dev/null || true)
+            if [ "$resolved_tag" = "$VERSION" ] && [ "$resolved_exact" = "$VERSION" ] && [ "$resolved_plat" = "$VERSION" ]; then
+              echo "pendix@${VERSION} (${DIST_TAG}) and ${platform_pkg}@${VERSION} are visible on npm"
+              exit 0
             fi
-            if [ "$attempt" = "12" ]; then
-              echo "pendix@$VERSION did not become installable" >&2
-              exit 1
-            fi
-            sleep 10
+            echo "Attempt ${attempt}/24: waiting for npm propagation (tag=${resolved_tag:-missing}, exact=${resolved_exact:-missing}, platform=${resolved_plat:-missing})"
+            sleep 15
           done
+          echo "pendix@${VERSION} did not become visible on npm in time" >&2
+          exit 1
+      - name: Verify global npm install
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+          DIST_TAG: ${{ needs.version.outputs.dist_tag }}
+        run: |
+          npm install -g --prefer-online "pendix@${DIST_TAG}"
+          output=$(pendix --version)
+          echo "$output"
+          echo "$output" | grep -F "pendix v${VERSION}"
+      - name: Verify npx in a clean folder
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          clean_dir=$(mktemp -d)
+          cd "$clean_dir"
+          output=$(npx --yes --prefer-online --cache "$clean_dir/npm-cache" "pendix@${VERSION}" --version)
+          echo "$output"
+          echo "$output" | grep -F "pendix v${VERSION}"
 
   extension:
     name: package extension

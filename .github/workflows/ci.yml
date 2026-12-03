@@ -167,3 +167,34 @@ jobs:
       - name: Run installer and workflow tests
         working-directory: scripts
         run: bun test
+
+  cli-size:
+    name: CLI size budget
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - name: Set up Bun
+        uses: ./.github/actions/setup-bun
+      - name: Install zip
+        run: sudo apt-get update && sudo apt-get install -y zip
+      - name: Build CLI binary
+        env:
+          OPENCODE_CHANNEL: latest
+          OPENCODE_TARGET: linux-x64
+          OPENCODE_VERSION: 0.0.0-ci
+          BUN_COMPILE_RELEASE: bun-v1.4.4
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bun run --cwd packages/cli build
+          rm -rf packages/cli/dist/.bun
+      - name: Check binary size budget
+        run: bun run scripts/check-size-budget.ts --target linux-x64 --dir packages/cli/dist
+      - name: Pack npm tarballs and check contents
+        env:
+          OPENCODE_CHANNEL: latest
+          OPENCODE_VERSION: 0.0.0-ci
+        run: |
+          bun run --cwd packages/cli pack
+          bun run scripts/check-tarballs.ts dist/npm
