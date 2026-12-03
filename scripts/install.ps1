@@ -1,5 +1,6 @@
 [CmdletBinding()]
 param(
+    [Parameter(Position = 0)]
     [string]$Version = $env:PENDIX_VERSION,
     [switch]$NoModifyPath,
     [string]$ReleaseBaseUrl = $env:PENDIX_RELEASE_BASE_URL,
@@ -9,6 +10,7 @@ param(
 $ErrorActionPreference = "Stop"
 $App = "pendix"
 $ReleasesUrl = if ($env:PENDIX_RELEASES_URL) { $env:PENDIX_RELEASES_URL } else { "https://api.pendix.dev/releases/latest" }
+$GithubReleasesUrl = if ($env:PENDIX_GITHUB_RELEASES_URL) { $env:PENDIX_GITHUB_RELEASES_URL } else { "https://api.github.com/repos/Joseph-Brendan/pendix/releases" }
 
 function Fail([string]$Message) {
     Write-Error "Error: $Message" -ErrorAction Stop
@@ -25,7 +27,34 @@ if (-not $Version) {
         $latest = Invoke-RestMethod -Uri $ReleasesUrl -UseBasicParsing
         $Version = $latest.version
     } catch {
-        Fail "could not read the latest Pendix version from $ReleasesUrl. Pass -Version <version>."
+        $Version = $null
+    }
+
+    if (-not $Version) {
+        try {
+            $headers = @{
+                Accept = "application/vnd.github+json"
+                "User-Agent" = "pendix-installer"
+            }
+            $releases = @(Invoke-RestMethod -Uri $GithubReleasesUrl -Headers $headers -UseBasicParsing) |
+                Where-Object { -not $_.draft -and $_.tag_name }
+            $stable = $releases | Where-Object { -not $_.prerelease } | Select-Object -First 1
+            if ($stable) {
+                $Version = [string]$stable.tag_name
+            } else {
+                $prerelease = $releases | Where-Object { $_.prerelease } | Select-Object -First 1
+                if ($prerelease) {
+                    $Version = ([string]$prerelease.tag_name).TrimStart("v")
+                    Write-Host "No stable release yet. Installing test release $Version."
+                }
+            }
+        } catch {
+            $Version = $null
+        }
+    }
+
+    if (-not $Version) {
+        Fail "could not read the latest Pendix version from $ReleasesUrl or $GithubReleasesUrl. Pass -Version <version>."
     }
 }
 $Version = $Version.TrimStart("v")
