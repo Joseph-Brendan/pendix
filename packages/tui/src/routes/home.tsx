@@ -165,7 +165,7 @@ function UpdateNotification(props: { width: number }) {
                   ? "remote server update available"
                   : state.type === "installed"
                     ? ` restart to use v${state.version}`
-                    : ` to install v${state.version}`}
+                    : "Update available: run pendix upgrade"}
               </FadeInText>
             </box>
           </Show>

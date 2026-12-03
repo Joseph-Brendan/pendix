@@ -21,7 +21,7 @@ await packDistribution({
   command: "pendix",
   binary: "pendix",
   packagePrefix: "@pendix/cli-",
-  archive: (target) => target.startsWith("linux-"),
+  archive: () => true,
 })
 if (existsSync(path.join(root, "node"))) {
   await packDistribution({

@@ -354,21 +354,20 @@ it.live("bun ignores install cache cleanup failures", () =>
   }),
 )
 
-it.live("automatic update checks and curl self-updates are disabled without contacting OpenCode servers", () =>
+it.live("update checks read the Pendix release feed and curl upgrades rerun the installer", () =>
   Effect.gen(function* () {
     const test = yield* fixture()
+    // Source checkouts report the local version, so they never show an update notice.
     expect(yield* test.updater.run()).toBeUndefined()
-    expect(yield* test.updater.check()).toEqual({
-      type: "unavailable",
-      message: "Automatic update checks are not enabled yet.",
-    })
-    const latestError = yield* test.updater.latest("npm").pipe(Effect.flip)
-    expect(latestError).toBeInstanceOf(Updater.UpgradeError)
-    const curlError = yield* test.updater.upgrade("curl", "v2.3.4-beta.1").pipe(Effect.flip)
-    expect(curlError).toBeInstanceOf(Updater.UpgradeError)
-    expect(curlError.message).toBe("Pendix curl self-updates will be enabled once the Pendix release feed is live.")
-    expect(test.commands).toEqual([])
-    expect(test.requests).toEqual([])
+    expect(yield* test.updater.check()).toBeUndefined()
+    expect(yield* test.updater.latest("npm")).toBe("2.3.4")
+
+    yield* test.updater.upgrade("curl", "v2.3.4-beta.1")
+    expect(test.commands).toHaveLength(1)
+    expect(test.commands[0]?.[0]).toBe("bash")
+    expect(test.commands[0]?.[2]).toContain("scripts/install.sh")
+    expect(test.commands[0]?.[2]).toContain("--version '2.3.4-beta.1'")
+    expect(test.requests).toHaveLength(2)
   }),
 )
 
@@ -449,15 +448,14 @@ it.live("vp detection ignores no-match output that repeats the package name", ()
   }),
 )
 ;["pendix", "pendix-beta"].forEach((formula) => {
-  it.live(`Homebrew installs of ${formula} upgrade locally without contacting OpenCode servers`, () =>
+  it.live(`Homebrew installs of ${formula} read the Pendix release feed and upgrade locally`, () =>
     Effect.gen(function* () {
       const test = yield* fixture(() => ({}), "pendix", false, formula, formula)
       expect(yield* test.updater.method()).toBe("brew")
-      const latestError = yield* test.updater.latest().pipe(Effect.flip)
-      expect(latestError).toBeInstanceOf(Updater.UpgradeError)
+      expect(yield* test.updater.latest()).toBe("2.3.4")
       yield* test.updater.upgrade("brew", "2.0.21")
       expect(test.commands).toEqual([["brew", "upgrade", formula]])
-      expect(test.requests).toEqual([])
+      expect(test.requests).toHaveLength(1)
     }),
   )
 })

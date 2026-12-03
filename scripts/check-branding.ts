@@ -24,6 +24,8 @@ const SCAN_TARGETS = [
   "apps/web/src",
   "apps/cloud/src/emails",
   "install",
+  "scripts/install.sh",
+  "scripts/install.ps1",
   "README.md",
 ]
 

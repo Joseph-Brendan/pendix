@@ -32,6 +32,7 @@ import { createMeRoutes } from "./routes/me.js"
 import { createMentorReviewRoutes } from "./routes/mentor-reviews.js"
 import { createMentorEarningsRoutes } from "./routes/mentor-earnings.js"
 import { createMessageRoutes } from "./routes/messages.js"
+import { createReleaseRoutes, type ReleaseFetch } from "./routes/releases.js"
 import { createSessionsRoutes } from "./routes/sessions.js"
 import { createSkillRecordRoutes } from "./routes/skill-record.js"
 import { resolveAuthSecret } from "./secrets.js"
@@ -56,6 +57,11 @@ export interface CreateAppOptions {
   readonly flutterwave?: FlutterwaveClient
   readonly modelFactory?: GraderModelFactory
   readonly now?: () => number
+  readonly releaseFetch?: ReleaseFetch
+  readonly releaseNow?: () => number
+  readonly releaseCacheTtlMs?: number
+  readonly releaseRepository?: string
+  readonly releaseToken?: string
   readonly trustProxy?: boolean
   readonly rateLimit?: Omit<RateLimitOptions, "resolveUserId">
   readonly resolveUserId?: (c: Context<{ Variables: AuthVariables }>) => string | undefined | Promise<string | undefined>
@@ -115,6 +121,16 @@ export function createApp(options: CreateAppOptions = {}) {
   )
 
   app.get("/health", (c) => c.json({ ok: true, version }))
+  app.route(
+    "/",
+    createReleaseRoutes({
+      fetch: options.releaseFetch,
+      now: options.releaseNow,
+      cacheTtlMs: options.releaseCacheTtlMs,
+      repository: options.releaseRepository,
+      token: options.releaseToken,
+    }),
+  )
 
   if (options.db) {
     const authSecret = resolveAuthSecret({

@@ -1,0 +1,169 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  lint:
+    name: lint
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - name: Set up Bun
+        uses: ./.github/actions/setup-bun
+      - name: Lint
+        run: bun run lint
+
+  typecheck:
+    name: typecheck
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - name: Set up Bun
+        uses: ./.github/actions/setup-bun
+      - name: Typecheck
+        run: bun run typecheck
+
+  unit:
+    name: unit tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          fetch-depth: 0
+      - name: Set up Bun
+        uses: ./.github/actions/setup-bun
+      - name: Ensure ripgrep
+        run: command -v rg || (sudo apt-get update && sudo apt-get install -y ripgrep)
+      - name: Run all unit tests
+        run: |
+          # test:engine runs core, gui-plugins and TUI with the documented upstream failures skipped.
+          # The API job owns the cloud tests because they need Postgres.
+          export GITHUB_ACTIONS=false
+          bun turbo test --concurrency=3 --filter='!@pendix/core' --filter='!@pendix/gui-plugins' --filter='!@pendix/tui' --filter='!@pendix/cloud'
+          bun run test:engine
+
+  api:
+    name: API tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: pendix
+          POSTGRES_PASSWORD: pendix
+          POSTGRES_DB: pendix_test
+        ports:
+          - 5434:5432
+        options: >-
+          --health-cmd "pg_isready -U pendix -d pendix_test"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgres://pendix:pendix@127.0.0.1:5434/pendix_test
+      TEST_DATABASE_URL: postgres://pendix:pendix@127.0.0.1:5434/pendix_test
+      NODE_ENV: test
+    steps:
+      - name: Check out
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - name: Set up Bun
+        uses: ./.github/actions/setup-bun
+      - name: Run API tests
+        run: bun run --cwd apps/cloud test
+
+  playwright:
+    name: Playwright
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: pendix
+          POSTGRES_PASSWORD: pendix
+          POSTGRES_DB: pendix_test
+        ports:
+          - 5434:5432
+        options: >-
+          --health-cmd "pg_isready -U pendix -d pendix_test"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgres://pendix:pendix@127.0.0.1:5434/pendix_test
+      TEST_DATABASE_URL: postgres://pendix:pendix@127.0.0.1:5434/pendix_test
+      NODE_ENV: test
+    steps:
+      - name: Check out
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - name: Set up Bun
+        uses: ./.github/actions/setup-bun
+      - name: Install Chromium
+        working-directory: apps/web
+        run: bunx playwright install --with-deps chromium
+      - name: Run browser tests
+        run: bun run --cwd apps/web test:e2e
+
+  extension:
+    name: extension tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - name: Install VS Code test libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libasound2t64 libgbm1 libgtk-3-0
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "24"
+      - name: Set up Bun
+        uses: ./.github/actions/setup-bun
+      - name: Install extension dependencies
+        working-directory: apps/vscode
+        run: bun install --frozen-lockfile
+      - name: Run extension tests
+        run: xvfb-run -a bun run --cwd apps/vscode test
+
+  branding:
+    name: branding
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - name: Set up Bun
+        uses: ./.github/actions/setup-bun
+      - name: Check branding
+        run: bun run scripts/check-branding.ts
+
+  installers:
+    name: installer and workflow tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - name: Set up Bun
+        uses: ./.github/actions/setup-bun
+      - name: Run installer and workflow tests
+        working-directory: scripts
+        run: bun test

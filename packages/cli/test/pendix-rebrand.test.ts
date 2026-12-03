@@ -84,7 +84,10 @@ describe("Pendix CLI rebrand", () => {
     globalThis.fetch = (async (input: RequestInfo | URL) => {
       const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url
       requestedUrls.push(url)
-      return new Response(JSON.stringify({}), { status: 200, headers: { "content-type": "application/json" } })
+      return new Response(JSON.stringify({ version: "2.3.4" }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      })
     }) as typeof fetch
 
     try {
@@ -98,12 +101,13 @@ describe("Pendix CLI rebrand", () => {
           const runResult = yield* updater.run()
           expect(runResult).toBeUndefined()
           const checkResult = yield* updater.check()
-          expect(checkResult?.type).toBe("unavailable")
+          expect(checkResult).toBeUndefined()
         }).pipe(Effect.provide(updaterLayer)),
       )
 
       const opencodeCalls = requestedUrls.filter(isOpenCodeHost)
       expect(opencodeCalls).toEqual([])
+      expect(requestedUrls).toContain("https://api.pendix.dev/releases/latest")
     } finally {
       globalThis.fetch = originalFetch
     }

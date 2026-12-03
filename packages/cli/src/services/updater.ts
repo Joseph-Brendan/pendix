@@ -8,7 +8,8 @@ import { parse, type ParseError } from "jsonc-parser"
 import path from "node:path"
 import { stripVTControlCharacters } from "node:util"
 import { RetainedImage } from "./retained-image"
-import { parseReleaseVersion, type Policy } from "./updater-action"
+import { action, parseReleaseVersion, type Policy } from "./updater-action"
+import { checkForUpdate, fetchLatestRelease, updateCheckUrl } from "./update-check"
 import { errorMessage } from "../util/error"
 
 export const methods = ["curl", "npm", "pnpm", "bun", "yarn", "vp", "brew", "winget"] as const
@@ -285,14 +286,19 @@ const make = Effect.gen(function* () {
   }
 
   const release = Effect.fnUntraced(function* (_method?: Method): Effect.fn.Return<{ package: string; version: string }, UpgradeError> {
-    // TODO(step-46): point update check at the Pendix release feed (https://api.pendix.dev/releases/latest).
-    return yield* Effect.fail(
-      new UpgradeError({
-        title: "Automatic update checks are disabled",
-        detail: "Update checks will use the Pendix release feed once enabled.",
-        retry: "Update Pendix manually from your package manager or source checkout.",
-      }),
-    )
+    const latest = yield* Effect.tryPromise({
+      try: () => fetchLatestRelease(fetch, updateCheckUrl()),
+      catch: (cause) =>
+        new UpgradeError(
+          {
+            title: "Could not check for Pendix updates",
+            detail: errorDetail(cause),
+            retry: "Check your network connection, then run pendix upgrade again.",
+          },
+          { cause },
+        ),
+    })
+    return { package: "pendix", version: latest.version }
   })
 
   // WinGet moderates every submission, so only its own index knows which release it can install.
@@ -462,14 +468,28 @@ const make = Effect.gen(function* () {
           )
         }
         if (method === "curl") {
-          // TODO(step-46): point curl upgrade installer at https://pendix.dev/install.
-          return yield* Effect.fail(
-            new UpgradeError({
-              title: "Automatic installer updates are disabled",
-              detail: "Pendix curl self-updates will be enabled once the Pendix release feed is live.",
-              retry: "Update Pendix manually from your package manager or source checkout.",
-            }),
-          )
+          const installer =
+            process.env.PENDIX_INSTALL_SCRIPT_URL ??
+            `https://raw.githubusercontent.com/Joseph-Brendan/pendix/v${version}/scripts/install.sh`
+          if (process.platform === "win32") {
+            const quote = (value: string) => `'${value.replaceAll("'", "''")}'`
+            return yield* runUpgrade({
+              method,
+              command: [
+                "powershell.exe",
+                "-NoProfile",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-Command",
+                `$script = Join-Path $env:TEMP 'pendix-install.ps1'; Invoke-WebRequest -UseBasicParsing ${quote(installer)} -OutFile $script; & $script -Version ${quote(version)}`,
+              ],
+            })
+          }
+          const quote = (value: string) => `'${value.replaceAll("'", `'\\''`)}'`
+          return yield* runUpgrade({
+            method,
+            command: ["bash", "-c", `curl -fsSL ${quote(installer)} | bash -s -- --version ${quote(version)}`],
+          })
         }
         if (method === "brew") return yield* runUpgrade({ method, command: ["brew", "upgrade", packageName] })
         if (method === "winget")
@@ -547,21 +567,35 @@ const make = Effect.gen(function* () {
   })
 
   const check = Effect.fn("cli.updater.check")(function* () {
-    // TODO(step-46): point update check at the Pendix release feed (https://api.pendix.dev/releases/latest).
-    return {
-      type: "unavailable" as const,
-      message: "Automatic update checks are not enabled yet.",
-    }
+    const latest = yield* release()
+    if (action(OPENCODE_VERSION, latest.version, "notify") === "none") return undefined
+    return { type: "available" as const, version: latest.version }
   })
 
   const run = Effect.fn("cli.updater.run")(function* (_onInstall: (version: string) => void = () => {}) {
-    // TODO(step-46): point background update check at the Pendix release feed (https://api.pendix.dev/releases/latest).
-    yield* Effect.logInfo("update check skipped", {
-      reason: "disabled",
-      version: OPENCODE_VERSION,
-      channel: OPENCODE_CHANNEL,
-    })
-    return undefined
+    const result = yield* Effect.tryPromise({
+      try: () =>
+        checkForUpdate({
+          currentVersion: OPENCODE_VERSION,
+          stateFile: path.join(global.state, "update-check.json"),
+        }),
+      catch: (cause) => new Error(`Update check failed: ${errorDetail(cause)}`, { cause }),
+    }).pipe(
+      Effect.catch((error) =>
+        Effect.logWarning("update check failed", {
+          reason: error.message,
+          version: OPENCODE_VERSION,
+          channel: OPENCODE_CHANNEL,
+        }).pipe(Effect.as({ skipped: true as const })),
+      ),
+    )
+    if (result.skipped || !result.latest) return undefined
+    if (!result.notice) {
+      yield* Effect.logDebug("Pendix is up to date", { version: OPENCODE_VERSION })
+      return undefined
+    }
+    yield* Effect.logInfo(result.notice, { version: result.latest.version })
+    return { type: "available" as const, version: result.latest.version }
   })
 
   return Service.of({ run, check, apply, method, managed, latest, upgrade, removal })
