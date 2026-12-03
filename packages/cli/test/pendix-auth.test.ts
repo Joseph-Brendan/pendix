@@ -4,7 +4,7 @@ import os from "node:os"
 import path from "node:path"
 import { entitlementsFor } from "@pendix/shared/plans"
 import { DEFAULT_PENDIX_API_URL, PENDIX_DOMAIN, resolvePendixApiUrl } from "@pendix/shared/urls"
-import { ensureSignedIn, logoutPendix, whoamiPendix } from "../src/pendix-auth/client"
+import { ensureSignedIn, loginPendix, logoutPendix, whoamiPendix } from "../src/pendix-auth/client"
 import { createAuthStorage, isMeCacheUsableOffline, ME_CACHE_OFFLINE_MAX_MS, type CachedMe, type KeychainBackend } from "../src/pendix-auth/storage"
 
 interface FakeCloudState {
@@ -318,30 +318,151 @@ describe("Pendix terminal sign-in gate and commands", () => {
     expect(offlineWithCache.account.entitlements.assessments).toBe(false)
     expect(offlineWithCache.account.entitlements.humanMentor).toBe(false)
 
-    // 8 days later (cache older than 7 days) -> refused.
+    // 8 days later (cache older than 7 days) while offline -> refused.
     currentTime += 5 * 24 * 60 * 60 * 1000
+    const offlineFetch = async (): Promise<Response> => {
+      throw new TypeError("fetch failed")
+    }
     const staleOut: string[] = []
     const offlineStale = await ensureSignedIn({
       apiUrl: api.url,
       storage,
       now: () => currentTime,
+      fetchFn: offlineFetch,
       write: (text) => staleOut.push(text),
     })
     expect(offlineStale.ok).toBe(false)
 
-    // No cache at all + unreachable API -> prints clear message and does not start.
+    // No cache at all + offline -> prints clear offline message and does not start.
     const emptyStorage = createAuthStorage({ configDir: emptyConfigDir, keychain: noKeychain })
     const noCacheOut: string[] = []
     const offlineNoCache = await ensureSignedIn({
       apiUrl: api.url,
       storage: emptyStorage,
       now: () => currentTime,
+      fetchFn: offlineFetch,
       write: (text) => noCacheOut.push(text),
     })
     expect(offlineNoCache.ok).toBe(false)
     if (offlineNoCache.ok) throw new Error("Expected offline run with no cache to fail")
     expect(offlineNoCache.reason).toBe("offline_no_cache")
-    expect(noCacheOut.join("").toLowerCase()).toContain("internet")
+    expect(noCacheOut.join("").trim()).toBe("You seem to be offline. Pendix needs internet for your first sign-in.")
+  })
+
+  test("sign-in reports offline when both Pendix API and general connectivity check fail, without printing URL or stack trace", async () => {
+    const configDir = await makeTempConfigDir()
+    const storage = createAuthStorage({ configDir, keychain: noKeychain })
+    const apiUrl = "https://api.pendix.example"
+    const requests: Array<{ url: string; method: string; hasSignal: boolean }> = []
+    const fakeFetch = async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url
+      requests.push({ url, method: init?.method ?? "GET", hasSignal: Boolean(init?.signal) })
+      throw new TypeError(`fetch failed for ${url}: ECONNREFUSED`)
+    }
+
+    const output: string[] = []
+    const result = await loginPendix({
+      apiUrl,
+      storage,
+      fetchFn: fakeFetch,
+      write: (text) => output.push(text),
+    })
+
+    expect(result.ok).toBe(false)
+    if (result.ok) throw new Error("Expected offline login to fail")
+    expect(result.reason).toBe("offline_no_cache")
+    expect(result.message).toBe("You seem to be offline. Pendix needs internet for your first sign-in.")
+    const rendered = output.join("")
+    expect(rendered.trim()).toBe("You seem to be offline. Pendix needs internet for your first sign-in.")
+    expect(rendered).not.toContain(apiUrl)
+    expect(rendered).not.toContain("ECONNREFUSED")
+    expect(rendered).not.toContain("TypeError")
+    expect(rendered).not.toContain(" at ")
+
+    const headProbes = requests.filter((req) => req.method === "HEAD")
+    expect(headProbes.length).toBeGreaterThanOrEqual(1)
+    expect(headProbes.every((req) => req.hasSignal)).toBe(true)
+  })
+
+  test("sign-in reports Pendix servers are not responding when internet works but Pendix API fails, without printing URL or stack trace", async () => {
+    const configDir = await makeTempConfigDir()
+    const storage = createAuthStorage({ configDir, keychain: noKeychain })
+    const apiUrl = "https://api.pendix.example"
+    const requests: Array<{ url: string; method: string; hasSignal: boolean }> = []
+    const fakeFetch = async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url
+      const method = init?.method ?? "GET"
+      requests.push({ url, method, hasSignal: Boolean(init?.signal) })
+      if (url.startsWith(apiUrl)) {
+        throw new TypeError(`connect ECONNREFUSED ${apiUrl}/device/start`)
+      }
+      if (method === "HEAD") {
+        return new Response(null, { status: 200 })
+      }
+      throw new Error(`Unexpected request: ${method} ${url}`)
+    }
+
+    const output: string[] = []
+    const result = await ensureSignedIn({
+      apiUrl,
+      storage,
+      fetchFn: fakeFetch,
+      write: (text) => output.push(text),
+    })
+
+    expect(result.ok).toBe(false)
+    if (result.ok) throw new Error("Expected server-down sign-in to fail")
+    expect(result.message).toBe("Pendix's servers aren't responding right now. Try again in a few minutes.")
+    const rendered = output.join("")
+    expect(rendered.trim()).toBe("Pendix's servers aren't responding right now. Try again in a few minutes.")
+    expect(rendered).not.toContain(apiUrl)
+    expect(rendered).not.toContain("ECONNREFUSED")
+    expect(rendered).not.toContain("TypeError")
+    expect(rendered).not.toContain(" at ")
+
+    const headProbes = requests.filter((req) => req.method === "HEAD")
+    expect(headProbes.length).toBeGreaterThanOrEqual(1)
+    expect(headProbes.every((req) => req.hasSignal)).toBe(true)
+  })
+
+  test("sign-in treats a timed-out connectivity probe as offline and a 503 from /device/start as servers not responding", async () => {
+    const configDir = await makeTempConfigDir()
+    const storage = createAuthStorage({ configDir, keychain: noKeychain })
+    const apiUrl = "https://api.pendix.example"
+
+    const hangingProbeFetch = async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url
+      if (url.startsWith(apiUrl)) {
+        throw new TypeError("network down")
+      }
+      return await new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => reject(new Error("aborted")), { once: true })
+      })
+    }
+
+    const timeoutOut: string[] = []
+    const timedOut = await loginPendix({
+      apiUrl,
+      storage,
+      fetchFn: hangingProbeFetch,
+      connectivityTimeoutMs: 40,
+      write: (text) => timeoutOut.push(text),
+    })
+    expect(timedOut.ok).toBe(false)
+    expect(timeoutOut.join("").trim()).toBe("You seem to be offline. Pendix needs internet for your first sign-in.")
+
+    const server503Fetch = async (): Promise<Response> =>
+      new Response("Service Unavailable", { status: 503 })
+    const out503: string[] = []
+    const res503 = await loginPendix({
+      apiUrl,
+      storage,
+      fetchFn: server503Fetch,
+      write: (text) => out503.push(text),
+    })
+    expect(res503.ok).toBe(false)
+    expect(out503.join("").trim()).toBe("Pendix's servers aren't responding right now. Try again in a few minutes.")
+    expect(out503.join("")).not.toContain(apiUrl)
   })
 
   test("a 401 from /me clears the invalid token and sends the user back to sign-in", async () => {

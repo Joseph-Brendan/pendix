@@ -12,6 +12,12 @@ import {
 } from "./storage"
 
 const REQUEST_TIMEOUT_MS = 5_000
+const CONNECTIVITY_TIMEOUT_MS = 3_000
+const DEFAULT_CONNECTIVITY_CHECK_URLS = ["https://1.1.1.1", "https://www.google.com"] as const
+const OFFLINE_SIGN_IN_MESSAGE = "You seem to be offline. Pendix needs internet for your first sign-in."
+const PENDIX_UNREACHABLE_MESSAGE = "Pendix's servers aren't responding right now. Try again in a few minutes."
+
+export type FetchLike = (input: string | URL | Request, init?: RequestInit) => Promise<Response>
 
 const BIG_FONT: Readonly<Record<string, readonly [string, string, string]>> = {
   A: [" /\\ ", "/__\\", "|  |"],
@@ -77,12 +83,14 @@ export interface PendixAuthOptions {
   readonly env?: Readonly<Record<string, string | undefined>>
   readonly platform?: NodeJS.Platform
   readonly now?: () => number
-  readonly fetchFn?: typeof fetch
+  readonly fetchFn?: FetchLike
   readonly write?: (text: string) => void
   readonly openBrowser?: (url: string) => Promise<void>
   readonly sleep?: (ms: number, signal?: AbortSignal) => Promise<void>
   readonly signal?: AbortSignal
   readonly requestTimeoutMs?: number
+  readonly connectivityCheckUrls?: readonly string[]
+  readonly connectivityTimeoutMs?: number
   readonly backgroundRefreshIntervalMs?: number
 }
 
@@ -127,7 +135,7 @@ async function defaultSleep(ms: number, signal?: AbortSignal): Promise<void> {
 }
 
 async function fetchJson(
-  fetchFn: typeof fetch,
+  fetchFn: FetchLike,
   url: string,
   init: RequestInit,
   timeoutMs: number,
@@ -148,8 +156,56 @@ async function fetchJson(
   return { status: response.status, body }
 }
 
+async function checkInternetConnectivity(options: {
+  readonly fetchFn: FetchLike
+  readonly urls: readonly string[]
+  readonly timeoutMs: number
+  readonly signal?: AbortSignal
+}): Promise<boolean> {
+  if (options.signal?.aborted || options.urls.length === 0) return false
+  const controller = new AbortController()
+  const timeoutSignal = AbortSignal.timeout(options.timeoutMs)
+  const combined = options.signal
+    ? AbortSignal.any([options.signal, timeoutSignal, controller.signal])
+    : AbortSignal.any([timeoutSignal, controller.signal])
+  try {
+    await Promise.any(
+      options.urls.map((url) =>
+        options.fetchFn(url, {
+          method: "HEAD",
+          redirect: "manual",
+          signal: combined,
+        }),
+      ),
+    )
+    return true
+  } catch {
+    return false
+  } finally {
+    controller.abort()
+  }
+}
+
+async function diagnoseUnreachableSignIn(options: {
+  readonly fetchFn: FetchLike
+  readonly connectivityCheckUrls?: readonly string[]
+  readonly connectivityTimeoutMs?: number
+  readonly signal?: AbortSignal
+}): Promise<{ readonly reason: "offline_no_cache" | "sign_in_failed"; readonly message: string }> {
+  const online = await checkInternetConnectivity({
+    fetchFn: options.fetchFn,
+    urls: options.connectivityCheckUrls ?? DEFAULT_CONNECTIVITY_CHECK_URLS,
+    timeoutMs: options.connectivityTimeoutMs ?? CONNECTIVITY_TIMEOUT_MS,
+    signal: options.signal,
+  })
+  if (online) {
+    return { reason: "sign_in_failed", message: PENDIX_UNREACHABLE_MESSAGE }
+  }
+  return { reason: "offline_no_cache", message: OFFLINE_SIGN_IN_MESSAGE }
+}
+
 async function fetchMe(options: {
-  readonly fetchFn: typeof fetch
+  readonly fetchFn: FetchLike
   readonly apiUrl: string
   readonly token: string
   readonly now: () => number
@@ -219,6 +275,10 @@ export async function loginPendix(options: PendixAuthOptions): Promise<EnsureSig
       timeoutMs,
       options.signal,
     )
+    if (status >= 500) {
+      write(`${PENDIX_UNREACHABLE_MESSAGE}\n`)
+      return { ok: false, reason: "sign_in_failed", message: PENDIX_UNREACHABLE_MESSAGE }
+    }
     if (
       status !== 200 ||
       !isRecord(body) ||
@@ -238,9 +298,17 @@ export async function loginPendix(options: PendixAuthOptions): Promise<EnsureSig
       expires_in: typeof body.expires_in === "number" && body.expires_in > 0 ? body.expires_in : 600,
     }
   } catch {
-    const message = "Cannot reach Pendix right now. Your first sign-in needs an internet connection."
-    write(`${message}\n`)
-    return { ok: false, reason: "offline_no_cache", message }
+    if (options.signal?.aborted) {
+      return { ok: false, reason: "cancelled", message: "Sign-in cancelled." }
+    }
+    const diagnosed = await diagnoseUnreachableSignIn({
+      fetchFn,
+      connectivityCheckUrls: options.connectivityCheckUrls,
+      connectivityTimeoutMs: options.connectivityTimeoutMs,
+      signal: options.signal,
+    })
+    write(`${diagnosed.message}\n`)
+    return { ok: false, reason: diagnosed.reason, message: diagnosed.message }
   }
 
   write("\n● pendix\n\n")
@@ -279,9 +347,22 @@ export async function loginPendix(options: PendixAuthOptions): Promise<EnsureSig
         options.signal,
       )
     } catch {
-      const message = "Lost connection to Pendix while waiting for approval."
-      write(`${message}\n`)
-      return { ok: false, reason: "sign_in_failed", message }
+      if (options.signal?.aborted) {
+        return { ok: false, reason: "cancelled", message: "Sign-in cancelled." }
+      }
+      const diagnosed = await diagnoseUnreachableSignIn({
+        fetchFn,
+        connectivityCheckUrls: options.connectivityCheckUrls,
+        connectivityTimeoutMs: options.connectivityTimeoutMs,
+        signal: options.signal,
+      })
+      write(`${diagnosed.message}\n`)
+      return { ok: false, reason: diagnosed.reason, message: diagnosed.message }
+    }
+
+    if (poll.status >= 500) {
+      write(`${PENDIX_UNREACHABLE_MESSAGE}\n`)
+      return { ok: false, reason: "sign_in_failed", message: PENDIX_UNREACHABLE_MESSAGE }
     }
 
     if (poll.status === 200 && isRecord(poll.body)) {
@@ -415,12 +496,29 @@ export async function ensureSignedIn(options: PendixAuthOptions): Promise<Ensure
         refreshIntervalMs: options.backgroundRefreshIntervalMs,
       })
     }
-    const reason = cached ? "offline_cache_expired" : "offline_no_cache"
-    const message = cached
-      ? "Cannot reach Pendix and your saved sign-in is older than 7 days. Connect to the internet to sign in again."
-      : "Cannot reach Pendix right now. Your first sign-in needs an internet connection."
+    if (!cached) {
+      const diagnosed = await diagnoseUnreachableSignIn({
+        fetchFn,
+        connectivityCheckUrls: options.connectivityCheckUrls,
+        connectivityTimeoutMs: options.connectivityTimeoutMs,
+        signal: options.signal,
+      })
+      write(`${diagnosed.message}\n`)
+      return { ok: false, reason: diagnosed.reason, message: diagnosed.message }
+    }
+    const online = await checkInternetConnectivity({
+      fetchFn,
+      urls: options.connectivityCheckUrls ?? DEFAULT_CONNECTIVITY_CHECK_URLS,
+      timeoutMs: options.connectivityTimeoutMs ?? CONNECTIVITY_TIMEOUT_MS,
+      signal: options.signal,
+    })
+    if (online) {
+      write(`${PENDIX_UNREACHABLE_MESSAGE}\n`)
+      return { ok: false, reason: "sign_in_failed", message: PENDIX_UNREACHABLE_MESSAGE }
+    }
+    const message = "Cannot reach Pendix and your saved sign-in is older than 7 days. Connect to the internet to sign in again."
     write(`${message}\n`)
-    return { ok: false, reason, message }
+    return { ok: false, reason: "offline_cache_expired", message }
   }
 
   write(`${meResult.message}\n`)
@@ -501,7 +599,7 @@ function buildSignedInSuccess(input: {
   readonly token: StoredDeviceToken
   readonly apiUrl: string
   readonly storage: AuthStorage
-  readonly fetchFn: typeof fetch
+  readonly fetchFn: FetchLike
   readonly now: () => number
   readonly timeoutMs: number
   readonly refreshIntervalMs?: number
